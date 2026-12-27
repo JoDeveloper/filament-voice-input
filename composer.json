@@ -1,0 +1,25 @@
+{
+    "name": "jodeveloper/filament-voice-input",
+    "description": "Local Arabic dictation for Filament forms with TinyASR WebAssembly",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "keywords": ["filament", "laravel", "arabic", "speech-to-text", "wasm"],
+    "require": {
+        "php": "^8.3",
+        "filament/filament": "^4.0 || ^5.0",
+        "illuminate/support": "^11.28 || ^12.0 || ^13.0",
+        "livewire/livewire": "^3.6 || ^4.0"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+        "pestphp/pest": "^3.8 || ^4.0",
+        "phpstan/phpstan": "^2.1"
+    },
+    "autoload": {"psr-4":{"JoDeveloper\\FilamentVoiceInput\\":"src/"}},
+    "autoload-dev": {"psr-4":{"JoDeveloper\\FilamentVoiceInput\\Tests\\":"tests/"}},
+    "extra": {"laravel":{"providers":["JoDeveloper\\FilamentVoiceInput\\VoiceInputServiceProvider"]}},
+    "config": {"allow-plugins":{"pestphp/pest-plugin":true},"sort-packages":true},
+    "scripts":{"test":"pest","analyse":"phpstan analyse --memory-limit=512M"},
+    "archive": {"exclude":["/.work", "/vendor", "/node_modules", "/examples/demo/vendor", "/examples/demo/.env", "/test-results", "/release"]}
+}

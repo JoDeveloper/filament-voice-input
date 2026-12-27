@@ -1,0 +1,32 @@
+{
+  "name": "filament-voice-input",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "verify": "node scripts/verify-assets.mjs",
+    "test": "vitest run tests/JavaScript",
+    "browser": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint resources/js tests/JavaScript",
+    "types": "tsc --declaration --emitDeclarationOnly --outDir types"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "@types/node": "^24.0.0",
+    "codemirror": "5.65.21",
+    "esbuild": "^0.28.0",
+    "eslint": "^10.0.0",
+    "jsdom": "^27.0.0",
+    "prettier": "3.10.3",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.0.0"
+  }
+}

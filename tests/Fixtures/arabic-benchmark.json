@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "language": "ar",
+  "normalization": {
+    "unicode": "NFC",
+    "trim": true,
+    "collapse_whitespace": true,
+    "preserve_diacritics": true,
+    "punctuation": "preserve"
+  },
+  "sentences": [
+    {"id": "msa-01", "text": "تم استلام الطلب وتحويله إلى الإدارة المختصة."},
+    {"id": "msa-02", "text": "نأمل منكم التكرم بمراجعة المرفقات واتخاذ اللازم."},
+    {"id": "msa-03", "text": "تمت زيارة المزرعة والتأكد من سلامة أشجار النخيل."},
+    {"id": "msa-04", "text": "يرجى اعتماد محضر الاجتماع وإرساله إلى رئيس القطاع."},
+    {"id": "msa-05", "text": "أحتاج إلى إعداد تقرير مؤشرات الأداء للربع الأول."},
+    {"id": "msa-06", "text": "المركز الوطني للنخيل والتمور يعمل على تطوير الخدمات الرقمية."},
+    {"id": "msa-07", "text": "تم الانتهاء من مراجعة العقد رقم ١٢٣٤٥."},
+    {"id": "saudi-01", "text": "أبغى أضيف ملاحظة على الطلب وأرسله للمدير."},
+    {"id": "saudi-02", "text": "خلونا نراجع الموضوع بكرة بعد الاجتماع."},
+    {"id": "mixed-01", "text": "تم تحديث بيانات المشروع على نظام نخلة."},
+    {"id": "mixed-02", "text": "الرجاء مراجعة مؤشرات KPI الخاصة بالإدارة."},
+    {"id": "mixed-03", "text": "قيمة العقد مئة وخمسون ألف ريال سعودي."}
+  ],
+  "audio": [
+    {
+      "id": "cc0-almais",
+      "path": "tests/Fixtures/audio/arabic_cc0_almais_16khz.wav",
+      "transcript": "الميس",
+      "language": "ar",
+      "speaker": "Shahjina",
+      "source": "Wikimedia Commons / Lingua Libre",
+      "source_url": "https://commons.wikimedia.org/wiki/File:LL-Q13955_(ara)-Shahjina-%D8%A7%D9%84%D9%85%D9%8A%D8%B3.wav",
+      "license": "CC0-1.0",
+      "original_source_url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/LL-Q13955_%28ara%29-Shahjina-%D8%A7%D9%84%D9%85%D9%8A%D8%B3.wav",
+      "original_sha256": "d9c98102f70f37ed195a28b8a4acd84f2e0e172ae1c6b3b3ae7a8311503abee9",
+      "sha256": "e6550d70a11f15a0ccf8a6cf8e8d180b97d82340c26859eaa674f457eb433a19",
+      "sample_rate_hz": 16000,
+      "channels": 1,
+      "sample_format": "s16le",
+      "duration_seconds": 1.262,
+      "derivation": "ffmpeg -i original.wav -ar 16000 -ac 1 -sample_fmt s16 output.wav"
+    }
+  ]
+}

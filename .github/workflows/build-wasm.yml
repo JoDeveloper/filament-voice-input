@@ -1,0 +1,77 @@
+name: TinyASR WASM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/build-wasm.sh'
+      - 'third_party/tinyasr-source.tar.gz'
+      - 'scripts/run-tinyasr.mjs'
+      - 'resources/js/engines/**'
+      - 'dist/tinyasr.wasm'
+      - 'docs/wasm.md'
+      - '.github/workflows/build-wasm.yml'
+  pull_request:
+    paths:
+      - 'scripts/build-wasm.sh'
+      - 'third_party/tinyasr-source.tar.gz'
+      - 'scripts/run-tinyasr.mjs'
+      - 'resources/js/engines/**'
+      - 'dist/tinyasr.wasm'
+      - 'docs/wasm.md'
+      - '.github/workflows/build-wasm.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out package
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain and target
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: nightly-2026-11-02
+          target: wasm32-unknown-unknown
+          cache: false
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rebuild TinyASR WASM
+        run: scripts/build-wasm.sh
+
+      - name: Verify reproducibility and source pin
+        run: |
+          TINYASR_BUILD_DIR="$PWD/.work/rebuilt" scripts/build-wasm.sh
+          cmp .work/rebuilt/tinyasr.wasm .work/tinyasr-build/tinyasr.wasm
+          test -s .work/tinyasr-build/tinyasr.wasm
+          sha256sum .work/tinyasr-build/tinyasr.wasm
+
+      - name: Validate shipped binary
+        run: |
+          test "$(sha256sum dist/tinyasr.wasm | cut -d' ' -f1)" = feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7
+
+      - name: Download and verify pinned Arabic runtime assets
+        run: |
+          mkdir -p .work/ci-assets
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/ar.tzf.gz \
+            --output .work/ci-assets/ar.tzf.gz
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/silero_vad.onnx.gz \
+            --output .work/ci-assets/silero_vad.onnx.gz
+          printf '%s  %s\n' 5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4 .work/ci-assets/ar.tzf.gz | sha256sum --check
+          printf '%s  %s\n' 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13 .work/ci-assets/silero_vad.onnx.gz | sha256sum --check
+          cp .work/tinyasr-build/tinyasr.wasm .work/ci-assets/tinyasr.wasm
+
+      - name: Run the real Arabic WASM smoke test
+        run: |
+          TINYASR_ASSET_DIR=.work/ci-assets \
+            node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/arabic_cc0_almais_16khz.wav

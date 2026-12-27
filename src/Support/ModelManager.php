@@ -1,0 +1,322 @@
+<?php
+
+declare(strict_types=1);
+
+namespace JoDeveloper\FilamentVoiceInput\Support;
+
+use Closure;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+final class ModelManager
+{
+    /** @var Closure(string): string|null */
+    private readonly ?Closure $downloader;
+
+    /**
+     * @param  (Closure(string): string)|null  $downloader
+     */
+    public function __construct(
+        private readonly ModelRegistry $registry,
+        private readonly VoiceInputPaths $paths,
+        ?Closure $downloader = null,
+    ) {
+        $this->downloader = $downloader;
+    }
+
+    /**
+     * Install a verified model from a directory containing the manifest's
+     * compressed model and VAD files. The source is copied atomically.
+     */
+    public function installFromDirectory(string $language, string $directory, bool $force = false): array
+    {
+        $id = $this->registry->idForLanguage($language);
+        $model = $this->registry->get($id);
+        $version = (string) ($model['version'] ?? $this->registry->revision());
+        $directory = rtrim($directory, '/');
+
+        if (! is_dir($directory)) {
+            throw new RuntimeException("Model source directory [{$directory}] does not exist.");
+        }
+
+        $files = [];
+        foreach (['model', 'vad'] as $key) {
+            $metadata = $model[$key] ?? null;
+            if (! is_array($metadata) || ! is_string($metadata['file'] ?? null)) {
+                throw new RuntimeException("Model manifest entry [{$key}] is invalid.");
+            }
+
+            $source = $directory.'/'.$metadata['file'];
+            if (! is_file($source)) {
+                throw new RuntimeException("Model source file [{$source}] does not exist.");
+            }
+
+            $files[$key] = [$source, $metadata];
+        }
+
+        return $this->installFiles($id, $version, $files, $force);
+    }
+
+    /**
+     * Download the pinned files. A downloader may be supplied by tests or by
+     * an air-gapped integration. No latest or branch URL is ever constructed.
+     *
+     * @return array{model: string, vad: string, version: string, id: string}
+     */
+    public function download(string $language, bool $force = false, int $retries = 3): array
+    {
+        $id = $this->registry->idForLanguage($language);
+        $model = $this->registry->get($id);
+        $version = (string) ($model['version'] ?? $this->registry->revision());
+        if (! $force && $this->isInstalled($language)) {
+            return [
+                'id' => $id,
+                'version' => $version,
+                'model' => $this->paths->modelFile($id, $version, (string) $model['model']['file']),
+                'vad' => $this->paths->modelFile($id, $version, (string) $model['vad']['file']),
+            ];
+        }
+        $files = [];
+        $temporaryPaths = [];
+
+        try {
+            foreach (['model', 'vad'] as $key) {
+                $metadata = $model[$key] ?? null;
+                if (! is_array($metadata) || ! is_string($metadata['url'] ?? null)) {
+                    throw new RuntimeException("Model manifest entry [{$key}] has no pinned URL.");
+                }
+
+                $bytes = $this->fetch((string) $metadata['url'], $retries);
+                $temporary = tempnam(sys_get_temp_dir(), 'voice-input-model-');
+                if ($temporary === false) {
+                    throw new RuntimeException("Unable to stage downloaded {$key} asset.");
+                }
+                $temporaryPaths[] = $temporary;
+                if (file_put_contents($temporary, $bytes, LOCK_EX) !== strlen($bytes)) {
+                    throw new RuntimeException("Unable to stage downloaded {$key} asset.");
+                }
+
+                $files[$key] = [$temporary, $metadata];
+            }
+
+            return $this->installFiles($id, $version, $files, $force);
+        } finally {
+            foreach ($temporaryPaths as $temporary) {
+                if (is_file($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+        }
+    }
+
+    /** @return array{model: string, vad: string, version: string, id: string} */
+    private function installFiles(string $id, string $version, array $files, bool $force = false): array
+    {
+        $targetDirectory = $this->paths->modelRoot($id, $version);
+        $this->assertModelDirectory($id, $targetDirectory);
+        $targetExists = $this->pathExists($targetDirectory);
+        if ($targetExists && is_link($targetDirectory)) {
+            throw new RuntimeException("Refusing to replace symlinked model directory [{$targetDirectory}].");
+        }
+        if ($targetExists && ! is_dir($targetDirectory)) {
+            throw new RuntimeException("Refusing to replace non-directory model path [{$targetDirectory}].");
+        }
+        if (! $force && is_dir($targetDirectory)) {
+            $verification = (new AssetVerifier($this->paths, $this->registry))->verifyModel($id);
+            if ($verification['ok']) {
+                return [
+                    'id' => $id,
+                    'version' => $version,
+                    'model' => $this->paths->modelFile($id, $version, $this->registry->get($id)['model']['file']),
+                    'vad' => $this->paths->modelFile($id, $version, $this->registry->get($id)['vad']['file']),
+                ];
+            }
+
+            throw new RuntimeException("Model [{$id}] is already installed but failed verification. Use --force to replace it.");
+        }
+
+        $staging = dirname($targetDirectory).'/.'.basename($targetDirectory).'.partial-'.bin2hex(random_bytes(6));
+        if (! is_dir($staging) && ! mkdir($staging, 0755, true) && ! is_dir($staging)) {
+            throw new RuntimeException("Unable to create model staging directory [{$staging}].");
+        }
+
+        $backup = null;
+        $activated = false;
+
+        try {
+            $result = [];
+            foreach ($files as $key => [$source, $metadata]) {
+                $file = (string) $metadata['file'];
+                $target = $staging.'/'.$file;
+                if (! copy($source, $target)) {
+                    throw new RuntimeException("Unable to stage model file [{$file}].");
+                }
+
+                $actualBytes = filesize($target);
+                $actualHash = hash_file('sha256', $target);
+                if (isset($metadata['bytes']) && $actualBytes !== (int) $metadata['bytes']) {
+                    throw new RuntimeException("Size verification failed for [{$file}].");
+                }
+                if (isset($metadata['sha256']) && strtolower((string) $metadata['sha256']) !== strtolower((string) $actualHash)) {
+                    throw new RuntimeException("SHA-256 verification failed for [{$file}].");
+                }
+
+                $result[$key] = $this->paths->modelFile($id, $version, $file);
+            }
+
+            if ($targetExists) {
+                $backup = dirname($targetDirectory).'/.'.basename($targetDirectory).'.previous-'.bin2hex(random_bytes(6));
+                if (! rename($targetDirectory, $backup)) {
+                    throw new RuntimeException("Unable to stage the previous model directory [{$targetDirectory}].");
+                }
+            }
+            if (! rename($staging, $targetDirectory)) {
+                if ($backup !== null && $this->pathExists($backup) && ! $this->pathExists($targetDirectory)) {
+                    @rename($backup, $targetDirectory);
+                }
+                throw new RuntimeException("Unable to activate model directory [{$targetDirectory}].");
+            }
+            $activated = true;
+
+            if ($backup !== null && $this->pathExists($backup)) {
+                // Keep the old tree if it contains a symlink or another entry
+                // that cannot be safely removed. It is never followed.
+                try {
+                    $this->removeDirectory($backup);
+                } catch (\Throwable) {
+                    // The new verified tree is active. A retained backup is
+                    // safer than deleting data outside this package's tree.
+                }
+            }
+
+            return ['id' => $id, 'version' => $version, 'model' => $result['model'], 'vad' => $result['vad']];
+        } catch (\Throwable $exception) {
+            if ($this->pathExists($staging)) {
+                try {
+                    $this->removeDirectory($staging);
+                } catch (\Throwable) {
+                    // Preserve the original activation error.
+                }
+            }
+            if (! $activated && $backup !== null && $this->pathExists($backup) && ! $this->pathExists($targetDirectory)) {
+                @rename($backup, $targetDirectory);
+            }
+            throw $exception;
+        }
+    }
+
+    public function isInstalled(string $language): bool
+    {
+        $id = $this->registry->idForLanguage($language);
+
+        return (new AssetVerifier($this->paths, $this->registry))->verifyModel($id)['ok'];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    public function installed(): array
+    {
+        $installed = [];
+        foreach ($this->registry->all() as $id => $model) {
+            $verification = (new AssetVerifier($this->paths, $this->registry))->verifyModel($id);
+            $installed[$id] = [
+                'version' => (string) ($model['version'] ?? $this->registry->revision()),
+                'installed' => $verification['ok'],
+                'checks' => $verification['checks'],
+            ];
+        }
+
+        return $installed;
+    }
+
+    public function remove(string $language): bool
+    {
+        $id = $this->registry->idForLanguage($language);
+        $model = $this->registry->get($id);
+        $version = (string) ($model['version'] ?? $this->registry->revision());
+        $directory = $this->paths->modelRoot($id, $version);
+
+        if (! is_dir($directory)) {
+            return false;
+        }
+
+        $this->assertModelDirectory($id, $directory);
+        $this->removeDirectory($directory);
+
+        return true;
+    }
+
+    private function fetch(string $url, int $retries): string
+    {
+        $attempts = max(1, $retries);
+        $last = null;
+
+        for ($attempt = 1; $attempt <= $attempts; $attempt++) {
+            try {
+                if ($this->downloader !== null) {
+                    return (string) ($this->downloader)($url);
+                }
+
+                $response = Http::timeout(120)->get($url);
+                if ($response->successful()) {
+                    return $response->body();
+                }
+
+                $last = new RuntimeException("Download failed with HTTP {$response->status()}.");
+            } catch (\Throwable $exception) {
+                $last = $exception;
+            }
+        }
+
+        throw new RuntimeException("Unable to download pinned TinyASR asset from {$url}.", 0, $last);
+    }
+
+    private function assertModelDirectory(string $id, string $directory): void
+    {
+        foreach ([$directory, dirname($directory), dirname($directory, 2)] as $path) {
+            if (is_link($path)) {
+                throw new RuntimeException("Refusing to modify a symlinked model path [{$path}].");
+            }
+        }
+        if (! is_dir($directory)) {
+            return;
+        }
+        $model = $this->registry->get($id);
+        $allowed = ['.', '..', $model['model']['file'], $model['vad']['file']];
+        $entries = scandir($directory);
+        if ($entries === false || array_diff($entries, $allowed)) {
+            throw new RuntimeException("Unrecognized files in [{$directory}]. Move them before modifying the model.");
+        }
+        foreach (array_diff($entries, ['.', '..']) as $entry) {
+            $file = $directory.'/'.$entry;
+            if (is_link($file) || ! is_file($file)) {
+                throw new RuntimeException("Refusing to modify non-regular model asset [{$file}].");
+            }
+        }
+    }
+
+    /** Only flat, package-owned trees can be removed. */
+    private function removeDirectory(string $directory): void
+    {
+        if (is_link($directory) || ! is_dir($directory)) {
+            throw new RuntimeException("Refusing to remove an invalid model directory [{$directory}].");
+        }
+        $entries = scandir($directory);
+        if ($entries === false) {
+            throw new RuntimeException("Unable to inspect model directory [{$directory}].");
+        }
+        foreach (array_diff($entries, ['.', '..']) as $entry) {
+            $path = $directory.'/'.$entry;
+            if (is_link($path) || ! is_file($path) || ! unlink($path)) {
+                throw new RuntimeException("Unable to remove model asset [{$path}].");
+            }
+        }
+        if (! rmdir($directory)) {
+            throw new RuntimeException("Unable to remove model directory [{$directory}].");
+        }
+    }
+
+    private function pathExists(string $path): bool
+    {
+        return file_exists($path) || is_link($path);
+    }
+}

@@ -1,0 +1,14 @@
+/.work/
+/node_modules/
+/vendor/
+/release/
+/test-results/
+/playwright-report/
+/.phpunit.cache/
+/.phpunit.result.cache
+/.phpstan.cache/
+/.pint.cache
+.DS_Store
+.env
+*.log
+*.sqlite

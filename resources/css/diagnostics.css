@@ -1,0 +1,233 @@
+.fi-voice-diagnostics {
+    --voice-border: var(--color-gray-200, #e5e7eb);
+    --voice-muted: var(--color-gray-600, #4b5563);
+    --voice-text: var(--color-gray-950, #030712);
+    --voice-panel: var(--color-white, #fff);
+    --voice-subtle: var(--color-gray-50, #f9fafb);
+    --voice-primary: var(--color-primary-600, #2563eb);
+    --voice-success: var(--color-success-600, #16a34a);
+    --voice-warning: var(--color-warning-600, #d97706);
+    --voice-danger: var(--color-danger-600, #dc2626);
+    color: var(--voice-text);
+    background: var(--voice-panel);
+    border: 1px solid var(--voice-border);
+    border-radius: var(--radius-xl, 0.75rem);
+    box-sizing: border-box;
+    padding: 1rem;
+    width: 100%;
+}
+
+.fi-voice-diagnostics__heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-block-end: 0.75rem;
+}
+
+.fi-voice-diagnostics__title {
+    color: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.fi-voice-diagnostics__subtitle {
+    color: var(--voice-muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    margin: 0.125rem 0 0;
+}
+
+.fi-voice-diagnostics__notice {
+    color: var(--voice-muted);
+    background: color-mix(in srgb, var(--voice-primary) 7%, var(--voice-subtle));
+    border-radius: var(--radius-lg, 0.5rem);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    margin: 0 0 0.875rem;
+    padding: 0.625rem 0.75rem;
+}
+
+.fi-voice-diagnostics__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.fi-voice-diagnostics__row {
+    align-items: center;
+    background: var(--voice-subtle);
+    border: 1px solid color-mix(in srgb, var(--voice-border) 80%, transparent);
+    border-radius: var(--radius-lg, 0.5rem);
+    display: flex;
+    gap: 0.75rem;
+    justify-content: space-between;
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+}
+
+.fi-voice-diagnostics__label {
+    color: var(--voice-muted);
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.fi-voice-diagnostics__value {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    text-align: end;
+}
+
+.fi-voice-diagnostics__row[data-status='ready'] .fi-voice-diagnostics__value {
+    color: var(--voice-success);
+}
+
+.fi-voice-diagnostics__row[data-status='warning'] .fi-voice-diagnostics__value {
+    color: var(--voice-warning);
+}
+
+.fi-voice-diagnostics__row[data-status='error'] .fi-voice-diagnostics__value {
+    color: var(--voice-danger);
+}
+
+.fi-voice-diagnostics__status {
+    border-radius: var(--radius-lg, 0.5rem);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    margin: 0.875rem 0 0;
+    min-height: 1.25rem;
+    padding: 0.5rem 0.7rem;
+}
+
+.fi-voice-diagnostics__status[data-status='ready'] {
+    background: color-mix(in srgb, var(--voice-success) 11%, var(--voice-subtle));
+    color: var(--voice-success);
+}
+
+.fi-voice-diagnostics__status[data-status='warning'] {
+    background: color-mix(in srgb, var(--voice-warning) 12%, var(--voice-subtle));
+    color: var(--voice-warning);
+}
+
+.fi-voice-diagnostics__status[data-status='error'] {
+    background: color-mix(in srgb, var(--voice-danger) 10%, var(--voice-subtle));
+    color: var(--voice-danger);
+}
+
+.fi-voice-diagnostics__progress {
+    accent-color: var(--voice-primary);
+    display: block;
+    height: 0.375rem;
+    margin-block-start: 0.625rem;
+    width: 100%;
+}
+
+.fi-voice-diagnostics__progress-label {
+    color: var(--voice-muted);
+    display: block;
+    font-size: 0.6875rem;
+    margin-block-start: 0.25rem;
+    text-align: end;
+}
+
+.fi-voice-diagnostics__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 0.875rem;
+}
+
+.fi-voice-diagnostics__action {
+    align-items: center;
+    background: var(--voice-panel);
+    border: 1px solid var(--voice-border);
+    border-radius: var(--radius-lg, 0.5rem);
+    color: var(--voice-text);
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 600;
+    justify-content: center;
+    line-height: 1.25rem;
+    min-height: 2.25rem;
+    padding: 0.5rem 0.75rem;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.fi-voice-diagnostics__action:hover:not(:disabled) {
+    background: var(--voice-subtle);
+    border-color: color-mix(in srgb, var(--voice-primary) 45%, var(--voice-border));
+}
+
+.fi-voice-diagnostics__action:focus-visible {
+    outline: 2px solid var(--voice-primary);
+    outline-offset: 2px;
+}
+
+.fi-voice-diagnostics__action[data-voice-action='start'] {
+    background: var(--voice-primary);
+    border-color: var(--voice-primary);
+    color: #fff;
+}
+
+.fi-voice-diagnostics__action[data-destructive='true'] {
+    color: var(--voice-danger);
+}
+
+.fi-voice-diagnostics__action:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
+.fi-voice-diagnostics__footer {
+    color: var(--voice-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.625rem;
+    margin-block-start: 0.875rem;
+    opacity: 0.8;
+}
+
+@media (max-width: 40rem) {
+    .fi-voice-diagnostics {
+        padding: 0.75rem;
+    }
+
+    .fi-voice-diagnostics__list {
+        grid-template-columns: 1fr;
+    }
+
+    .fi-voice-diagnostics__action {
+        flex: 1 1 calc(50% - 0.5rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-voice-diagnostics__action {
+        transition: none;
+    }
+}
+
+.dark .fi-voice-diagnostics,
+[data-theme='dark'] .fi-voice-diagnostics {
+    --voice-border: var(--color-gray-700, #374151);
+    --voice-muted: var(--color-gray-400, #9ca3af);
+    --voice-text: var(--color-gray-50, #f9fafb);
+    --voice-panel: var(--color-gray-900, #111827);
+    --voice-subtle: var(--color-gray-800, #1f2937);
+}
+
+.fi-voice-diagnostics__row:is(
+    [data-voice-diagnostic='model-version'],
+    [data-voice-diagnostic='model-size'],
+    [data-voice-diagnostic='cache'],
+    [data-voice-diagnostic='storage']
+) .fi-voice-diagnostics__value {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+}

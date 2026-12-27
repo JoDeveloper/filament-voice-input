@@ -1,0 +1,97 @@
+# Installation
+
+`jodeveloper/filament-voice-input` is a local-only Filament plugin. It ships
+the small TinyASR WebAssembly runtime and a generated, checked-in asset
+manifest. The Arabic model is intentionally installed by the application
+administrator and is never included in the Composer archive.
+
+## Composer
+
+Select the release candidate explicitly in your Laravel application.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:0.1.0-rc.1'
+php artisan voice-input:install --no-model --publish-config
+```
+
+During local development, extract or clone the source into the directory below and add a path repository to your application’s `composer.json`.
+
+```json
+{
+  "repositories": [
+    { "type": "path", "url": "packages/jodeveloper/filament-voice-input", "options": { "symlink": true } }
+  ]
+}
+```
+
+Then run `composer require 'jodeveloper/filament-voice-input:*@dev'` in the host
+application. The package provider is discovered through Composer metadata.
+
+## Engine assets and model
+
+`voice-input:install` copies the generated files in `dist/` to
+`public/vendor/filament-voice-input` by default. Existing files are preserved
+unless `--force` is supplied. Add `--no-model` when preparing a build image
+that will receive assets separately.
+
+Install the pinned model from the network with:
+
+```sh
+php artisan voice-input:download ar
+php artisan voice-input:verify
+php artisan voice-input:doctor
+```
+
+The download command uses only the immutable source URLs and SHA-256 values in
+`resources/models.json`. It stages both the Arabic `.tzf.gz` model and the
+Silero VAD file, verifies size and hash, then atomically activates the version
+directory. It does not follow a moving `latest` or branch URL.
+
+Air-gapped installations can stage the two files on the server and install
+them without network access:
+
+```sh
+php artisan voice-input:install \
+  --model-path=/srv/tinyasr-assets \
+  --publish-config
+```
+
+The directory must contain the exact filenames in the manifest,
+`ar.tzf.gz` and `silero_vad.onnx.gz`. A size or hash mismatch aborts before
+activation and leaves any previous verified model in place.
+
+## Model administration
+
+Use `php artisan voice-input:models` to list the pinned bundles and their
+verification state. `php artisan voice-input:update ar --model-version=<manifest-version>`
+requires the version to exist in the checked-in manifest. The command refuses
+an arbitrary or unverified version. Remove a server-side bundle with
+`php artisan voice-input:remove-model ar --force`. Browser Cache Storage is a
+separate cache and must be removed by the package diagnostics UI.
+
+## Verification and diagnostics
+
+`voice-input:verify` compares the public manifest with the package build
+manifest before checking every published file. This prevents a tampered public
+manifest from supplying its own trusted hashes. `voice-input:doctor` checks
+server-side files and explicitly reports that secure-context, microphone
+permission, browser WebAssembly, cache quota and network checks happen in the
+browser diagnostics component.
+
+## Configuration
+
+The package defaults to `/vendor/filament-voice-input`. To use a different
+public URL, publish the configuration and set
+`filament-voice-input.assets.base_url`. It must remain a same-origin absolute path. The package does not register a Service Worker globally.
+
+## Deploying, upgrading and uninstalling
+
+Server-side setup requires the host PHP and Filament dependencies only. Run `php artisan voice-input:install --no-interaction` for an unattended network installation or specify `--model-path` for a prepared directory. For a separate download step use `--no-model` first. The retry count for `voice-input:download ar --retries=3` is the maximum number of attempts per file. The defaults publish to `public/vendor/filament-voice-input`. Preserve the gzip files as binary payloads without an automatic `Content-Encoding: gzip` transformation. Use `application/wasm` for WASM, appropriate JS/CSS MIME types and correct HTTPS paths. A proxy that decompresses model files changes the bytes and fails verification.
+
+Hosts can publish both config files with `php artisan vendor:publish --tag=voice-input-config` and translations with `php artisan vendor:publish --tag=voice-input-translations`. Rebuild the host's config cache after changes. Blade uses the package manifest to supply integrity attributes for the main JS and CSS. Publish matching versions together.
+
+1. Test each new package and model revision in a separate deployment directory. Review changes to the registry, dependency locks, notices and runtime ABI. Back up local overrides.
+2. Republish the built assets with `php artisan voice-input:install --no-model --force`. Keep `--publish-config` off to protect your edited configuration.
+3. Use `php artisan voice-input:models` and select the exact version in that build. For this candidate the command is `php artisan voice-input:update ar --model-version=39021c5372df3d311c9968583c60331e03ab097b`. Add `--model-path=/srv/tinyasr-assets` for a local update or `--force` to replace a damaged bundle. Laravel reserves `--version` for its own CLI.
+4. Run `voice-input:verify` and `voice-input:doctor` before directing traffic to the release. Load and verify the new cache while connected. Retain the old release and versioned assets for rollback until the new ones pass acceptance. A failed activation attempts to restore the old directory. Deploy during a maintenance window when replacing a revision in place.
+5. For uninstall, use the diagnostics component to clear each browser's voice cache while it remains available. Run `php artisan voice-input:remove-model ar` and confirm. Use `--force` only for intentional unattended removal. Remove panel registration, macros in application schemas, diagnostics views and host extension scripts, then run `composer remove jodeveloper/filament-voice-input`. After review remove only the package-owned public assets and any unneeded overrides. Refresh the host caches. The package creates no database tables.

@@ -1,0 +1,119 @@
+name: PHP tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'resources/lang/**'
+      - 'resources/views/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'phpunit.xml'
+      - 'phpstan.neon.dist'
+      - 'scripts/prepare-models.mjs'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'config/**'
+      - 'resources/lang/**'
+      - 'resources/views/**'
+      - 'tests/**'
+      - 'composer.json'
+      - 'composer.lock'
+      - 'phpunit.xml'
+      - 'phpstan.neon.dist'
+      - 'scripts/prepare-models.mjs'
+      - '.github/workflows/tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: PHP ${{ matrix.php }} / Laravel ${{ matrix.laravel }} / Filament ${{ matrix.filament }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.4'
+            laravel: '13'
+            illuminate: '^13.0'
+            filament: '5'
+            filament_constraint: '^5.0'
+            livewire_constraint: '^4.0'
+            testbench_constraint: '^11.0'
+            composer_flags: ''
+          - php: '8.3'
+            laravel: '12'
+            illuminate: '^12.0'
+            filament: '5'
+            filament_constraint: '^5.0'
+            livewire_constraint: '^4.0'
+            testbench_constraint: '^10.0'
+            composer_flags: ''
+          - php: '8.3'
+            laravel: '12'
+            illuminate: '^12.0'
+            filament: '4'
+            filament_constraint: '^4.0'
+            livewire_constraint: '^3.6'
+            testbench_constraint: '^10.0'
+            composer_flags: ''
+    steps:
+      - name: Check out package
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, curl, fileinfo, intl, zip, sqlite3, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node.js for pinned model preparation
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Prepare verified TinyASR assets
+        run: node scripts/prepare-models.mjs
+
+      - name: Validate package metadata
+        run: composer validate --strict
+
+      - name: Select dependency line
+        env:
+          ILLUMINATE_CONSTRAINT: ${{ matrix.illuminate }}
+          FILAMENT_CONSTRAINT: ${{ matrix.filament_constraint }}
+          LIVEWIRE_CONSTRAINT: ${{ matrix.livewire_constraint }}
+          TESTBENCH_CONSTRAINT: ${{ matrix.testbench_constraint }}
+        run: |
+          php <<'PHP'
+          <?php
+          $path = 'composer.json';
+          $composer = json_decode(file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+          $composer['require']['illuminate/support'] = getenv('ILLUMINATE_CONSTRAINT');
+          $composer['require']['filament/filament'] = getenv('FILAMENT_CONSTRAINT');
+          $composer['require']['livewire/livewire'] = getenv('LIVEWIRE_CONSTRAINT');
+          $composer['require-dev']['orchestra/testbench'] = getenv('TESTBENCH_CONSTRAINT');
+          file_put_contents($path, json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL);
+          PHP
+
+      - name: Resolve dependency matrix entry
+        run: composer update --with-all-dependencies --no-interaction --prefer-dist --no-progress ${{ matrix.composer_flags }}
+
+      - name: Run Laravel Pint
+        run: vendor/bin/pint --test src config tests
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=512M
+
+      - name: Run Pest suite
+        run: vendor/bin/pest --colors=always

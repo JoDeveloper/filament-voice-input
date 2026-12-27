@@ -1,0 +1,127 @@
+name: Frontend and browser tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'resources/lang/**'
+      - 'tests/JavaScript/**'
+      - 'tests/Browser/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'vitest.config.ts'
+      - 'playwright.config.ts'
+      - 'examples/demo/**'
+      - 'dist/**'
+      - 'types/**'
+      - 'src/**'
+      - 'resources/views/**'
+      - 'resources/models.json'
+      - '.github/workflows/frontend.yml'
+  pull_request:
+    paths:
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - 'resources/lang/**'
+      - 'tests/JavaScript/**'
+      - 'tests/Browser/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
+      - 'vite.config.ts'
+      - 'vitest.config.ts'
+      - 'playwright.config.ts'
+      - 'examples/demo/**'
+      - 'dist/**'
+      - 'types/**'
+      - 'src/**'
+      - 'resources/views/**'
+      - 'resources/models.json'
+      - '.github/workflows/frontend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out package
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Prepare verified TinyASR assets
+        run: node scripts/prepare-models.mjs
+
+      - name: Type check TypeScript
+        run: npm run typecheck
+
+      - name: Lint frontend sources
+        run: npm run lint
+
+      - name: Run Vitest suite
+        run: npm test
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Generate public TypeScript declarations
+        run: npm run types
+
+      - name: Ensure generated frontend artifacts are committed
+        run: git diff --exit-code -- dist types
+
+      - name: Verify production asset and model hashes
+        run: npm run verify -- .work/tinyasr-assets
+
+      - name: Set up PHP for the real Filament demo
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, curl, fileinfo, intl, zip, sqlite3, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+
+      - name: Install demo dependencies
+        working-directory: examples/demo
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install local engine assets into demo public directory
+        working-directory: examples/demo
+        run: php artisan voice-input:install --model-path="$GITHUB_WORKSPACE/.work/tinyasr-assets" --force
+
+      - name: Publish Filament assets
+        working-directory: examples/demo
+        run: php artisan filament:assets
+
+      - name: Verify demo engine installation
+        working-directory: examples/demo
+        run: |
+          php artisan voice-input:verify
+          php artisan voice-input:doctor
+
+      - name: Run demo PHPUnit tests
+        working-directory: examples/demo
+        run: vendor/bin/phpunit -c phpunit.xml.dist
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests against the demo
+        env:
+          CI: '1'
+        run: npm run browser

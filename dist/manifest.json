@@ -1,0 +1,59 @@
+{
+  "revision": "39021c5372df3d311c9968583c60331e03ab097b",
+  "models": {
+    "ar": {
+      "version": "39021c5372df3d311c9968583c60331e03ab097b",
+      "languages": [
+        "ar",
+        "ar-EG",
+        "ar-Levantine",
+        "ar-Gulf",
+        "ar-IQ",
+        "ar-MA",
+        "ar-DZ",
+        "ar-TN",
+        "ar-LY",
+        "ar-SD",
+        "ar-YE",
+        "ar-MR"
+      ],
+      "model": {
+        "file": "ar.tzf.gz",
+        "bytes": 31288207,
+        "sha256": "5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4"
+      },
+      "vad": {
+        "file": "silero_vad.onnx.gz",
+        "bytes": 1936861,
+        "sha256": "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+      }
+    }
+  },
+  "assets": {
+    "wasm": {
+      "file": "tinyasr.wasm",
+      "bytes": 885977,
+      "sha256": "feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7"
+    },
+    "js": {
+      "file": "voice-input.js",
+      "bytes": 64240,
+      "sha256": "f2206dd19bf6fc61aad224b51c0d0fce9e2c5e8420a029039353e5fd6f66f35b"
+    },
+    "worker": {
+      "file": "tinyasr-worker.js",
+      "bytes": 2936,
+      "sha256": "655a23c6e5a8a0e7a917d3ac7ee4fa1d3a7e3670800fccc46c6bc63c5d9d8793"
+    },
+    "worklet": {
+      "file": "capture-worklet.js",
+      "bytes": 3174,
+      "sha256": "d95869e2968f78bc0fbc690477c0a21dfb23feb9c4114d1e26c6dde13cc15d69"
+    },
+    "css": {
+      "file": "voice-input.css",
+      "bytes": 9808,
+      "sha256": "78f0923def9e58c86be6357c4ccadb5995657acb788fce27509080bc175cf44e"
+    }
+  }
+}

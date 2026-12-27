@@ -1,0 +1,23 @@
+# تجربة الإدخال الصوتي
+
+This Laravel 13 / Filament 5 application consumes the package via a relative Composer path repository. Use PHP 8.4 with SQLite, intl and the usual Laravel extensions. The demo generates a local app key and runs without a permanent database. It has no authentication and uses local debugging settings. Bind it to loopback only.
+
+From the package root, run the following.
+
+```sh
+node scripts/prepare-models.mjs
+cd examples/demo
+composer install
+php artisan package:discover
+php artisan filament:assets
+php artisan voice-input:install --model-path=../../.work/tinyasr-assets
+php artisan voice-input:verify
+php artisan voice-input:doctor
+php artisan serve --host=127.0.0.1 --port=8137 --no-reload
+```
+
+For an offline setup, supply the two verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
+
+Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
+
+افتح صفحة التجربة من الرابط المحلي. نزّل النموذج مرة واحدة، واضغط رمز الميكروفون بجانب وصف المهمة. تحدّث ثم اختر «إيقاف» وراجع النص قبل إدراجه. جرّب الإلغاء وتأكد من بقاء النص الأصلي، ثم افصل الشبكة بعد جاهزية النموذج وجرّب الإملاء والنسخ. لا تستخدم بيانات حقيقية في هذا التطبيق التجريبي.

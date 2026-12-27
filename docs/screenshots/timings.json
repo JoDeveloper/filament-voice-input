@@ -1,0 +1,17 @@
+{
+  "first": {
+    "modelReadyMs": 751,
+    "listeningMs": 803,
+    "firstPartialMs": 572,
+    "stopToReviewMs": 360,
+    "clickToPartialVisibleMs": 1743
+  },
+  "offline": {
+    "modelReadyMs": 564,
+    "listeningMs": 610,
+    "firstPartialMs": 578,
+    "stopToReviewMs": 339,
+    "clickToPartialVisibleMs": 1676
+  },
+  "browser": "161.0.8219.4"
+}

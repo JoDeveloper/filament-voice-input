@@ -1,0 +1,35 @@
+{
+  "browser": "161.0.8219.4",
+  "heapBytes": [
+    6678852,
+    10270656,
+    8003436,
+    8793424
+  ],
+  "frames": 478,
+  "maxFrameGapMs": 33,
+  "p95FrameGapMs": 17,
+  "recordings": [
+    {
+      "modelReadyMs": 740,
+      "listeningMs": 793,
+      "firstPartialMs": 576,
+      "stopToReviewMs": 354,
+      "clickToPartialVisibleMs": 1735
+    },
+    {
+      "modelReadyMs": 47,
+      "listeningMs": 115,
+      "firstPartialMs": 564,
+      "stopToReviewMs": 338,
+      "clickToPartialVisibleMs": 948
+    },
+    {
+      "modelReadyMs": 44,
+      "listeningMs": 111,
+      "firstPartialMs": 561,
+      "stopToReviewMs": 340,
+      "clickToPartialVisibleMs": 944
+    }
+  ]
+}

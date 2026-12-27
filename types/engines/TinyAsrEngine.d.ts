@@ -1,0 +1,59 @@
+import type { ModelManager } from '../models/ModelManager';
+import type { EngineOptions, SpeechEngine } from '../types';
+type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>;
+interface ModelManagerLike {
+    resolve(language: string): {
+        id: string;
+        language: string;
+        model: unknown;
+    };
+    load(language: string, options: {
+        cache: boolean;
+        signal: AbortSignal;
+        onProgress: (loaded: number, total: number) => void;
+        force?: boolean;
+    }): Promise<AssetBuffers>;
+}
+/**
+ * TinyASR's browser boundary. The recognizer itself lives in a worker so a
+ * model load or decode cannot block Filament's main thread.
+ */
+export declare class TinyAsrEngine implements SpeechEngine {
+    private readonly manager;
+    private readonly transcript;
+    private worker;
+    private workerUrl;
+    private _workletUrl;
+    private pending;
+    private nextRequestId;
+    private initialized;
+    private disposed;
+    private active;
+    private language;
+    private assets;
+    private options;
+    private loadAbort;
+    private loadedModelKey;
+    private loadedCache;
+    constructor(manager: ModelManager | ModelManagerLike);
+    get workletUrl(): string;
+    get transcriptText(): string;
+    get finalTranscript(): string;
+    initialize(options: EngineOptions): Promise<void>;
+    loadModel(language: string): Promise<void>;
+    start(): Promise<void>;
+    acceptAudio(samples: Float32Array): Promise<void>;
+    stop(): Promise<{
+        text: string;
+    }>;
+    cancel(): Promise<void>;
+    dispose(): Promise<void>;
+    private applyEvents;
+    private rebuildWorker;
+    private disposeWorker;
+    private request;
+    private handleWorkerMessage;
+    private failWorker;
+    private rejectPending;
+}
+export {};
