@@ -4,8 +4,16 @@ export interface FieldAdapter {
     readonly element: HTMLElement
     readonly value: string
     readonly hasSelection: boolean
+    /** A non-mutating preview of the adapter's insertion semantics, when available. */
+    preview?(text: string, mode: InsertMode): PreviewParts
     valid(): boolean
     insert(text: string, mode: InsertMode): () => void
+}
+
+export interface PreviewParts {
+    before: string
+    draft: string
+    after: string
 }
 
 /**
@@ -18,7 +26,8 @@ export interface FieldIdentity {
     readonly key: string
 }
 
-const IDENTITY_ATTRIBUTES = /^(?:id|name|wire:key|wire:id|data-state-path|data-voice-field-id|wire:model(?:\..*)?)$/u
+const IDENTITY_ATTRIBUTES =
+    /^(?:id|name|wire:key|wire:id|data-state-path|data-voice-field-id|wire:model(?:\..*)?)$/u
 
 function identityAttributes(element: Element, depth: number): string[] {
     return element
@@ -46,7 +55,11 @@ export function captureFieldIdentity(element: HTMLElement): FieldIdentity {
 }
 
 export function isSameFieldIdentity(element: HTMLElement, identity: FieldIdentity): boolean {
-    return element === identity.element && element.isConnected !== false && fieldIdentityKey(element) === identity.key
+    return (
+        element === identity.element &&
+        element.isConnected !== false &&
+        fieldIdentityKey(element) === identity.key
+    )
 }
 
 const TEXT_INPUT_TYPES = new Set(['', 'text', 'search', 'email', 'url', 'tel'])
@@ -62,7 +75,8 @@ const SENSITIVE_TYPE = new Set([
     'week',
     'color',
 ])
-const SENSITIVE_AUTOCOMPLETE = /(?:cc-|card|current-password|new-password|one-time-code|otp|pin|token|secret)/iu
+const SENSITIVE_AUTOCOMPLETE =
+    /(?:cc-|card|current-password|new-password|one-time-code|otp|pin|token|secret)/iu
 const SENSITIVE_NAME =
     /(?:password|passwd|passcode|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|otp|one[_-]?time|verification[_-]?code|card[_-]?(?:number|cvc|cvv|expiry)|security[_-]?code)/iu
 
@@ -148,10 +162,25 @@ function maxLength(element: HTMLElement): number | null {
     return Number.isFinite(value) && value >= 0 ? value : null
 }
 
-function join(existing: string, text: string, separator: string): string {
-    if (!existing) return text
-    if (!text) return existing
-    return existing.endsWith(separator) || existing.endsWith('\n') ? existing + text : existing + separator + text
+function separator(left: string, right: string, gap: string): string {
+    return !left || !right || left.endsWith(gap) || left.endsWith('\n') ? '' : gap
+}
+
+function partsFor(
+    existing: string,
+    selection: { start: number; end: number },
+    text: string,
+    mode: InsertMode,
+    singleLine: boolean,
+): PreviewParts {
+    const draft = singleLine ? text.replace(/[\r\n]+/gu, ' ') : text
+    if (!draft) return { before: existing, draft, after: '' }
+    if (mode === 'replace') return { before: '', draft, after: '' }
+    if (mode === 'replaceSelection' || mode === 'cursor')
+        return { before: existing.slice(0, selection.start), draft, after: existing.slice(selection.end) }
+    if (mode === 'prepend') return { before: '', draft, after: separator(draft, existing, ' ') + existing }
+    const gap = mode === 'newLine' && !singleLine ? '\n' : ' '
+    return { before: existing + separator(existing, draft, gap), draft, after: '' }
 }
 
 function textSelection(element: HTMLInputElement | HTMLTextAreaElement): {
@@ -242,8 +271,12 @@ function setContentSelection(element: HTMLElement, start: number, end: number): 
 }
 
 class DomFieldAdapter implements FieldAdapter {
-    readonly initialValue: string
-    readonly initialSelection: { start: number; end: number; direction?: 'forward' | 'backward' | 'none' }
+    private readonly initialValue: string
+    private readonly initialSelection: {
+        start: number
+        end: number
+        direction?: 'forward' | 'backward' | 'none'
+    }
     readonly identity: FieldIdentity
 
     constructor(readonly element: HTMLElement) {
@@ -261,6 +294,16 @@ class DomFieldAdapter implements FieldAdapter {
         return selection.start !== selection.end
     }
 
+    preview(text: string, mode: InsertMode): PreviewParts {
+        return partsFor(
+            this.initialValue,
+            this.initialSelection,
+            text,
+            mode,
+            this.element instanceof HTMLInputElement,
+        )
+    }
+
     valid(): boolean {
         return isSameFieldIdentity(this.element, this.identity) && isEligibleTextField(this.element)
     }
@@ -271,27 +314,10 @@ class DomFieldAdapter implements FieldAdapter {
         if (this.value !== this.initialValue) throw new Error('changed')
 
         const oldValue = this.initialValue
-        const { start, end } = this.initialSelection
-        if (this.element instanceof HTMLInputElement) text = text.replace(/[\r\n]+/gu, ' ')
-        let nextValue: string
-        let nextStart: number
-        if (mode === 'replace') {
-            nextValue = text
-            nextStart = text.length
-        } else if (mode === 'replaceSelection' || mode === 'cursor') {
-            nextValue = oldValue.slice(0, start) + text + oldValue.slice(end)
-            nextStart = start + text.length
-        } else if (mode === 'prepend') {
-            nextValue = join(text, oldValue, ' ')
-            nextStart = nextValue.length - oldValue.length
-        } else {
-            nextValue = join(
-                oldValue,
-                text,
-                mode === 'newLine' && !(this.element instanceof HTMLInputElement) ? '\n' : ' ',
-            )
-            nextStart = nextValue.length
-        }
+        const { before, draft, after } = this.preview(text, mode)
+        const nextValue = before + draft + after
+        const nextStart =
+            mode === 'prepend' ? nextValue.length - oldValue.length : before.length + draft.length
         const limit = maxLength(this.element)
         if (limit !== null && nextValue.length > limit) throw new Error('tooLong')
 

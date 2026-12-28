@@ -8,8 +8,7 @@ export class BrowserCompatibility {
             typeof globalThis.crypto?.subtle?.digest !== 'function' ||
             typeof globalThis.URL?.createObjectURL !== 'function' ||
             typeof globalThis.URL?.revokeObjectURL !== 'function' ||
-            !globalThis.DecompressionStream ||
-            typeof globalThis.HTMLDialogElement?.prototype?.showModal !== 'function'
+            !globalThis.DecompressionStream
         )
             return 'unsupported'
         try {

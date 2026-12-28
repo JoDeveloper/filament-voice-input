@@ -29,7 +29,7 @@ return [
     'ui' => [
         'show_timer' => true,
         'show_waveform' => true,
-        'review_before_insert' => true,
+        'review_before_insert' => false,
         'confirm_before_replace' => true,
         'insert_mode' => 'cursor',
         'color' => 'primary',

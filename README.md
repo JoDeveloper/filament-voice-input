@@ -47,15 +47,20 @@ Textarea::make('notes')
 
 General Arabic (the default), Gulf Arabic and Sudanese Arabic share one model. English uses a second model. The [language settings](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) are independent of the Laravel interface locale.
 
-## Dictate and review
+## Dictate inline
 
-Click the microphone, choose a language and speak. Select **Stop**, check names and numbers, then choose **Insert text**. Use **Undo** to reverse the insertion.
+Tap the microphone and start speaking. Words appear in the field as you speak. The waveform below the text follows your voice.
+
+- **Text input** — tap the red **Stop** button to finish.
+- **Textarea** — pause, resume or tap **Done** in the footer.
+
+Ordinary text is inserted immediately. **Cancel** discards the draft and **Undo** restores the previous value after insertion. Numbers and protected replacements get an inline review. Use `->voiceReviewBeforeInsert()` to review every entry in a field.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="448" alt="English dictation with a live transcript and recording controls">
+  <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="592" alt="English text input with live speech, Stop, a waveform, a timer and Cancel">
 </p>
 
-To dictate **offline**, load each language once while online and keep the page open. Reconnect before inserting text into a Livewire form.
+To dictate **offline**, load each language once while online and keep the page open. An offline draft stays local until you reconnect, so the Livewire-bound field is unchanged until you explicitly insert it.
 
 ## Guides
 

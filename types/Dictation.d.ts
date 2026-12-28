@@ -23,7 +23,7 @@ export declare class Dictation {
     private detachEngine;
     private release;
     private valid;
-    open(field: FieldAdapter, options: VoiceOptions): void;
+    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement): void;
     private record;
     private fail;
     private insert;

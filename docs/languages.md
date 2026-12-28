@@ -34,7 +34,7 @@ Textarea::make('summary')
     ->voiceReviewBeforeInsert();
 ```
 
-Multiple choices open a picker, with the default first. The Laravel locale controls button labels and dialog direction. The transcript uses its own language tag and automatic text direction. An Arabic panel can collect English text and vice versa.
+Multiple choices open a picker, with the default first. The Laravel locale controls button labels and the direction of the inline controls. The transcript uses its own language tag and automatic text direction. An Arabic panel can collect English text and vice versa.
 
 | Speech setting | Decoder | Compressed model |
 | --- | --- | --- |

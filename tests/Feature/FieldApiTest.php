@@ -31,6 +31,20 @@ it('checks the effective enabled state including sensitivity and conditional ove
     expect(fn () => $options->apply(['missing_option' => true]))->toThrow(InvalidArgumentException::class);
 });
 
+it('keeps ordinary dictation inline by default and supports explicit review', function (): void {
+    $field = TextInput::make('title')->voiceInput();
+    $options = fieldApiOptions($field);
+
+    expect($options['reviewBeforeInsert'])->toBeFalse()
+        ->and($options['confirmBeforeReplace'])->toBeTrue();
+
+    expect(fieldApiOptions(TextInput::make('title')->voiceInput()->voiceReviewBeforeInsert()))
+        ->toMatchArray([
+            'reviewBeforeInsert' => true,
+            'confirmBeforeReplace' => true,
+        ]);
+});
+
 it('serializes every public field option and preserves the fluent chain', function (): void {
     $field = TextInput::make('report')
         ->extraAttributes(['data-preserved' => 'yes'])

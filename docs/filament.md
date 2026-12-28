@@ -40,7 +40,6 @@ Textarea::make('notes')
     ->voiceInput()
     ->voiceLanguage('ar')
     ->voiceOffline()
-    ->voiceReviewBeforeInsert()
     ->voiceMaxDuration(180);
 
 TextInput::make('title')
@@ -87,7 +86,15 @@ whitespace and punctuation normalization.
 off automatic silence stopping.
 `voiceShowTimer(bool $enabled = true)` controls the recording timer.
 `voiceShowWaveform(bool $enabled = true)` controls the amplitude waveform.
-`voiceReviewBeforeInsert(bool $enabled = true)` controls transcript review.
+`voiceReviewBeforeInsert(bool $enabled = true)` keeps the editable transcript
+inline after Stop so the user can check it before insertion. Ordinary dictation
+is inserted inline by default, with an Undo action in the toast. Enable this
+option for names, official records, or fields that need a deliberate check.
+Numbers, protected replacements and recordings that reach the duration limit
+still require review in the form. An offline draft can be edited and copied
+until the browser reconnects. No draft is inserted on reconnect.
+Typing into the original field while recording cancels the draft and keeps the
+manual edit.
 `voiceConfirmBeforeReplace(bool $enabled = true)` protects existing text.
 `voiceIcon(string $icon)` accepts a registered Filament icon alias.
 `voiceColor(string $color)` uses a Filament color name.

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { inlineSurface, setReviewMode } from './inline'
 
 test.use({ isMobile: true, hasTouch: true })
 
@@ -6,7 +7,7 @@ const action = (page: Page, id: string) => page.locator(`[data-voice-action="${i
 const field = (page: Page, id: string) => page.locator(`[id="${id}"]`).first()
 const trigger = (control: Locator) =>
     control.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
-const review = (page: Page) => page.locator('.fvi-transcript')
+const review = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
 async function load(page: Page): Promise<void> {
     const response = await page.goto('/voice-input')
@@ -44,6 +45,7 @@ test('keeps Arabic review editable and focused in short landscape view', async (
     await load(page)
     const title = field(page, 'form.title')
     const before = await title.inputValue()
+    await setReviewMode(title)
     await trigger(title).click()
     await expect(action(page, 'stop')).toBeVisible()
     await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
@@ -57,7 +59,7 @@ test('keeps Arabic review editable and focused in short landscape view', async (
     await expect(transcript).toHaveValue('مراجعة صوتية على الهاتف')
     await noHorizontalOverflow(page)
 
-    const dialog = page.locator('.fvi-dialog')
+    const dialog = inlineSurface(page)
     const dialogBox = await dialog.boundingBox()
     expect(dialogBox?.height ?? 999).toBeLessThanOrEqual(375)
     expect(await page.locator('.fvi-button').first().evaluate((element) => Number.parseFloat(getComputedStyle(element).transitionDuration))).toBeLessThanOrEqual(0.0001)
@@ -79,7 +81,7 @@ test('preserves normal text entry when microphone APIs are unavailable in both t
         const mic = trigger(title)
         await title.fill(colorScheme === 'dark' ? 'إدخال يدوي داكن' : 'إدخال يدوي فاتح')
         await mic.click()
-        await expect(page.locator('.fvi-dialog')).toHaveCount(0)
+        await expect(inlineSurface(page)).toHaveCount(0)
         await expect(title).toHaveValue(colorScheme === 'dark' ? 'إدخال يدوي داكن' : 'إدخال يدوي فاتح')
         await noHorizontalOverflow(page)
     }

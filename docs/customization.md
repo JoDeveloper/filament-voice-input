@@ -30,7 +30,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | --- | --- |
 | `enabled` / `VOICE_INPUT_ENABLED` | Turn off rendered assets and field hooks. Enforce business permissions on the server as usual. |
 | `engine` | Defaults to `tinyasr`. Unknown names fail locally. |
-| `language`, `languages` | Default `ar`. With multiple choices the dialog asks first. Use only tested identifiers in [the registry](../resources/models.json). English regional tags resolve to `en`. See [English and Arabic settings](languages.md) for default and regional Arabic handling. |
+| `language`, `languages` | Default `ar`. With multiple choices an inline picker appears before recording. Use only tested identifiers in [the registry](../resources/models.json). English regional tags resolve to `en`. See [English and Arabic settings](languages.md) for default and regional Arabic handling. |
 | `offline` | Cache and reuse verified resources. False uses the current session's local engine without persistent voice caching. |
 | `assets.base_url` | Absolute path on the application origin. Checksums, same-origin fetches and worker isolation are mandatory. |
 | `models.preload` | False. True prepares verified assets for eligible offline fields. With the built-in engine, a positive idle timeout and privacy mode off, it also prepares one worker. Recording and microphone permission wait for an explicit action. |
@@ -40,7 +40,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `transcription.auto_punctuation`, `normalize_numbers`, `number_style` | Conservative terminal punctuation and optional digit conversion to `western` or `arabic`. Both conversions default to off. |
 | `transcription.commands`, `command_prefix`, `dictionary` | Opt into prefixed punctuation commands and local corrections. Field dictionary entries override matching configured terms. See [Arabic rules](arabic.md) and [English commands](languages.md). |
 | `ui.show_timer`, `show_waveform` | Both true. Visualization uses the measured microphone level. |
-| `ui.review_before_insert`, `confirm_before_replace` | Both true. When review is disabled the final text can enter the bound field immediately. Selections and replacement of nonempty content still prompt when confirmation is enabled. |
+| `ui.review_before_insert`, `confirm_before_replace` | Review is false by default and replacement confirmation is true. Ordinary dictation is inserted inline when recording stops and can be undone from the toast. Enable review for a field with `voiceReviewBeforeInsert()`. When confirmation is enabled, replacing a selection or a nonempty value requires an explicit Replace action in the inline review. |
 | `ui.insert_mode` | `cursor` by default. Also `replaceSelection`, `append`, `prepend`, `newLine` and `replace`. Single-line fields use spaces for newlines. |
 | `ui.color`, `icon` | Filament palette key and icon alias. The microphone uses sanitized SVG path geometry with a fallback icon. |
 | `privacy_mode`, `idle_timeout` | Destroy the worker on close or after idle seconds (default 300). Zero releases immediately. Clearing the browser model cache is separate. |
@@ -48,7 +48,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 
 ## UI and keyboard
 
-The built-in locales are Arabic and English. Other application locales use the Arabic UI. Translations live under `lang/vendor/filament-voice-input/{ar,en}` after publishing. Dialog direction follows the UI locale and transcript direction follows the text. Override `--fvi-accent`, `--fvi-radius`, `--fvi-bg` and `--fvi-fg` on `.fvi-dialog` or `.fvi-mic` in your panel theme. Keep dark-mode contrast, focus indicators and reduced-motion behavior. The control is a button with an accessible label. Escape cancels the native dialog. Tab navigates controls. A shortcut such as `->voiceShortcut('Alt+M')` applies while its field has focus. Use modifiers that do not collide with the browser, assistive technology or panel.
+The built-in locales are Arabic and English. Other application locales use the Arabic UI. Translations live under `lang/vendor/filament-voice-input/{ar,en}` after publishing. Inline recording and review follow the UI locale, while transcript direction follows the text. Override `--fvi-accent`, `--fvi-radius`, `--fvi-bg` and `--fvi-fg` on `.fvi-mic` and `.fvi-inline` in your panel theme. Keep dark-mode contrast, focus indicators and reduced-motion behavior. The control is a button with an accessible label. Escape cancels an active recording. Tab navigates controls. A shortcut such as `->voiceShortcut('Alt+M')` applies while its field has focus. Use modifiers that do not collide with the browser, assistive technology or panel.
 
 ## JavaScript
 

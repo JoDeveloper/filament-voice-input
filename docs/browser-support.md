@@ -15,7 +15,7 @@ The test machine was an Apple M4 running macOS 27.4. Results describe specific t
 
 ## What to check
 
-The runtime needs a secure context, microphone access, AudioContext and AudioWorklet, Worker with blob URLs, WebAssembly SIMD128, SubtleCrypto, DecompressionStream, a modern JavaScript engine and native modal dialogs. Cache Storage enables persistent offline assets. Test on HTTPS with a top-level document or an explicitly permitted frame. The [CSP guidance](../SECURITY.md) separates the package from the rest of the application.
+The runtime needs a secure context, microphone access, AudioContext and AudioWorklet, Worker with blob URLs, WebAssembly SIMD128, SubtleCrypto, DecompressionStream, a modern JavaScript engine and accessible form controls. Cache Storage enables persistent offline assets. Test on HTTPS with a top-level document or an explicitly permitted frame. The [CSP guidance](../SECURITY.md) separates the package from the rest of the application.
 
 1. Open the [demo](../examples/demo/README.md) and use the diagnostics component. Revoke permission and confirm manual typing remains available.
 2. Accept microphone access, dictate one of the [Arabic fixtures](../tests/Fixtures/arabic-benchmark.json), pause and resume, stop, verify the device indicator ends and compare the preview with the final text.

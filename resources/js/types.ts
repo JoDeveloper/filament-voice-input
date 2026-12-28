@@ -15,6 +15,7 @@ export interface Manifest {
     assets: Record<'wasm' | 'worker' | 'worklet' | 'js' | 'css', Asset> & { wasmRelaxed?: Asset }
 }
 export interface VoiceConfig {
+    icons?: Record<string, string | null>
     baseUrl: string
     manifest: Manifest
     messages: Record<string, string>

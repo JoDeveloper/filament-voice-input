@@ -3,7 +3,7 @@ import type { extensions } from '../../resources/js/extensions'
 declare global {
     interface Window {
         FilamentVoiceInput?: typeof extensions
-        Livewire: { navigate(url: string): void }
+        Livewire: { navigate(url: string): void; find(id: string): { $refresh(): Promise<void> } }
         voiceTimes: Record<string, number>
         voiceFrames: number[]
         tracks: MediaStreamTrack[]

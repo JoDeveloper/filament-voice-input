@@ -1,11 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { inlineSurface } from './inline'
 
 const action = (page: Page, id: string) => page.locator(`[data-voice-action="${id}"]`)
 const field = (page: Page, name: string) => page.locator(`[id="form.${name}"]`).first()
 const trigger = (control: Locator) =>
     control.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
-const dialog = (page: Page) => page.locator('.fvi-dialog')
-const review = (page: Page) => page.locator('.fvi-transcript')
+const dialog = inlineSurface
+const review = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
 async function installTrackProbe(page: Page): Promise<void> {
     await page.addInitScript(() => {
@@ -68,11 +69,11 @@ test('microphone track ending reports interruption and releases the actual devic
     await expect(dialog(page)).toBeVisible()
     await expect(page.locator('.fvi-warning')).toContainText('انقطع التسجيل')
     await expect(action(page, 'stop')).toHaveCount(0)
-    await expect(page.locator('.fvi-dialog [data-voice-action="retry"]')).toBeVisible()
+    await expect(page.locator('.fvi-inline [data-voice-action="retry"]')).toBeVisible()
     await expect.poll(() => tracks(page)).toEqual(['ended'])
     await expect(control).toHaveValue('النص قبل انقطاع الجهاز')
 
-    await page.locator('.fvi-dialog [data-voice-action="retry"]').click()
+    await page.locator('.fvi-inline [data-voice-action="retry"]').click()
     await expect(action(page, 'stop')).toBeVisible()
     await action(page, 'cancel').click()
     await expect(dialog(page)).toHaveCount(0)

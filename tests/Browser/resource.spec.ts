@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { setReviewMode } from './inline'
 
 const voiceTrigger = (field: Locator) =>
     field
@@ -22,13 +23,14 @@ const attachVoice = async (field: Locator): Promise<void> => {
 }
 
 async function dictate(page: Page, field: Locator) {
+    await setReviewMode(field)
     await field.fill('')
     await voiceTrigger(field).click()
     await expect(page.locator('[data-voice-action="stop"]')).toBeVisible()
     await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
     await page.waitForTimeout(1300)
     await page.locator('[data-voice-action="stop"]').click()
-    const transcript = page.locator('.fvi-transcript')
+    const transcript = page.locator('.fvi-inline .fvi-transcript')
     await expect(transcript).toHaveValue(/الم[اي]+س/)
     const recognized = await transcript.inputValue()
     await page.locator('[data-voice-action="insert"]').click()

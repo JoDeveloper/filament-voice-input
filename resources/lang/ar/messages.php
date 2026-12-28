@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'start' => 'إملاء صوتي',
     'stop' => 'إيقاف',
+    'done' => 'تم',
     'pause' => 'إيقاف مؤقت',
     'resume' => 'استئناف',
     'cancel' => 'إلغاء',

@@ -92,6 +92,7 @@ final class VoiceInputDemo extends Page
                                     ->required()
                                     ->voiceInput()
                                     ->voiceLanguage('ar')
+                                    ->voiceReviewBeforeInsert(false)
                                     ->voiceInsertMode('cursor')
                                     ->voiceTooltip('إملاء عنوان المهمة'),
                                 Textarea::make('description')
@@ -100,7 +101,7 @@ final class VoiceInputDemo extends Page
                                     ->required()
                                     ->voiceInput()
                                     ->voiceLanguage('ar')
-                                    ->voiceReviewBeforeInsert()
+                                    ->voiceReviewBeforeInsert(false)
                                     ->voiceShowWaveform(),
                                 Textarea::make('notes')
                                     ->label('الملاحظات')

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { setReviewMode } from './inline'
 
 const field = (page: Page) => page.locator('[id="form.title"]').first()
 const trigger = (page: Page) =>
@@ -8,6 +9,7 @@ const action = (page: Page, name: string) => page.locator('[data-voice-action="'
 async function recordAndInsert(page: Page): Promise<string> {
     const input = field(page)
     await input.fill('')
+    await setReviewMode(input)
     await trigger(page).click()
     await expect(action(page, 'stop')).toBeVisible()
     // The Playwright fake microphone replays the CC0 fixture followed by a
@@ -16,7 +18,7 @@ async function recordAndInsert(page: Page): Promise<string> {
     await expect(page.locator('.fvi-partial')).toHaveText(/\p{Script=Arabic}/u)
     await expect(page.locator('.fvi-time')).toHaveText('00:01')
     await action(page, 'stop').click()
-    const review = page.locator('.fvi-transcript')
+    const review = page.locator('.fvi-inline .fvi-transcript')
     await expect(review).toHaveValue(/\p{Script=Arabic}/u)
     const text = await review.inputValue()
     await action(page, 'insert').click()

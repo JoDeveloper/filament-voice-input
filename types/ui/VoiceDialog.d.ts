@@ -1,4 +1,5 @@
 import type { VoiceConfig, VoiceOptions, InsertMode } from '../types';
+import type { FieldAdapter } from '../adapters/FieldAdapter';
 interface Actions {
     cancel(): void;
     pause(): void;
@@ -7,10 +8,16 @@ interface Actions {
     again(language: string): void;
     insert(text: string, mode: InsertMode): void;
 }
+/** The session UI stays in the form's layout, including inside Filament actions. */
 export declare class VoiceDialog {
     private options;
     private actions;
+    private trigger?;
     private root;
+    private wrapper?;
+    private mirror?;
+    private stopButton?;
+    private icons;
     private title;
     private network;
     private hint;
@@ -21,14 +28,18 @@ export declare class VoiceDialog {
     private timer;
     private waveform;
     private partial;
+    private spoken;
+    private announcement?;
     private progress;
     private download;
     private pauseButton;
-    private levels;
-    private amplitudes;
     private messages;
     private controller;
-    constructor(config: VoiceConfig, options: VoiceOptions, actions: Actions);
+    constructor(config: VoiceConfig, options: VoiceOptions, actions: Actions, field?: FieldAdapter, trigger?: HTMLButtonElement | undefined);
+    private preserveDuringRefresh;
+    get detached(): boolean | undefined;
+    private control;
+    private endPreview;
     private action;
     private screen;
     private languageLabel;

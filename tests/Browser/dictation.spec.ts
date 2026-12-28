@@ -1,10 +1,11 @@
 import { expect, test, type Page, type Locator } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { expectInlineRecording, inlineSurface, setReviewMode } from './inline'
 const action = (page: Page, id: string) => page.locator('[data-voice-action="' + id + '"]')
 const input = (page: Page, name: string) => page.locator('[id="form.' + name + '"]').first()
 const trigger = (field: Locator) =>
     field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
-const review = (page: Page) => page.locator('.fvi-transcript')
+const review = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 const metrics: Record<string, unknown> = {}
 async function shot(page: Page, name: string) {
     if (!process.env.VOICE_SCREENSHOTS) return
@@ -34,7 +35,7 @@ async function record(page: Page, field: Locator, label?: string) {
         })
     const t = Date.now()
     await trigger(field).click()
-    await expect(action(page, 'stop')).toBeVisible()
+    await expectInlineRecording(page)
     const ready = Date.now()
     await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
     const partial = Date.now()
@@ -55,6 +56,79 @@ async function record(page: Page, field: Locator, label?: string) {
         }
     }
 }
+
+test('ordinary text inserts when Stop is pressed and keeps recording inline', async ({ page }) => {
+    await load(page)
+    const field = input(page, 'title')
+    await field.fill('')
+    await trigger(field).click()
+    await expectInlineRecording(page)
+    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    await expect(field).toHaveValue('')
+    await expect(page.locator('.fi-input-wrp .fvi-stop')).toBeVisible()
+    await expect(page.locator('.fi-input-wrp + .fvi-inline .fvi-wave')).toBeVisible()
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    await page.waitForTimeout(1850)
+    await action(page, 'stop').click()
+    await expect(field).toHaveValue(/الم[اي]+س/u)
+    await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+})
+
+test('ordinary textarea keeps its value during capture and inserts inline on Stop', async ({ page }) => {
+    await load(page)
+    const field = input(page, 'description')
+    await field.fill('مسودة محفوظة')
+    await trigger(field).click()
+    await expectInlineRecording(page)
+    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    await expect(field).toHaveValue('مسودة محفوظة')
+    await field.evaluate(async (node) => {
+        const id = node.closest('[wire\\:id]')!.getAttribute('wire:id')!
+        await window.Livewire.find(id).$refresh()
+    })
+    const footer = page.locator('.fi-input-wrp > .fvi-inline')
+    await expect(page.locator('.fvi-preview .fvi-partial')).toHaveText(/الم/)
+    await expect(field).toHaveClass(/fvi-preview-source/)
+    await expect(footer.locator('[data-voice-action="stop"]')).toHaveText('تم')
+    await expect(footer.locator('.fvi-wave')).toBeVisible()
+    const area = await field.boundingBox()
+    const bar = await footer.boundingBox()
+    expect(area!.width).toBeGreaterThanOrEqual(bar!.width - 1)
+    expect(bar!.y).toBeGreaterThanOrEqual(area!.y + area!.height - 1)
+    await page.waitForTimeout(1850)
+    await action(page, 'stop').click()
+    await expect(field).toHaveValue(/مسودة محفوظة.*الم[اي]+س/u)
+    await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+})
+
+test('a narrow RTL field follows the draft and hands control back when typing', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 720 })
+    await load(page)
+    const field = input(page, 'title')
+    const initial = 'زيارة المزرعة '.repeat(10)
+    await field.fill(initial)
+    await field.evaluate((node: HTMLInputElement) =>
+        node.setSelectionRange(node.value.length, node.value.length),
+    )
+    await trigger(field).click()
+    await expectInlineRecording(page)
+    await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
+    const preview = page.locator('.fvi-preview')
+    await expect(preview).toHaveText(/زيارة المزرعة.*الم/)
+    const box = await preview.boundingBox()
+    const caret = await preview.locator('.fvi-preview-caret').boundingBox()
+    expect(caret!.x).toBeGreaterThanOrEqual(box!.x - 1)
+    expect(caret!.x + caret!.width).toBeLessThanOrEqual(box!.x + box!.width + 1)
+    await field.focus()
+    await page.keyboard.insertText('يدوياً')
+    await expect(field).toHaveValue(initial + 'يدوياً')
+    await expect(preview).toHaveCount(0)
+    await expect(inlineSurface(page)).toHaveCount(0)
+    await expect(trigger(field)).toBeVisible()
+})
+
 test('real TinyASR, local requests only, tracks closed, undo, cached reload and offline review', async ({
     page,
     context,
@@ -84,6 +158,7 @@ test('real TinyASR, local requests only, tracks closed, undo, cached reload and 
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await shot(page, 'form')
     await field.fill('')
+    await setReviewMode(field)
     await record(page, field, 'first')
     const recognized = await review(page).inputValue()
     expect(recognized).toMatch(/الم[اي]+س/)
@@ -107,6 +182,7 @@ test('real TinyASR, local requests only, tracks closed, undo, cached reload and 
     }
     await context.setOffline(true)
     const before = requests.length
+    await setReviewMode(field)
     await record(page, field, 'offline')
     expect(requests.slice(before)).toEqual([])
     await review(page).fill('مراجعة النص محليًا')
@@ -135,9 +211,9 @@ test('selection, append, editing, undo, cancel, pause and resume in a real Filam
         e.focus()
         e.setSelectionRange(8, e.value.length, 'backward')
     })
+    await setReviewMode(field)
     await record(page, field)
     await review(page).fill('اليوم')
-    page.once('dialog', (d) => d.accept())
     await action(page, 'replaceSelection').click()
     await expect(field).toHaveValue('الزيارة اليوم')
     await action(page, 'undo').click()
@@ -184,7 +260,10 @@ test('repeater, wizard and Filament action modal, with protected fields excluded
     await expect(modal).toHaveValue('محتوى النافذة')
 })
 
-test('offline first visit, failed download, cancellation, corruption and removal', async ({ page, context }) => {
+test('offline first visit, failed download, cancellation, corruption and removal', async ({
+    page,
+    context,
+}) => {
     await load(page)
     const field = input(page, 'title')
     await context.setOffline(true)
@@ -192,7 +271,7 @@ test('offline first visit, failed download, cancellation, corruption and removal
     await expect(page.locator('.fvi-warning')).toContainText('تنزيل')
     await context.setOffline(false)
     await page.route('**/ar.tzf.gz', (route) => route.fulfill({ status: 503 }))
-    await page.locator('.fvi-dialog [data-voice-action="retry"]').click()
+    await page.locator('.fvi-inline [data-voice-action="retry"]').click()
     await expect(page.locator('.fvi-warning')).toContainText('تعذّر تنزيل')
     await action(page, 'cancel').click()
     await page.unroute('**/ar.tzf.gz')
@@ -219,10 +298,10 @@ test('dark mobile RTL layouts and keyboard shortcut', async ({ page }) => {
     await input(page, 'multiline').focus()
     await page.keyboard.press('Alt+m')
     await expect(action(page, 'stop')).toBeVisible()
-    await expect(page.locator('.fvi-dialog')).toBeInViewport()
+    await expect(inlineSurface(page)).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.keyboard.press('Escape')
-    await expect(page.locator('.fvi-dialog')).toHaveCount(0)
+    await expect(inlineSurface(page)).toHaveCount(0)
 })
 
 test('explicit search binding, interruption on removal, sensitive fields and cleanup', async ({ page }) => {
@@ -254,7 +333,7 @@ test('explicit search binding, interruption on removal, sensitive fields and cle
         .locator('[data-voice-trigger]')
         .last()
         .evaluate((button: HTMLButtonElement) => button.click())
-    await expect(page.locator('dialog.fvi-dialog')).toHaveCount(1)
+    await expect(inlineSurface(page)).toHaveCount(1)
     await action(page, 'cancel').click()
     await mic.click()
     await expect(action(page, 'stop')).toBeVisible()
@@ -267,7 +346,7 @@ test('explicit search binding, interruption on removal, sensitive fields and cle
     await mic.click()
     await expect(action(page, 'stop')).toBeVisible()
     await field.evaluate((el) => el.remove())
-    await expect(page.locator('dialog.fvi-dialog')).toHaveCount(0)
+    await expect(inlineSurface(page)).toHaveCount(0)
     await expect(page.locator('body > div:first-child [data-voice-trigger]')).toHaveCount(0)
     await page.evaluate(() => window.detachSearch())
 })
@@ -296,11 +375,15 @@ test('three consecutive recordings reuse the same worker and model', async ({ pa
     })
     const startWorkers = workers.length
     for (const name of ['title', 'description', 'comments']) {
-        await record(page, input(page, name), name)
+        const control = input(page, name)
+        if (name !== 'comments') await setReviewMode(control)
+        await record(page, control, name)
         await action(page, 'cancel').click()
         heapBytes.push(await heap())
     }
-    const frames = await page.evaluate(() => window.voiceFrames.slice(1).sort((a: number, b: number) => a - b))
+    const frames = await page.evaluate(() =>
+        window.voiceFrames.slice(1).sort((a: number, b: number) => a - b),
+    )
     expect(frames.length).toBeGreaterThan(0)
     expect(downloads).toBe(1)
     expect(workers.length - startWorkers).toBe(1)
@@ -321,15 +404,20 @@ test('validation, repeater reorder and Livewire navigation keep the correct cont
     await load(page)
     const description = input(page, 'description')
     await description.fill('')
+    await setReviewMode(description)
     await record(page, description)
     const recognized = await review(page).inputValue()
     await action(page, 'insert').click()
     await input(page, 'title').fill('')
     // Bypass the browser's required check to exercise the Laravel validation response.
-    await page.locator('form[wire\\:submit=save]').evaluate((form: HTMLFormElement) => (form.noValidate = true))
+    await page
+        .locator('form[wire\\:submit=save]')
+        .evaluate((form: HTMLFormElement) => (form.noValidate = true))
     await page.getByText('حفظ تجريبي', { exact: true }).click()
     await expect(
-        page.locator('.fi-fo-field-wrp-error-message, .fi-fo-field-wrp-error, .fi-fo-field-error-message').first(),
+        page
+            .locator('.fi-fo-field-wrp-error-message, .fi-fo-field-wrp-error, .fi-fo-field-error-message')
+            .first(),
     ).toBeVisible()
     await expect(description).toHaveValue(recognized)
     await expect(trigger(description)).toHaveCount(1)
@@ -342,7 +430,7 @@ test('validation, repeater reorder and Livewire navigation keep the correct cont
     await expect(action(page, 'stop')).toBeVisible()
     await page.evaluate(() => window.Livewire.navigate('/voice-input?from=integration'))
     await expect(page).toHaveURL(/from=integration/)
-    await expect(page.locator('.fvi-dialog')).toHaveCount(0)
+    await expect(inlineSurface(page)).toHaveCount(0)
     await expect(trigger(input(page, 'title'))).toHaveCount(1)
     await trigger(input(page, 'title')).click()
     await expect(action(page, 'stop')).toBeVisible()

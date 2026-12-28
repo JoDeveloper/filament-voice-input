@@ -5,11 +5,12 @@ declare(strict_types=1);
 return [
     'start' => 'Voice input',
     'stop' => 'Stop',
+    'done' => 'Done',
     'pause' => 'Pause',
     'resume' => 'Resume',
     'cancel' => 'Cancel',
     'close' => 'Close',
-    'listening' => 'Listening…',
+    'listening' => 'Listening',
     'speak' => 'Speak now',
     'paused' => 'Paused',
     'processing' => 'Transcribing…',

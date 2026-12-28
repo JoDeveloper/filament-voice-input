@@ -1,10 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectInlineRecording } from './inline'
 
 const action = (page: Page, id: string) => page.locator(`[data-voice-action="${id}"]`)
 const field = (page: Page, id: string) => page.locator(`[id="${id}"]`).first()
 const trigger = (control: Locator) =>
     control.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
-const review = (page: Page) => page.locator('.fvi-transcript')
+const review = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
 async function load(page: Page): Promise<void> {
     const response = await page.goto('/voice-input')
@@ -16,7 +17,7 @@ async function load(page: Page): Promise<void> {
 async function record(page: Page, control: Locator): Promise<void> {
     await control.fill('')
     await trigger(control).click()
-    await expect(action(page, 'stop')).toBeVisible()
+    await expectInlineRecording(page)
     await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
     // The fixture is 1.262 s long. The padded fake microphone keeps the stream alive
     // long enough for TinyASR to emit its final commit before stop is clicked.

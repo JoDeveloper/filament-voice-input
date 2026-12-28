@@ -75,7 +75,11 @@ final class VoiceInputOptions
 
     public bool $showWaveform = true;
 
-    public bool $reviewBeforeInsert = true;
+    /**
+     * Keep ordinary dictation inline. Fields that need a deliberate review
+     * can opt in with `voiceReviewBeforeInsert()`.
+     */
+    public bool $reviewBeforeInsert = false;
 
     public bool $confirmBeforeReplace = true;
 

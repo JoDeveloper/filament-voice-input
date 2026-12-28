@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { VoiceDialog } from '../../resources/js/ui/VoiceDialog'
 import type { InsertMode, VoiceConfig, VoiceOptions } from '../../resources/js/types'
 
@@ -128,6 +128,8 @@ type TestActions = {
     insert(text: string, mode: InsertMode): void
 }
 
+const panels = new Set<VoiceDialog>()
+
 function createDialog(
     optionOverrides: Partial<VoiceOptions> = {},
     actionOverrides: Partial<TestActions> = {},
@@ -142,37 +144,26 @@ function createDialog(
         ...actionOverrides,
     }
     const dialog = new VoiceDialog(config(), options(optionOverrides), actions)
-    const roots = document.querySelectorAll<HTMLDialogElement>('.fvi-dialog')
+    panels.add(dialog)
+    const roots = document.querySelectorAll<HTMLDivElement>('.fvi-inline')
     const root = roots.item(roots.length - 1)
     return { dialog, root, actions }
 }
 
-beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-        configurable: true,
-        value: vi.fn(function (this: HTMLDialogElement) {
-            this.open = true
-        }),
-    })
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-        configurable: true,
-        value: vi.fn(function (this: HTMLDialogElement) {
-            this.open = false
-        }),
-    })
-})
-
 afterEach(() => {
+    for (const panel of panels) panel.close()
+    panels.clear()
     document.body.replaceChildren()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
 })
 
 describe('VoiceDialog public API', () => {
-    it('constructs an accessible Arabic dialog and starts in preparing state', () => {
+    it('constructs an accessible inline Arabic group and starts in preparing state', () => {
         const { root } = createDialog()
 
-        expect(root.open).toBe(true)
+        expect(root.getAttribute('role')).toBe('group')
+        expect(document.querySelector('dialog')).toBeNull()
         expect(root.dir).toBe('rtl')
         expect(root.lang).toBe('ar-SA')
         expect(root.getAttribute('aria-labelledby')).toBe('fvi-heading')
@@ -185,19 +176,20 @@ describe('VoiceDialog public API', () => {
         expect(root.querySelector('[data-voice-action="cancel"]')).not.toBeNull()
     })
 
-    it('handles the native cancel event and keeps Escape from escaping the dialog', () => {
-        const { root, actions } = createDialog()
-        const cancel = new Event('cancel', { cancelable: true })
-        root.dispatchEvent(cancel)
-        expect(cancel.defaultPrevented).toBe(true)
-        expect(actions.cancel).toHaveBeenCalledOnce()
-
+    it('cancels inline recording without closing the host modal on Escape', () => {
+        const { root, actions, dialog } = createDialog()
         const outerKeydown = vi.fn()
         document.body.addEventListener('keydown', outerKeydown)
-        root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+        root.dispatchEvent(escape)
+        expect(escape.defaultPrevented).toBe(true)
+        expect(actions.cancel).toHaveBeenCalledOnce()
         expect(outerKeydown).not.toHaveBeenCalled()
         root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
         expect(outerKeydown).toHaveBeenCalledOnce()
+        dialog.close()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        expect(actions.cancel).toHaveBeenCalledOnce()
         document.body.removeEventListener('keydown', outerKeydown)
     })
 
@@ -292,7 +284,7 @@ describe('VoiceDialog public API', () => {
         expect(root.dataset.state).toBe('listening')
         expect(root.querySelector('[data-voice-action="stop"]')).not.toBeNull()
         expect(root.querySelector('[data-voice-action="pause"]')).not.toBeNull()
-        expect(root.querySelectorAll('.fvi-wave i')).toHaveLength(40)
+        expect(root.querySelectorAll('.fvi-wave i')).toHaveLength(14)
         expect(root.querySelector('.fvi-partial')?.getAttribute('dir')).toBe('auto')
         root.querySelector<HTMLButtonElement>('[data-voice-action="stop"]')!.click()
         expect(actions.stop).toHaveBeenCalledOnce()
@@ -420,8 +412,8 @@ describe('VoiceDialog public API', () => {
         expect(actions.again).toHaveBeenCalledWith('ar')
 
         dialog.close()
-        expect(document.querySelector('.fvi-dialog')).toBeNull()
-        expect(HTMLDialogElement.prototype.close as ReturnType<typeof vi.fn>).toHaveBeenCalled()
+        expect(document.querySelector('.fvi-inline')).toBeNull()
+        expect(root.isConnected).toBe(false)
     })
 })
 

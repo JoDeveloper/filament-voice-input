@@ -11,7 +11,14 @@
         $messages = trans('filament-voice-input::messages', [], $locale);
         $defaults = get_object_vars(new \JoDeveloper\FilamentVoiceInput\Support\VoiceInputOptions);
         unset($defaults['dictionary'], $defaults['enabled'], $defaults['disabled'], $defaults['sensitive']);
-        $client = ['baseUrl' => $base, 'defaults' => $defaults + ['dictionary' => (object) []], 'manifest' => $manifest, 'locale' => $locale, 'messages' => $messages];
+        $controls = array_map(static fn (string $name) => \Filament\Support\generate_icon_html('heroicon-'.$name)?->toHtml(), [
+            'stop' => 's-stop',
+            'pause' => 's-pause',
+            'resume' => 's-play',
+            'cancel' => 'o-x-mark',
+            'done' => 'o-check',
+        ]);
+        $client = ['icons' => $controls, 'baseUrl' => $base, 'defaults' => $defaults + ['dictionary' => (object) []], 'manifest' => $manifest, 'locale' => $locale, 'messages' => $messages];
     @endphp
     <link rel="stylesheet" integrity="sha256-{{ base64_encode(hex2bin($manifest['assets']['css']['sha256'])) }}" href="{{ $base }}/voice-input.css?v={{ $manifest['assets']['css']['sha256'] }}">
     <script type="application/json" data-voice-config>{!! \Illuminate\Support\Js::encode($client) !!}</script>

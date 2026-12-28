@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { setReviewMode } from './inline'
 
 test('after an idle worker crash, the next recording reloads the verified cache offline', async ({
     page,
@@ -25,6 +26,7 @@ test('after an idle worker crash, the next recording reloads the verified cache 
     await page.goto('/voice-input')
     const field = page.locator('[id="form.title"]').first()
     const trigger = field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
+    await setReviewMode(field)
     const before = await field.inputValue()
     for (let attempt = 1; attempt <= 2; attempt++) {
         await trigger.click()
@@ -36,7 +38,7 @@ test('after an idle worker crash, the next recording reloads the verified cache 
         // Let the complete 1.262-second fixture reach the recognizer.
         await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - start)))
         await stop.click()
-        await expect(page.locator('.fvi-transcript')).toHaveValue(/الم[اي]+س/)
+        await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveValue(/الم[اي]+س/)
         await page.locator('[data-voice-action="cancel"]').click()
         await expect(field).toHaveValue(before)
         if (attempt === 1) {

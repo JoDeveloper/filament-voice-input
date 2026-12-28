@@ -124,6 +124,7 @@ async function run(build, mode) {
                     host.dataset.voiceInput = JSON.stringify({
                         ...JSON.parse(host.dataset.voiceInput),
                         preload: mode === 'preload',
+                        reviewBeforeInsert: true,
                     })
                     for (const key of ['model-ready', 'started', 'partial']) {
                         field.addEventListener('voice-input:' + key, (e) => {

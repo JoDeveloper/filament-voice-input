@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expectInlineRecording, inlineSurface } from './inline'
 
 const field = (page: Page) => page.locator('[id="form.comments"]').first()
 const trigger = (target: Locator) =>
@@ -27,14 +28,14 @@ test('numeric transcripts force review before auto insertion', async ({ page }) 
     })
     await expect(trigger(target)).toBeVisible()
     await trigger(target).click()
-    await expect(action(page, 'stop')).toBeVisible()
+    await expectInlineRecording(page)
     await expect(page.locator('.fvi-partial')).toHaveText(/\p{Script=Arabic}/u)
     await expect(page.locator('.fvi-time')).toHaveText('00:01')
     await action(page, 'stop').click()
 
-    const review = page.locator('.fvi-transcript')
+    const review = page.locator('.fvi-inline .fvi-transcript')
     await expect(review).toHaveValue(/١٢٣٤٥/)
-    await expect(page.locator('.fvi-dialog')).toHaveAttribute('data-numeric-review', 'true')
+    await expect(inlineSurface(page)).toHaveAttribute('data-numeric-review', 'true')
     await expect(page.locator('.fvi-warning')).toContainText('الأرقام')
     await expect(target).toHaveValue('نص أصلي')
 
@@ -82,14 +83,14 @@ test('a conflicting acoustic reading requires review and keeps the first reading
         node.setAttribute('data-voice-input', JSON.stringify(options))
     })
     await trigger(target).click()
-    await expect(action(page, 'stop')).toBeVisible()
+    await expectInlineRecording(page)
     await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
     await action(page, 'stop').click()
-    await expect(page.locator('.fvi-transcript')).toHaveValue('رقم 50876.')
-    await expect(page.locator('.fvi-recognition-reading')).toHaveText('رقم 5076.')
+    await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveValue('رقم 50876.')
+    await expect(page.locator('.fvi-inline .fvi-recognition-reading')).toHaveText('رقم 5076.')
     await expect(target).toHaveValue('قبل')
     await action(page, 'restore').click()
-    await expect(page.locator('.fvi-transcript')).toHaveValue('رقم 5076.')
+    await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveValue('رقم 5076.')
     await action(page, 'insert').click()
     await expect(target).toHaveValue(/قبل.*5076\./)
 })

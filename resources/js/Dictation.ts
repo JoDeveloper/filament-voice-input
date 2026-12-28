@@ -97,7 +97,7 @@ export class Dictation {
         )
     }
 
-    open(field: FieldAdapter, options: VoiceOptions) {
+    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement) {
         const messages = this.config.messages
         if (this.field || this.closing) return notify(messages.conflict)
         const issue = BrowserCompatibility.issue()
@@ -110,22 +110,32 @@ export class Dictation {
         this.identity = captureFieldIdentity(field.element)
         this.options = options
         this.committed = false
-        this.dialog = new VoiceDialog(this.config, options, {
-            cancel: () => {
-                void this.close()
+        this.dialog = new VoiceDialog(
+            this.config,
+            options,
+            {
+                cancel: () => {
+                    void this.close()
+                },
+                pause: () => this.session?.pause(),
+                resume: () => this.session?.resume(),
+                stop: () => {
+                    void this.session?.stop()
+                },
+                again: (language) => {
+                    options.language = language
+                    void this.record()
+                },
+                insert: (text, mode) => {
+                    const warning = this.insert(text, mode)
+                    if (warning) this.dialog?.warn(warning)
+                },
             },
-            pause: () => this.session?.pause(),
-            resume: () => this.session?.resume(),
-            stop: () => {
-                void this.session?.stop()
-            },
-            again: (language) => {
-                options.language = language
-                void this.record()
-            },
-            insert: (text, mode) => this.insert(text, mode),
-        })
+            field,
+            trigger,
+        )
         this.safety = window.setInterval(() => {
+            if (this.dialog?.detached) return void this.close()
             if (this.valid()) return
             if (this.session || this.preparing) void this.close()
             else this.dialog?.warn('invalidField')
@@ -186,6 +196,25 @@ export class Dictation {
                         originalText !== undefined || requiresNumericReview(raw, text, options.language)
                     this.session = undefined
                     emit(element, 'completed', { length: text.length })
+                    if (this.dialog !== dialog) return
+                    // Review destructive changes in place. An explicit Replace
+                    // action in that row is itself the user's confirmation.
+                    const mode = options.insertMode
+                    const replaces =
+                        options.confirmBeforeReplace &&
+                        ((mode === 'replace' && !!field.value) ||
+                            ((mode === 'cursor' || mode === 'replaceSelection') && field.hasSelection))
+                    let warning: string | undefined
+                    if (
+                        !options.reviewBeforeInsert &&
+                        !numericReview &&
+                        !replaces &&
+                        navigator.onLine &&
+                        !session.reachedLimit
+                    ) {
+                        warning = this.insert(text, mode)
+                        if (!warning) return
+                    }
                     dialog.review(
                         text,
                         raw,
@@ -194,8 +223,7 @@ export class Dictation {
                         numericReview,
                         originalText,
                     )
-                    if (!options.reviewBeforeInsert && navigator.onLine && !numericReview)
-                        this.insert(text, options.insertMode)
+                    if (warning) dialog.warn(warning)
                 },
             })
             let paused = false
@@ -218,7 +246,7 @@ export class Dictation {
         void this.release()
     }
 
-    private insert(text: string, mode: InsertMode) {
+    private insert(text: string, mode: InsertMode): string | undefined {
         const {
             field,
             dialog,
@@ -226,17 +254,10 @@ export class Dictation {
             config: { messages },
         } = this
         if (!field || !dialog || !options || this.session || this.committed) return
-        if (!this.valid()) return dialog.warn('invalidField')
-        if (!text.trim()) return dialog.warn('noSpeech')
+        if (!this.valid() || dialog.detached) return 'invalidField'
+        if (!text.trim()) return 'noSpeech'
         // Keep the editable transcript in memory. Never queue a network action on reconnect.
-        if (!navigator.onLine) return dialog.warn('disconnected')
-        if (
-            options.confirmBeforeReplace &&
-            ((mode === 'replace' && field.value) ||
-                (['cursor', 'replaceSelection'].includes(mode) && field.hasSelection)) &&
-            !window.confirm(messages.confirm)
-        )
-            return
+        if (!navigator.onLine) return 'disconnected'
         try {
             this.committed = true
             const strategy = extensions.strategies.get(mode)
@@ -256,7 +277,7 @@ export class Dictation {
             notify(messages.inserted, guardedUndo, messages.undo)
         } catch (error) {
             this.committed = false
-            dialog.warn(errorCode(error, messages))
+            return errorCode(error, messages)
         }
     }
 

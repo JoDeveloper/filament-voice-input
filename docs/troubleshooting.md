@@ -79,15 +79,16 @@ it is not an accuracy claim for Saudi dialects or enterprise vocabulary.
 
 ## Text was not inserted
 
-The review dialog preserves the existing value and requires an explicit insert
-action. Check the selected insertion mode and the field's `maxlength`. The
+The inline review keeps the existing value and requires an explicit insert
+action. Ordinary dictation inserts when Stop is pressed and can be undone from
+the toast. Check the selected insertion mode and the field's `maxlength`. The
 adapter refuses insertion when the field changed during recording, was
 removed, became hidden, or is no longer eligible. Copy the reviewed transcript
-before closing a modal or navigating away.
+before navigating away.
 
-When the browser is disconnected, the transcript can be reviewed and copied,
-but insertion is intentionally blocked by the current UI so the host's normal
-Livewire state cannot be mistaken for a working offline form submission.
+When the browser is disconnected, an inline transcript can be reviewed and
+copied, but insertion is intentionally blocked by the current UI so the host's
+normal Livewire state cannot be mistaken for a working offline form submission.
 
 ## Livewire or repeater behavior
 

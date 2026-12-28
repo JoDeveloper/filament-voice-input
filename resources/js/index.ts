@@ -77,7 +77,7 @@ function boot(config: VoiceConfig) {
         mic.dataset.voiceTrigger = ''
         mic.title = options.tooltip || config.messages.start
         mic.setAttribute('aria-label', mic.title)
-        mic.setAttribute('aria-haspopup', 'dialog')
+        mic.setAttribute('aria-expanded', 'false')
         if (options.shortcut) mic.setAttribute('aria-keyshortcuts', options.shortcut)
         if (/^[a-z\d-]+$/.test(options.color)) {
             mic.style.setProperty('--fvi-icon', 'var(--' + options.color + '-600, var(--primary-600))')
@@ -93,7 +93,7 @@ function boot(config: VoiceConfig) {
                     ? extensions.fields.get(options.adapter)?.(field)
                     : adapt(field)
                 if (!adapter?.valid()) throw new Error('invalidField')
-                active.open(adapter, { ...options, language })
+                active.open(adapter, { ...options, language }, mic)
             } catch (error) {
                 const code = errorCode(error, config.messages)
                 emit(field, 'error', { code })
@@ -242,7 +242,9 @@ function boot(config: VoiceConfig) {
 
     function isOwnedMutation(node: Node): boolean {
         const element = node instanceof HTMLElement ? node : node.parentElement
-        return !!element?.closest('.fvi-dialog,.fi-voice-diagnostics,.fvi-toast,[data-voice-trigger]')
+        return !!element?.closest(
+            '.fvi-inline,.fvi-preview,.fvi-stop,.fvi-partial,.fi-voice-diagnostics,.fvi-toast,[data-voice-trigger]',
+        )
     }
 
     const pendingHosts = new Set<HTMLElement>()

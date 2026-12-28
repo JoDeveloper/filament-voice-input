@@ -3,8 +3,15 @@ export interface FieldAdapter {
     readonly element: HTMLElement;
     readonly value: string;
     readonly hasSelection: boolean;
+    /** A non-mutating preview of the adapter's insertion semantics, when available. */
+    preview?(text: string, mode: InsertMode): PreviewParts;
     valid(): boolean;
     insert(text: string, mode: InsertMode): () => void;
+}
+export interface PreviewParts {
+    before: string;
+    draft: string;
+    after: string;
 }
 /**
  * Identity captured when a recording starts. The element reference is part of

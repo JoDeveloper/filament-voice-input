@@ -369,11 +369,13 @@ describe('voice input registration observer', () => {
         expect(controls.dictations[0].open).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({ language: 'en', tooltip: 'Keep me', languages: ['ar', 'en'] }),
+            host.querySelector('[data-voice-trigger]'),
         )
         host.querySelector<HTMLButtonElement>('[data-voice-trigger]')!.click()
         expect(controls.dictations[0].open).toHaveBeenLastCalledWith(
             expect.anything(),
             expect.objectContaining({ language: 'ar' }),
+            host.querySelector('[data-voice-trigger]'),
         )
     })
 

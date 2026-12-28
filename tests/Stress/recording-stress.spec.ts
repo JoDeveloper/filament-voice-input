@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Locator, type CDPSession } from '@playwright/test'
+import { inlineSurface, setReviewMode } from '../Browser/inline'
 
 const cycles = boundedInteger(process.env.VOICE_STRESS_CYCLES, 100, 1, 500)
 const sampleEvery = boundedInteger(process.env.VOICE_STRESS_SAMPLE_EVERY, 10, 1, 100)
@@ -26,7 +27,7 @@ const action = (page: Page, id: string) => page.locator(`[data-voice-action="${i
 const input = (page: Page, name: string) => page.locator(`[id="form.${name}"]`).first()
 const trigger = (field: Locator) =>
     field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
-const review = (page: Page) => page.locator('.fvi-transcript')
+const review = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
 type PerformanceSample = {
     cycle: number
@@ -147,13 +148,14 @@ test(`${cycles} consecutive local recordings stay bounded and clean up tracks`, 
 
     const field = input(page, 'title')
     await field.fill('')
+    await setReviewMode(field)
     let maxActiveTracks = 0
     let completed = 0
     for (let cycle = 1; cycle <= cycles; cycle++) {
         if (Date.now() > deadline) throw new Error(`stress deadline exceeded after ${completed} cycles`)
         await recordAndReview(page, field)
         await action(page, 'cancel').click()
-        await expect(page.locator('.fvi-dialog')).toHaveCount(0)
+        await expect(inlineSurface(page)).toHaveCount(0)
         await expect(field).toHaveValue('')
         const tracks = await endedTrackState(page)
         maxActiveTracks = Math.max(maxActiveTracks, tracks.active)

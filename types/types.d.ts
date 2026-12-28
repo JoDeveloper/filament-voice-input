@@ -17,6 +17,7 @@ export interface Manifest {
     };
 }
 export interface VoiceConfig {
+    icons?: Record<string, string | null>;
     baseUrl: string;
     manifest: Manifest;
     messages: Record<string, string>;

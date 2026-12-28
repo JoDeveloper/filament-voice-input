@@ -74,6 +74,14 @@ for (const name of process.argv.slice(2)) {
             await page.goto(base + '/csp-check')
         }
         await page.evaluate(install, wav)
+        await page.evaluate(() => {
+            const host = document.querySelector('[data-voice-input]')
+            if (!host) throw new Error('voice field host is missing')
+            host.dataset.voiceInput = JSON.stringify({
+                ...JSON.parse(host.dataset.voiceInput),
+                reviewBeforeInsert: true,
+            })
+        })
         const start = page.locator('[data-voice-trigger]').first()
         // Check keyboard use on the isolated CSP page. The full demo exercises
         // pointer clicks and touch input separately in the Chromium suite.
@@ -91,13 +99,13 @@ for (const name of process.argv.slice(2)) {
                     requested: window.fixtureRequested,
                     ready: window.fixtureReady,
                 })),
-                await page.locator('dialog,.fvi-toast').allInnerTexts(),
+                await page.locator('.fvi-inline,.fvi-toast').allInnerTexts(),
             )
             throw e
         })
         await page.waitForTimeout(2400)
         await activate(stop)
-        const value = await page.locator('.fvi-transcript').inputValue()
+        const value = await page.locator('.fvi-inline .fvi-transcript').inputValue()
         assert.match(value, /الم[اي]+س/u)
         await activate(page.locator('[data-voice-action=insert]'))
         assert.ok((await page.locator('[id="form.title"]').inputValue()).includes(value))

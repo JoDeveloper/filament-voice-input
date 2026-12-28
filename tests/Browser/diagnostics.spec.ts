@@ -43,8 +43,8 @@ test('diagnostics are deliberate, accessible, and public events do not carry tra
     await languageSelector.selectOption('en')
     await expect(panel.locator('[data-voice-diagnostic="offline"] dd')).toContainText(/Install|ثب/)
     await panel.locator('[data-voice-action="start"]').click()
-    await expect(page.locator('.fvi-dialog select')).toHaveValue('en')
-    await page.locator('.fvi-dialog [data-voice-action="cancel"]').click()
+    await expect(page.locator('.fvi-inline select')).toHaveValue('en')
+    await page.locator('.fvi-inline [data-voice-action="cancel"]').click()
     expect(modelRequests()).toHaveLength(0)
     expect(await page.evaluate(() => window.voiceMediaCalls)).toBe(0)
     await languageSelector.selectOption('ar')
@@ -70,8 +70,9 @@ test('diagnostics are deliberate, accessible, and public events do not carry tra
     await field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]').click()
     await expect(page.locator('[data-voice-action="stop"]')).toBeVisible()
     await page.waitForTimeout(1850)
-    await page.locator('.fvi-dialog [data-voice-action="stop"]').click()
-    await expect(page.locator('.fvi-transcript')).toHaveValue(/\p{Script=Arabic}/u)
+    await page.locator('[data-voice-action="stop"]').click()
+    await expect(field).toHaveValue(/\p{Script=Arabic}/u)
+    await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
 
     const details = await page.evaluate(() => window.voiceEventDetails)
     expect(details.length).toBeGreaterThan(0)
@@ -81,4 +82,3 @@ test('diagnostics are deliberate, accessible, and public events do not carry tra
     }
     expect(requests.some((request) => /\.wav|\.webm|audio|transcript/i.test(request))).toBe(false)
 })
-

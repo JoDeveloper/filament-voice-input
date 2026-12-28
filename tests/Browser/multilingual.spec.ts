@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { expectInlineRecording } from './inline'
 
 const english = readFileSync('tests/Fixtures/audio/english_cc0_available_16khz.wav').toString('base64')
 const field = (page: Page) => page.locator('[id="form.multilingual_notes"]')
 const action = (page: Page, name: string) => page.locator('[data-voice-action="' + name + '"]')
-const transcript = (page: Page) => page.locator('.fvi-transcript')
+const transcript = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
 // Keep the real microphone path for the Arabic fixture. Swap only the input
 // stream for English, leaving the worklet, worker and WASM unchanged.
@@ -39,7 +40,7 @@ async function choose(page: Page, language: 'ar' | 'en' | 'ar-SD') {
         .locator('xpath=ancestor::*[@data-voice-input][1]')
         .locator('[data-voice-trigger]')
         .click()
-    const select = page.locator('.fvi-dialog select')
+    const select = page.locator('.fvi-inline select')
     await expect(select.locator('option')).toHaveText([
         'العربية',
         'الإنجليزية',
@@ -52,7 +53,7 @@ async function choose(page: Page, language: 'ar' | 'en' | 'ar-SD') {
 
 async function record(page: Page, language: 'ar' | 'en' | 'ar-SD') {
     await choose(page, language)
-    await expect(action(page, 'stop')).toBeVisible()
+    await expectInlineRecording(page)
     // Both recorded clips finish within 1.5 seconds, including the quiet lead-in.
     await page.waitForTimeout(2000)
     await action(page, 'stop').click()
@@ -82,7 +83,7 @@ test('switches real English and Arabic on one RTL form and reuses both caches of
     await record(page, 'en')
     expect(models).toEqual(['en-ru-uk.tzf.gz'])
     await transcript(page).fill('Please ship twelve boxes')
-    await expect(page.locator('.fvi-dialog')).toHaveAttribute('data-numeric-review', 'true')
+    await expect(page.locator('.fvi-inline')).toHaveAttribute('data-numeric-review', 'true')
     await expect(action(page, 'replaceNumber')).toHaveCount(0)
     await action(page, 'insert').click()
     await expect(field(page)).toHaveValue('Please ship twelve boxes')

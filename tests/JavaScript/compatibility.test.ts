@@ -8,12 +8,7 @@ beforeEach(() => {
     vi.stubGlobal('isSecureContext', true)
     vi.stubGlobal('crypto', { subtle: { digest: vi.fn() } })
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: request }, onLine: true })
-    vi.stubGlobal(
-        'HTMLDialogElement',
-        class {
-            showModal() {}
-        },
-    )
+    vi.stubGlobal('HTMLDialogElement', undefined)
     vi.stubGlobal('URL', { createObjectURL: vi.fn(), revokeObjectURL: vi.fn() })
     for (const key of ['Worker', 'AudioContext', 'AudioWorkletNode', 'DecompressionStream'])
         vi.stubGlobal(key, class {})
@@ -48,7 +43,6 @@ it.each([
         'unsupported',
     ],
     ['Worker', undefined, 'unsupported'],
-    ['HTMLDialogElement', class {}, 'unsupported'],
     ['URL', {}, 'unsupported'],
     ['crypto', { subtle: {} }, 'unsupported'],
     ['DecompressionStream', undefined, 'unsupported'],

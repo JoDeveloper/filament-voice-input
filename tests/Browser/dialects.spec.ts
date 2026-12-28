@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectInlineRecording } from './inline'
 
 test('switches from Sudanese to Gulf Arabic without fetching a second model', async ({ page }) => {
     const requests: string[] = []
@@ -15,7 +16,7 @@ test('switches from Sudanese to Gulf Arabic without fetching a second model', as
         ['ar-Gulf', 'العربية الخليجية'],
     ]) {
         await button.click()
-        const picker = page.locator('.fvi-dialog select')
+        const picker = page.locator('.fvi-inline select')
         await expect(picker.locator('option')).toHaveText([
             'العربية',
             'العربية الخليجية',
@@ -23,12 +24,12 @@ test('switches from Sudanese to Gulf Arabic without fetching a second model', as
         ])
         await picker.selectOption(locale)
         await action('startNow').click()
-        await expect(action('stop')).toBeVisible()
+        await expectInlineRecording(page)
         await expect(page.locator('.fvi-language')).toHaveText(label)
         await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/u)
         await page.waitForTimeout(1500)
         await action('stop').click()
-        const review = page.locator('.fvi-transcript')
+        const review = page.locator('.fvi-inline .fvi-transcript')
         await expect(review).toHaveValue(/الم[اي]+س/u)
         await review.fill(locale === 'ar-SD' ? 'رقم الحوالة صفر صفر اتنين تمانية' : 'العدد ثلاثطاش ألف')
         await action('replaceNumber').click()

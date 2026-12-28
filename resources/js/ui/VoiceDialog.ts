@@ -1,7 +1,15 @@
 import type { VoiceConfig, VoiceOptions, InsertMode } from '../types'
 import { isArabicLanguage, requiresNumericReview } from '../languages/TextProcessor'
 import { spokenNumbers } from '../arabic/SpokenNumbers'
-import { button, el } from './elements'
+import { button, el, icon } from './elements'
+import type { FieldAdapter } from '../adapters/FieldAdapter'
+import { LivePreview } from './LivePreview'
+import { VoiceWaveform } from './VoiceWaveform'
+
+interface LivewireHooks {
+    hook(name: 'morph.removing', listener: (event: { el: Element; skip(): void }) => void): () => void
+    hook(name: 'morph.updating', listener: (event: { el: Element; toEl: Element }) => void): () => void
+}
 
 interface Actions {
     cancel(): void
@@ -12,8 +20,13 @@ interface Actions {
     insert(text: string, mode: InsertMode): void
 }
 
+/** The session UI stays in the form's layout, including inside Filament actions. */
 export class VoiceDialog {
-    private root = el('dialog', 'dialog')
+    private root = el('div', 'inline')
+    private wrapper?: HTMLElement
+    private mirror?: LivePreview
+    private stopButton?: HTMLButtonElement
+    private icons: VoiceConfig['icons']
     private title = el('h2', 'title')
     private network = el('div', 'notice')
     private hint = el('div', 'hint')
@@ -22,13 +35,13 @@ export class VoiceDialog {
     private warning = el('div', 'warning')
     private language = el('span', 'language')
     private timer = el('span', 'time')
-    private waveform = el('div', 'wave')
+    private waveform = new VoiceWaveform()
     private partial = el('div', 'partial')
+    private spoken = el('span', 'spoken')
+    private announcement?: number
     private progress = el('progress', 'progress')
     private download = el('div', 'download')
     private pauseButton = el('button')
-    private levels = Array.from({ length: 40 }, () => el('i'))
-    private amplitudes = new Array<number>(40).fill(0)
     private messages: Record<string, string>
     private controller = new AbortController()
 
@@ -36,9 +49,35 @@ export class VoiceDialog {
         config: VoiceConfig,
         private options: VoiceOptions,
         private actions: Actions,
+        field?: FieldAdapter,
+        private trigger?: HTMLButtonElement,
     ) {
         const { root, title, network, hint, content, controls, warning, timer } = this
         this.messages = config.messages
+        this.icons = config.icons
+        const input = field?.element
+        const single = input instanceof HTMLInputElement
+        const multiline = input instanceof HTMLTextAreaElement
+        this.wrapper = input?.closest<HTMLElement>('.fi-input-wrp') ?? undefined
+        const anchor = this.wrapper ?? trigger ?? input
+        if (field?.preview && (single || multiline)) {
+            this.mirror = new LivePreview(field, options, this.partial)
+            // Typing takes over from dictation before the browser edits the native field.
+            input.addEventListener(
+                'beforeinput',
+                () => {
+                    if (input.classList.contains('fvi-preview-source')) actions.cancel()
+                },
+                { signal: this.controller.signal },
+            )
+        }
+        root.dataset.kind = single ? 'input' : multiline ? 'textarea' : 'editor'
+        root.id = 'fvi-session'
+        root.setAttribute('role', 'group')
+        root.setAttribute('wire:ignore', '')
+        trigger?.classList.add('fvi-active-trigger')
+        trigger?.setAttribute('aria-controls', root.id)
+        trigger?.setAttribute('aria-expanded', 'true')
         root.dir = config.locale.startsWith('ar') ? 'rtl' : 'ltr'
         root.lang = config.locale
         root.setAttribute('aria-labelledby', 'fvi-heading')
@@ -52,26 +91,101 @@ export class VoiceDialog {
         network.setAttribute('role', 'status')
         const heading = el('div', 'heading')
         heading.append(title, timer, this.language)
-        this.waveform.setAttribute('aria-hidden', 'true')
-        this.waveform.append(...this.levels)
         this.partial.dir = 'auto'
+        this.spoken.setAttribute('aria-live', 'polite')
+        this.spoken.setAttribute('aria-atomic', 'true')
+        this.spoken.dir = 'auto'
+        heading.append(this.spoken)
         root.append(heading, network, hint, content, warning, controls)
-        root.addEventListener('cancel', (event) => {
-            event.preventDefault()
-            actions.cancel()
-        })
-        root.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') event.stopPropagation()
-        })
+        document.addEventListener(
+            'keydown',
+            (event) => {
+                if (event.key !== 'Escape' || event.isComposing) return
+                const target = event.target
+                if (
+                    target instanceof Element &&
+                    target !== document.body &&
+                    target !== input &&
+                    target !== this.trigger &&
+                    !this.stopButton?.contains(target) &&
+                    !root.contains(target)
+                )
+                    return
+                event.preventDefault()
+                event.stopPropagation()
+                actions.cancel()
+            },
+            { capture: true, signal: this.controller.signal },
+        )
         const connection = () => {
             network.textContent = navigator.onLine ? '' : this.messages.disconnected
         }
         for (const event of ['online', 'offline'])
             window.addEventListener(event, connection, { signal: this.controller.signal })
         connection()
-        document.body.append(root)
+        if (anchor) anchor.after(root)
+        else document.body.append(root)
         this.preparing()
-        root.showModal()
+        if (input) this.preserveDuringRefresh(input)
+    }
+
+    private preserveDuringRefresh(input: HTMLElement) {
+        const livewire = (window as Window & { Livewire?: LivewireHooks }).Livewire
+        if (!livewire?.hook) return
+        // These nodes were added by the client. A normal refresh omits them from server HTML.
+        // Never skip a form control or ancestor. Replacements still invalidate the session.
+        const remove = livewire.hook('morph.removing', ({ el, skip }) => {
+            if (
+                el === this.root ||
+                el === this.trigger ||
+                el === this.stopButton ||
+                el === this.mirror?.element
+            )
+                skip()
+        })
+        const update = livewire.hook('morph.updating', ({ el, toEl }) => {
+            if (el !== this.wrapper && el !== input && el !== input.parentElement) return
+            for (const name of ['fvi-capturing', 'fvi-multiline', 'fvi-preview-host', 'fvi-preview-source'])
+                if (el.classList.contains(name)) toEl.classList.add(name)
+        })
+        this.controller.signal.addEventListener(
+            'abort',
+            () => {
+                remove()
+                update()
+            },
+            { once: true },
+        )
+    }
+
+    get detached() {
+        return !this.root.isConnected || (this.trigger && !this.trigger.isConnected)
+    }
+
+    private control(key: string, handler: () => void, caption = '') {
+        const label = caption || this.messages[key]
+        const node = button(label, key, handler, 'quiet')
+        const source = this.icons?.[key]
+        if (source) {
+            node.replaceChildren(icon(source))
+            node.title = label
+            node.setAttribute('aria-label', label)
+            node.classList.add('fvi-icon-button')
+        }
+        return node
+    }
+
+    private endPreview() {
+        this.waveform.stop()
+        this.waveform.element.remove()
+        this.stopButton?.remove()
+        this.stopButton = undefined
+        this.mirror?.unmount()
+        window.clearTimeout(this.announcement)
+        this.announcement = undefined
+        this.spoken.textContent = ''
+        if (this.wrapper?.contains(this.root)) this.wrapper.after(this.root)
+        this.wrapper?.classList.remove('fvi-capturing', 'fvi-multiline')
     }
 
     private action(key: string, click: () => void, style = '') {
@@ -79,6 +193,7 @@ export class VoiceDialog {
     }
 
     private screen(state: string, description: string) {
+        if (!['listening', 'paused', 'processing'].includes(state)) this.endPreview()
         this.root.dataset.state = state
         delete this.root.dataset.numericReview
         this.title.textContent = this.messages[state]
@@ -117,8 +232,6 @@ export class VoiceDialog {
         this.partial.textContent = ''
         this.download.textContent = ''
         this.time(0)
-        this.amplitudes.fill(0)
-        this.level(0)
         this.progress.removeAttribute('value')
         this.progress.setAttribute('aria-label', this.messages.downloading)
         this.content.append(this.progress, this.download)
@@ -148,20 +261,60 @@ export class VoiceDialog {
     recording(paused: boolean) {
         const refocus = this.pauseButton === document.activeElement
         this.screen(paused ? 'paused' : 'listening', 'local')
-        if (this.options.showWaveform) this.content.append(this.waveform)
-        if (!this.partial.textContent) this.partial.textContent = this.messages.speak
-        this.content.append(this.partial)
-        this.pauseButton = paused
-            ? this.action('resume', this.actions.resume)
-            : this.action('pause', this.actions.pause)
-        this.controls.prepend(this.action('stop', this.actions.stop, 'stop'), this.pauseButton)
-        if (refocus) this.pauseButton.focus()
-        else this.controls.querySelector('button')?.focus()
+        const multiline = this.root.dataset.kind === 'textarea'
+        const single = this.root.dataset.kind === 'input' && this.trigger
+        if (this.wrapper) {
+            this.wrapper.classList.add('fvi-capturing')
+            if (multiline) {
+                this.wrapper.classList.add('fvi-multiline')
+                if (this.root.parentNode !== this.wrapper) this.wrapper.append(this.root)
+            }
+        }
+        if (!this.stopButton) this.mirror?.mount()
+        if (!this.mirror) {
+            if (!this.partial.textContent) this.partial.textContent = this.messages.speak
+            this.content.append(this.partial)
+        }
+        if (this.options.showWaveform) {
+            if (paused) this.waveform.stop()
+            else this.waveform.start()
+            if (multiline) this.timer.after(this.waveform.element)
+            else this.title.before(this.waveform.element)
+        }
+        const cancel = multiline
+            ? this.control('cancel', this.actions.cancel)
+            : this.action('cancel', this.actions.cancel, 'quiet')
+        this.controls.replaceChildren(cancel)
+        if (single) {
+            if (!this.stopButton) {
+                this.stopButton = this.control('stop', this.actions.stop)
+                this.stopButton.classList.add('fvi-stop')
+                single.after(this.stopButton)
+            }
+        } else {
+            this.pauseButton = paused
+                ? this.control('resume', this.actions.resume)
+                : this.control('pause', this.actions.pause)
+            this.controls.append(this.pauseButton)
+            this.stopButton = this.action('stop', this.actions.stop, 'primary')
+            if (multiline) {
+                this.stopButton.textContent = this.messages.done || this.messages.stop
+                const check = this.icons?.done
+                if (check) this.stopButton.prepend(icon(check))
+            }
+            this.controls.append(this.stopButton)
+        }
+        const focus = refocus ? this.pauseButton : this.stopButton
+        focus.focus({ preventScroll: true })
+        this.root.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     }
 
     processing() {
+        this.waveform.stop()
+        this.waveform.element.remove()
+        this.stopButton?.remove()
         this.screen('processing', 'local')
-        this.content.append(this.partial)
+        if (!this.mirror) this.content.append(this.partial)
     }
 
     time(seconds: number) {
@@ -172,17 +325,21 @@ export class VoiceDialog {
 
     preview(text: string) {
         this.partial.lang = text ? this.options.language.replaceAll('_', '-') : this.root.lang
+        // Announce at most once per second, using the latest revision of the transcript.
+        if (this.announcement === undefined) {
+            this.announcement = window.setTimeout(() => {
+                this.announcement = undefined
+                this.spoken.lang = this.partial.lang
+                this.spoken.textContent = this.partial.textContent
+            }, 1000)
+        }
+        if (this.mirror) return this.mirror.update(text)
         this.partial.textContent = text || this.messages.speak
         this.partial.scrollTop = this.partial.scrollHeight
     }
 
     level(rms: number) {
-        if (!this.options.showWaveform) return
-        this.amplitudes.shift()
-        this.amplitudes.push(Math.min(1, Math.sqrt(Math.max(0, rms) * 5)))
-        this.levels.forEach((bar, i) => {
-            bar.style.transform = 'scaleY(' + Math.max(0.06, this.amplitudes[i]) + ')'
-        })
+        if (this.options.showWaveform) this.waveform.level(rms)
     }
 
     warn(key: string) {
@@ -220,7 +377,7 @@ export class VoiceDialog {
         value.setAttribute('aria-label', this.messages.review)
         value.dir = 'auto'
         value.lang = this.options.language.replaceAll('_', '-')
-        value.rows = 5
+        value.rows = 2
         value.value = text
         const restoreTarget = hasDifferentRecognition ? (originalRecognition as string) : raw
         if (hasDifferentRecognition) {
@@ -318,10 +475,12 @@ export class VoiceDialog {
         renderNumberSuggestions()
         const insert = (mode: InsertMode) => this.actions.insert(value.value, mode)
         const mode = this.options.insertMode
-        const main = this.action(mode === 'replace' ? 'replace' : 'insert', () => insert(mode), 'primary')
+        const replacingSelection = selected && (mode === 'cursor' || mode === 'replaceSelection')
+        const label = mode === 'replace' ? 'replace' : replacingSelection ? 'replaceSelection' : 'insert'
+        const main = this.action(label, () => insert(mode), 'primary')
         this.controls.prepend(main)
         if (mode !== 'append') main.after(this.action('append', () => insert('append')))
-        if (selected)
+        if (selected && !replacingSelection)
             this.controls.lastElementChild?.before(
                 this.action('replaceSelection', () => insert('replaceSelection')),
             )
@@ -338,8 +497,15 @@ export class VoiceDialog {
     }
 
     close() {
+        const restore =
+            this.root.contains(document.activeElement) || this.stopButton === document.activeElement
         this.controller.abort()
-        this.root.close()
+        this.endPreview()
+        this.waveform.dispose()
         this.root.remove()
+        this.trigger?.removeAttribute('aria-controls')
+        this.trigger?.setAttribute('aria-expanded', 'false')
+        this.trigger?.classList.remove('fvi-active-trigger')
+        if (restore) this.trigger?.focus({ preventScroll: true })
     }
 }
