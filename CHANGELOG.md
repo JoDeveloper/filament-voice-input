@@ -1,6 +1,6 @@
 # Changes
 
-## 0.3.1 · Unreleased
+## 0.3.1 · 2026-12-28
 
 - Automatic voice input skips email fields, including types set after field creation. Use `->voiceInput()` to opt an eligible email field back in. Passwords, sensitive names and state paths, disabled, hidden and read-only fields remain protected.
 - Keep generated assets, downloaded models and the local ignore file out of Git across installs, upgrades and branch switches. The application's root `.gitignore` stays unchanged.
