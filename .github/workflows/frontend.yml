@@ -1,51 +1,6 @@
 name: Frontend and browser tests
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'resources/js/**'
-      - 'resources/css/**'
-      - 'resources/lang/**'
-      - 'tests/JavaScript/**'
-      - 'tests/Browser/**'
-      - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig*.json'
-      - 'vite.config.ts'
-      - 'vitest.config.ts'
-      - 'playwright*.config.ts'
-      - 'tests/Stress/**'
-      - 'examples/demo/**'
-      - 'dist/**'
-      - 'types/**'
-      - 'src/**'
-      - 'resources/views/**'
-      - 'resources/models.json'
-      - '.github/workflows/frontend.yml'
-  pull_request:
-    paths:
-      - 'resources/js/**'
-      - 'resources/css/**'
-      - 'resources/lang/**'
-      - 'tests/JavaScript/**'
-      - 'tests/Browser/**'
-      - 'scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig*.json'
-      - 'vite.config.ts'
-      - 'vitest.config.ts'
-      - 'playwright*.config.ts'
-      - 'tests/Stress/**'
-      - 'examples/demo/**'
-      - 'dist/**'
-      - 'types/**'
-      - 'src/**'
-      - 'resources/views/**'
-      - 'resources/models.json'
-      - '.github/workflows/frontend.yml'
   workflow_dispatch:
 
 permissions:

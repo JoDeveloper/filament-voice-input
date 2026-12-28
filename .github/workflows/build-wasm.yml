@@ -1,31 +1,6 @@
 name: TinyASR WASM
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/build-wasm.sh'
-      - 'third_party/tinyasr-source.tar.gz'
-      - 'scripts/run-tinyasr.mjs'
-      - 'scripts/prepare-models.mjs'
-      - 'resources/models.json'
-      - 'tests/Fixtures/audio/**'
-      - 'resources/js/engines/**'
-      - 'dist/tinyasr.wasm'
-      - 'docs/wasm.md'
-      - '.github/workflows/build-wasm.yml'
-  pull_request:
-    paths:
-      - 'scripts/build-wasm.sh'
-      - 'third_party/tinyasr-source.tar.gz'
-      - 'scripts/run-tinyasr.mjs'
-      - 'scripts/prepare-models.mjs'
-      - 'resources/models.json'
-      - 'tests/Fixtures/audio/**'
-      - 'resources/js/engines/**'
-      - 'dist/tinyasr.wasm'
-      - 'docs/wasm.md'
-      - '.github/workflows/build-wasm.yml'
   workflow_dispatch:
 
 permissions:

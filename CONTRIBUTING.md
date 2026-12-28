@@ -4,7 +4,13 @@ Use PHP 8.4, Composer 2, Node 22.13 or newer, npm and the PHP extensions require
 
 ## Local verification
 
-From a Git checkout with the tools above, Git and Python 3.10 or newer, run the local checks without triggering GitHub Actions.
+GitHub Actions is temporarily manual-only. Pushes and pull requests do not start hosted checks. Before pushing, run the PHP matrix, frontend and browser tests, and WASM builds locally. This requires Git, Python 3.10 or newer, PHP 8.3 and 8.4, and the [pinned Rust toolchain](docs/wasm.md) in addition to the tools above.
+
+```sh
+composer verify -- --matrix --wasm --parallel
+```
+
+For a quicker check during development, use the default suite.
 
 ```sh
 composer verify
@@ -69,13 +75,9 @@ Playwright starts the demo or reuses a local server on port 8137. Set `DEMO_URL`
 
 ## Continuous integration and release
 
-If a GitHub Actions job fails before checkout, read the annotation on the run summary. For payment or spending-limit errors, the account owner can check [GitHub billing settings](https://github.com/settings/billing). While hosted runners are unavailable, run the PHP matrix, frontend and browser tests, and WASM builds locally from the affected revision.
+To run hosted checks when runner capacity is available, open **Actions**, select a workflow, choose **Run workflow** and select the branch. Start **PHP tests**, **Frontend and browser tests** and **TinyASR WASM** separately to run all five jobs. Local results do not update GitHub check statuses.
 
-```sh
-composer verify -- --matrix --wasm --parallel
-```
-
-Local results do not update GitHub check statuses. Once hosted runs are available again, open each affected run in **Actions** and choose **Re-run failed jobs** to check the same commit.
+If a job fails before checkout, read the annotation on the run summary. For payment or spending-limit errors, the account owner can check [GitHub billing settings](https://github.com/settings/billing). Once resolved, use **Re-run failed jobs** on the affected run to check the same commit.
 
 The [PHP matrix](.github/workflows/tests.yml) resolves specific Filament, Livewire and Laravel lines without disabling Composer security policy. The [browser workflow](.github/workflows/frontend.yml) checks type declarations and built files for drift, tests the real demo and runs Chromium. The workflows use standard Linux runners without artifact uploads or dependency caches. The [Rust workflow](.github/workflows/build-wasm.yml) compares two independent builds and decodes the public WAV. See [WASM instructions](docs/wasm.md). Run `actionlint .github/workflows/*.yml` and review the test logs before publishing.
 
