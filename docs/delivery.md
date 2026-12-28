@@ -1,6 +1,8 @@
-# Filament Voice Input · 0.1.1-alpha.2
+# Filament Voice Input · 0.1.1
 
-**Private Arabic recognition preview.** See the [current measurements](recognition.md), [review controls](arabic.md) and [earlier performance study](performance.md). Keep manual review enabled for official records.
+[Private GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1) · [Installation and upgrades](installation.md)
+
+See the [current measurements](recognition.md), [review controls](arabic.md) and [earlier performance study](performance.md). Keep manual review enabled for official records.
 
 ## Implementation status
 
@@ -24,7 +26,7 @@
 
 The workspace root is the standalone `jodeveloper/filament-voice-input` package. PHP lives under `src/`, the UI and inference boundary under `resources/`, generated runtime files in `dist/`, declarations in `types/`, Rust source in `third_party/tinyasr-source.tar.gz`, and build/test helpers under `scripts/`. The separate Laravel application is in `examples/demo/`. The private source ZIP and its SHA-256 checksum are produced under `release/` by [local CI](../CONTRIBUTING.md#local-verification). The archive omits dependencies, local credentials, caches and both trained model files.
 
-1. Use the [English](../README.md) or [Arabic](../README.ar.md) path repository procedure. The [demo](../examples/demo/README.md) already points at the root package.
+1. Follow the [English](../README.md) or [Arabic](../README.ar.md) quick start, or use the [verified ZIP](installation.md#verified-release-zip). The [demo](../examples/demo/README.md) already points at the root package.
 2. Publish the runtime and install the model with `php artisan voice-input:install`, or supply the two staged gzip files using `--model-path`. Run `php artisan voice-input:verify` and `php artisan voice-input:doctor`.
 3. Add `VoiceInputPlugin::make()->language('ar')->offline()->reviewBeforeInsert()` to the panel. Add `->voiceInput()` to eligible fields. See [all field methods](filament.md), [settings, events and JS APIs](customization.md), [Nakhla](nakhla-integration.md) and [editor registration](editors.md).
 4. Open the diagnostics component, verify the cache and try a short recording. Keep the page open to test disconnected recognition. Submission and authorization remain with the host. See [privacy](../PRIVACY.md), [offline behavior](offline.md) and [deployment](enterprise-deployment.md).
@@ -56,16 +58,13 @@ The [TinyASR web source](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d
 
 ![Arabic review screen](screenshots/review.png)
 
-## GitHub and Packagist release procedure
+## Private release and deployment
 
-- [x] Prepare the standalone PSR-4 library, auto-discovery metadata, checked-in builds, bilingual docs, changelog, security, privacy and notices.
-- [x] Verify the source ZIP locally with a separate Composer path application, upgrade, rollback, model removal, recovery and demo tests.
-- Review the [license and notices](licensing.md) and include the corresponding source. Obtain a separate legal review for proprietary deployments.
-- Before production deployment, validate representative Gulf speech, mobile hardware, Firefox, assistive technology, panel CSP, real permission prompts and long recordings in staging. Agree thresholds for names and numbers with Nakhla stakeholders.
-- Confirm repository ownership, package name availability, issue and private security reporting channels. Review included files for secrets and unwanted assets. Re-run dependency audits.
-- Push the reviewed source, inspect CI results and tag the approved revision. Publish notes, ZIP, checksums, licenses and corresponding source.
-- Submit the public repository to Packagist, configure secure update hooks and maintainer controls, verify Composer metadata and install the tag in a clean supported host. Test upgrade, rollback and removal.
+- The private GitHub release includes the checked source ZIP and SHA-256 file. Model weights are installed separately. There is no Packagist release.
+- Run [local CI](../CONTRIBUTING.md#local-verification) and dependency audits before each release. Test installation, upgrade and rollback in an isolated host. Retain the previous package, matching assets and application lock file for rollback.
+- Review [licensing and notices](licensing.md) with the organization responsible for deploying the application. Check the requirements for delivering the browser runtime, models and corresponding source.
+- Before production rollout, validate representative speech, mobile hardware, assistive technology, panel CSP, real permission prompts and long recordings in staging. Agree on acceptance criteria for names and numbers with users.
 
 ## خلاصة التحقق
 
-نجحت تجربة التعرف على تسجيل عربي حقيقي في المتصفح، وكذلك الإملاء بعد فصل الشبكة والصفحة مفتوحة. اجتازت الحزمة اختبارات PHP مع ثلاثة تركيبات من Laravel وFilament. لم تُختبر الدقة مع متحدثين سعوديين أو خليجيين في بيئة العمل، ولم تنجح المطابقة الدقيقة في المثالين العدديين بالصوت الاصطناعي. يلزم إبقاء المراجعة البشرية قبل اعتماد السجلات، وإكمال اختبار الأجهزة والمراجعة القانونية قبل الاستخدام في بيئة الإنتاج.
+اجتازت الحزمة اختبارات PHP على ثلاث تركيبات من Laravel وFilament. نجح الإملاء بالعربية دون اتصال بعد تجهيز الملفات وإبقاء الصفحة مفتوحة. تطابقت القيم العددية في عشر عبارات بصوت اصطناعي عند اختبارها بصوت صافٍ ثم مع ضوضاء، أي في ٢٠ حالة من أصل ٢٠. لا تكفي هذه النتائج لتقدير دقة الأرقام في كلام المستخدمين الفعلي. تحقّق من الأرقام والأسماء مع المتحدث واختبر أجهزة العمل قبل النشر في بيئة الإنتاج.

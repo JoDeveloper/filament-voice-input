@@ -1,5 +1,14 @@
 # Changes
 
+## 0.1.1 · 2026-12-28
+
+First stable release on the private GitHub repository. This release includes both 0.1.1 previews and keeps the runtime from alpha.2 unchanged.
+
+- Select the shared Gulf Arabic profile with a GCC locale such as `ar-SA`. Use `ar` for general Arabic.
+- Compare conflicting identifier readings and convert spoken numbers to digits during manual review.
+- Reduce repeated decoding work on supported browsers, prepare assets in parallel and reuse verified model files after updates.
+- Follow the [English](README.md) or [Arabic](README.ar.md) quick start to install the private tag. The [installation guide](docs/installation.md) also covers the verified ZIP and offline setup.
+
 ## 0.1.1-alpha.2 · Private Arabic recognition preview
 
 - Map GCC locale tags to the installed Gulf decoder and use a small local vocabulary for its final beam search. An exact locale in the manifest still wins.

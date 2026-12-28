@@ -1,4 +1,6 @@
-# Arabic recognition in 0.1.1-alpha.2
+# Arabic recognition in 0.1.1
+
+Version 0.1.1 ships the same recognition code, WASM binaries and model registry as 0.1.1-alpha.2. The comparisons below retain the original build names used during testing.
 
 Use `->voiceLanguage('ar-SA')` for Gulf dictation and `->voiceLanguage('ar')` for general Arabic. The [review guide](arabic.md) explains how to restore the first reading and confirm a proposed number. Always compare important numbers and names with the speaker.
 

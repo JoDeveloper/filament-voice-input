@@ -7,21 +7,41 @@ administrator and is never included in the Composer archive.
 
 ## Composer
 
-The 0.1.1-alpha.2 Arabic recognition preview is private. Extract the local source ZIP so that the package's
-`composer.json` lives at `packages/jodeveloper/filament-voice-input/composer.json`
-in your application. Add this path repository to the application's `composer.json`
-or use the equivalent `composer config` command in the [README](../README.md).
+Choose one installation method from the Laravel application root. Both use
+Laravel package discovery. This release is private and has no Packagist listing.
 
-```json
-{
-  "repositories": [
-    { "type": "path", "url": "packages/jodeveloper/filament-voice-input", "options": { "versions": { "jodeveloper/filament-voice-input": "0.1.1-alpha.2" } } }
-  ]
-}
+### Private GitHub repository
+
+Configure Composer with read access to the repository. Keep credentials outside
+the application's `composer.json` and source control.
+
+```sh
+composer config repositories.voice-input vcs https://github.com/JoDeveloper/filament-voice-input.git
+composer require 'jodeveloper/filament-voice-input:0.1.1'
 ```
 
-Then run `composer require 'jodeveloper/filament-voice-input:0.1.1-alpha.2'` in the host
-application. The package provider is discovered through Composer metadata.
+### Verified release ZIP
+
+Download `filament-voice-input-0.1.1.zip` and its matching `.zip.sha256` file
+from the [private release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1).
+Use the named assets for these commands. GitHub's automatic source archives
+have different checksums and directory names.
+
+Place both files in your application root. For a fresh installation, verify
+the checksum before extracting. Stop if the check fails.
+
+```sh
+shasum -a 256 -c filament-voice-input-0.1.1.zip.sha256
+mkdir -p packages/jodeveloper
+unzip filament-voice-input-0.1.1.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.1.1"}}}'
+composer require 'jodeveloper/filament-voice-input:0.1.1'
+```
+
+The package manifest should be at
+`packages/jodeveloper/filament-voice-input/composer.json`. Keep this directory
+available when deploying from a path repository. The ZIP excludes dependencies
+and model weights. Prepare those separately for a disconnected server.
 
 ## Engine assets and model
 
@@ -30,9 +50,10 @@ application. The package provider is discovered through Composer metadata.
 unless `--force` is supplied. Add `--no-model` when preparing a build image
 that will receive assets separately.
 
-Install the pinned model from the network with:
+For a network installation, publish the runtime and download the pinned model in two steps.
 
 ```sh
+php artisan voice-input:install --no-model
 php artisan voice-input:download ar
 php artisan voice-input:verify
 php artisan voice-input:doctor
@@ -43,18 +64,21 @@ The download command uses only the immutable source URLs and SHA-256 values in
 Silero VAD file, verifies size and hash, then atomically activates the version
 directory. It does not follow a moving `latest` or branch URL.
 
-Air-gapped installations can stage the two files on the server and install
-them without network access:
+For an air-gapped installation, stage the two files on the server and run the following commands.
 
 ```sh
 php artisan voice-input:install \
   --model-path=/srv/tinyasr-assets \
   --publish-config
+php artisan voice-input:verify
+php artisan voice-input:doctor
 ```
 
 The directory must contain the exact filenames in the manifest,
 `ar.tzf.gz` and `silero_vad.onnx.gz`. A size or hash mismatch aborts before
 activation and leaves any previous verified model in place.
+
+After verification, [register the plugin and enable a field](../README.md#quick-start).
 
 ## Model administration
 
