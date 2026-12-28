@@ -46,6 +46,20 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `privacy_mode`, `idle_timeout` | Destroy the worker on close or after idle seconds (default 300). Zero releases immediately. Clearing the browser model cache is separate. |
 | `debug` | False. When enabled, logs local error codes without transcript or audio. |
 
+## Configure only the language picker
+
+Laravel merges your top-level settings with the package defaults. To keep Arabic as the default and offer four choices, put this in `config/filament-voice-input.php`.
+
+```php
+<?php
+
+return [
+    'languages' => ['ar', 'ar-Gulf', 'ar-SD', 'en'],
+];
+```
+
+The picker uses the configured list even when model files are missing. The three Arabic choices share one bundle. English needs its own bundle. Run `php artisan voice-input:verify --all` during deployment to check both.
+
 ## UI and keyboard
 
 The built-in locales are Arabic and English. Other application locales use the Arabic UI. Translations live under `lang/vendor/filament-voice-input/{ar,en}` after publishing. Inline recording and review follow the UI locale, while transcript direction follows the text. Override `--fvi-accent`, `--fvi-radius`, `--fvi-bg` and `--fvi-fg` on `.fvi-mic` and `.fvi-inline` in your panel theme. Keep dark-mode contrast, focus indicators and reduced-motion behavior. The control is a button with an accessible label. Escape cancels an active recording. Tab navigates controls. A shortcut such as `->voiceShortcut('Alt+M')` applies while its field has focus. Use modifiers that do not collide with the browser, assistive technology or panel.
