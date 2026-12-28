@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.1 · Unreleased
+
+- Automatic voice input skips email fields, including types set after field creation. Use `->voiceInput()` to opt an eligible email field back in. Passwords, sensitive names and state paths, disabled, hidden and read-only fields remain protected.
+- Keep generated assets, downloaded models and the local ignore file out of Git across installs, upgrades and branch switches. The application's root `.gitignore` stays unchanged.
+- Show distinct Arabic and English guidance for missing server files, failed downloads, offline use, failed verification and unsupported browsers.
+- Document [deployment, offline installation and recovery](docs/installation.md). The model revision, configuration, Arabic default and automatic insertion are unchanged.
+
+**Upgrading from 0.3.0** — update Composer, then run `php artisan voice-input:install --no-model --force` only if your models are already present. Run `php artisan voice-input:verify ar` for Arabic or `php artisan voice-input:verify --all` for both bundles.
+
 ## 0.3.0 · 2026-12-28
 
 Dictation now stays in the form. A text input shows live words and a Stop button. A textarea adds a footer with Pause, Resume, Cancel and Done. The waveform follows microphone levels and respects reduced motion.

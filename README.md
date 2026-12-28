@@ -11,7 +11,7 @@ Add **English and Arabic dictation** to Filament `TextInput` and `Textarea` fiel
 
 ## Live demo
 
-[**Try inline dictation**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Watch the 12-second recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording) · [v0.3.0 release notes](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0)
+[**Try inline dictation**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Watch the 12-second recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording) · [v0.3.1 release notes](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
 Speak into either field and watch the waveform as you dictate. Tap **Stop** in the title or **Done** in the notes to insert your text. You can watch the recording without granting microphone access.
 
@@ -22,12 +22,15 @@ Use [Filament 4 or 5 with PHP 8.3+](https://github.com/JoDeveloper/filament-voic
 ### 1. Install the package and models
 
 ```sh
-composer require jodeveloper/filament-voice-input
-php artisan voice-input:install --language=ar --language=en
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 ```
 
-Accept the download prompt. See the [installation guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md) for single-language setups and upgrades.
+This installs both languages without a prompt. For Arabic alone, use the
+[Arabic-only commands](#install-arabic-only). The defaults require no published
+configuration, extra service provider or custom JavaScript.
 
 ### 2. Register the plugin
 
@@ -62,11 +65,92 @@ Tap the microphone and start speaking. Words appear in the field as you speak. T
 
 Ordinary text is inserted immediately. **Cancel** discards the draft and **Undo** restores the previous value after insertion. Numbers and protected replacements get an inline review. Use `->voiceReviewBeforeInsert()` to review every entry in a field.
 
+Automatic activation skips email fields. You can explicitly enable an eligible
+email field with `->voiceInput()`. Passwords, tokens, secrets, one-time codes,
+API keys and fields that are disabled, hidden or read-only stay excluded.
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="592" alt="English text input with live speech, Stop, a waveform, a timer and Cancel">
 </p>
 
 To dictate **offline**, load each language once while online and keep the page open. An offline draft stays local until you reconnect, so the Livewire-bound field is unchanged until you explicitly insert it.
+
+## Installation and deployment
+
+### Install Arabic only
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+php artisan voice-input:install --language=ar --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+Use `->voiceInput()` without a language picker. Arabic is the default.
+
+### Upgrade from v0.3.0
+
+The models are unchanged. Update the application dependency and keep the
+updated `composer.json` and `composer.lock` together.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+```
+
+On a host **with the existing models in place**, refresh the browser files.
+**`--no-model` skips all model downloads and installation.** It requires
+previously installed or restored models for dictation to work.
+
+```sh
+php artisan voice-input:install --no-model --force --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+For both languages use `php artisan voice-input:verify --all` and
+`php artisan voice-input:doctor --all`. Keep any existing configuration.
+
+### Production and offline installation
+
+The package writes a self-ignoring `.gitignore` in
+`public/vendor/filament-voice-input`. Generated assets and models stay out of
+Git across branch switches. Leave the application's root `.gitignore` unchanged.
+
+For a new release directory, keep a [verified copy of the model files](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments)
+outside the release. Place `ar.tzf.gz`, `en-ru-uk.tzf.gz` and
+`silero_vad.onnx.gz` together in `/srv/tinyasr-assets`. Use ordinary directories
+for the public files. On a connected build host install the locked dependencies.
+
+```sh
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+```
+
+Deploy the application including `vendor/` to the target. Run these commands
+before switching traffic. They also work offline. For Arabic only, omit
+`--language=en` and use the Arabic checks above.
+
+```sh
+php artisan voice-input:install --language=ar --language=en \
+  --model-path=/srv/tinyasr-assets --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+### Recover missing or damaged models
+
+If runtime files are missing, refresh them with the upgrade command above.
+On a connected server, check the installed models and replace the affected
+bundle. Substitute `en` for `ar` to repair English. Offline, repeat the
+`--model-path` installation.
+
+```sh
+php artisan voice-input:models
+php artisan voice-input:download ar --retries=3 --force
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+See the [installation guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md) for staging, server checks and browser cache recovery.
 
 ## Guides
 

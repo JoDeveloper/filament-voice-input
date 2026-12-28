@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace JoDeveloper\FilamentVoiceInput\Commands;
 
+use JoDeveloper\FilamentVoiceInput\Support\AssetInstaller;
+
 final class DownloadCommand extends VoiceInputCommand
 {
     protected $signature = 'voice-input:download
@@ -18,6 +20,7 @@ final class DownloadCommand extends VoiceInputCommand
     {
         try {
             $languages = $this->requestedLanguages($this->argument('language'));
+            (new AssetInstaller($this->paths()))->ensureGitignore();
             foreach ($languages as $language) {
                 $this->line("Downloading the pinned TinyASR model for {$language}...");
                 $result = $this->manager()->download($language, (bool) $this->option('force'), max(1, (int) $this->option('retries')));

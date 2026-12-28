@@ -268,7 +268,7 @@ test('offline first visit, failed download, cancellation, corruption and removal
     const field = input(page, 'title')
     await context.setOffline(true)
     await trigger(field).click()
-    await expect(page.locator('.fvi-warning')).toContainText('تنزيل')
+    await expect(page.locator('.fvi-warning')).toContainText('أنت غير متصل')
     await context.setOffline(false)
     await page.route('**/ar.tzf.gz', (route) => route.fulfill({ status: 503 }))
     await page.locator('.fvi-inline [data-voice-action="retry"]').click()

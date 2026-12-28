@@ -135,6 +135,15 @@ describe('ModelManager', () => {
         expect(request).not.toHaveBeenCalled()
     })
 
+    it('keeps an unavailable language distinct from an unsupported browser', async () => {
+        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: await manifest() })
+
+        expect(() => manager.resolve('en')).toThrowError(
+            expect.objectContaining({ code: 'languageUnsupported' }),
+        )
+        expect(await manager.check('en')).toMatchObject({ status: 'unsupported' })
+    })
+
     it('streams, verifies and reuses a versioned cache', async () => {
         const value = await manifest()
         Object.defineProperty(globalThis, 'caches', { configurable: true, value: new MemoryCaches() })
@@ -149,6 +158,31 @@ describe('ModelManager', () => {
         expect((await manager.check('ar')).status).toBe('ready')
         await manager.load('ar')
         expect(request).toHaveBeenCalledTimes(5)
+    })
+
+    it.each([404, 410])('reports an unavailable server asset as missing for HTTP %i', async (status) => {
+        const value = await manifest()
+        vi.stubGlobal('fetch', vi.fn(async () => new Response('missing', { status })))
+        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value })
+
+        await expect(manager.load('ar', { cache: false })).rejects.toMatchObject({
+            name: 'VoiceInputModelError',
+            code: 'missingAsset',
+        })
+    })
+
+    it('keeps server failures distinct from missing assets and integrity failures', async () => {
+        const value = await manifest()
+        const request = vi.fn(async () => new Response('server error', { status: 503 }))
+        vi.stubGlobal('fetch', request)
+        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value })
+
+        await expect(manager.load('ar', { cache: false })).rejects.toMatchObject({ code: 'network' })
+
+        request.mockImplementation(async () => {
+            throw new TypeError('network down')
+        })
+        await expect(manager.load('ar', { cache: false, force: true })).rejects.toMatchObject({ code: 'network' })
     })
 
     it('repairs a changed worker by reusing independently verified cached assets', async () => {

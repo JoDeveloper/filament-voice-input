@@ -18,9 +18,45 @@ final class AssetInstaller
             throw new RuntimeException("Package asset directory [{$sourceDirectory}] does not exist. Run npm run build first.");
         }
 
-        $this->paths->assertWritableAssetPath();
+        $this->ensureGitignore();
 
         return $this->copyDirectory($sourceDirectory, $this->paths->assetRoot(), $force);
+    }
+
+    /** Keep published assets and models out of the application's repository. */
+    public function ensureGitignore(): void
+    {
+        $this->paths->assertWritableAssetPath();
+        $directory = $this->paths->assetRoot();
+        if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
+            throw new RuntimeException("Unable to create voice input asset directory [{$directory}].");
+        }
+
+        $path = $directory.'/.gitignore';
+        if (is_link($path)) {
+            throw new RuntimeException("Refusing to modify symlinked asset ignore file [{$path}].");
+        }
+
+        $existing = is_file($path) ? file_get_contents($path) : '';
+        if ($existing === false) {
+            throw new RuntimeException("Unable to read asset ignore file [{$path}].");
+        }
+        // A custom asset URL may point at a directory shared with the application.
+        $rules = '*';
+        if ($this->paths->baseUrl() !== '/vendor/filament-voice-input') {
+            $assets = array_diff(scandir($this->paths->packageDist()) ?: [], ['.', '..']);
+            $rules = implode("\n", ['/.gitignore', '/models/', ...array_map(fn ($file) => '/'.$file, $assets)]);
+        }
+
+        $block = "# Managed by jodeveloper/filament-voice-input\n".$rules;
+        if (str_ends_with(rtrim($existing), $block)) {
+            return;
+        }
+
+        $contents = ($existing === '' ? '' : "\n").$block."\n";
+        if (file_put_contents($path, $contents, FILE_APPEND | LOCK_EX) !== strlen($contents)) {
+            throw new RuntimeException("Unable to write asset ignore file [{$path}].");
+        }
     }
 
     /** @return array<int, string> */

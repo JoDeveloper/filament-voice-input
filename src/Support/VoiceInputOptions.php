@@ -6,6 +6,7 @@ namespace JoDeveloper\FilamentVoiceInput\Support;
 
 use Closure;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Str;
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
@@ -188,6 +189,24 @@ final class VoiceInputOptions
         return $value ?? $default;
     }
 
+    /** @internal Evaluated against the final component, including repeater clones. */
+    public static function allowsAutomaticInput(TextInput|Textarea $component): bool
+    {
+        if ($component instanceof TextInput && ($component->isEmail() || $component->getType() === 'email')) {
+            return false;
+        }
+        if (preg_match('/(?:^|\s)email$/i', trim((string) $component->getAutocomplete()))) {
+            return false;
+        }
+        foreach ([$component->getName(), $component->getStatePath()] as $name) {
+            if (preg_match('/(?:^|[._-])e[_-]?mail(?:[_-]?address)?$/i', Str::snake($name))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function isHardExcluded(Field $field): bool
     {
         try {
@@ -203,10 +222,10 @@ final class VoiceInputOptions
             if ($field instanceof TextInput && ($field->isPassword() || ! in_array($field->getType(), ['text', 'email', 'tel', 'search', 'url'], true))) {
                 return true;
             }
-            if (method_exists($field, 'getAutocomplete') && preg_match('/(?:cc-|password|one-time-code)/i', (string) $field->getAutocomplete())) {
+            if (method_exists($field, 'getAutocomplete') && preg_match('/(?:cc-|password|one-time-code|otp|token|secret|api[_-]?key)/i', (string) $field->getAutocomplete())) {
                 return true;
             }
-            $name = $field->getStatePath();
+            $name = $field->getName().'.'.$field->getStatePath();
 
             return (bool) preg_match('/(?:pass(?:word|code|wd)|secret|token|(?:api|private|access)[_-]?key|otp|one[_-]?time|verification[_-]?code|cvv|cvc|card[_-]?(?:number|expiry|holder)|(?:^|[._-])pin(?:$|[._-]))/i', $name);
         } catch (Throwable) {

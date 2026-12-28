@@ -54,6 +54,11 @@ const keys = [
     'diag_language',
     'diag_language_ar',
     'diag_language_en',
+    'missingAsset',
+    'offline',
+    'download',
+    'corrupted',
+    'unsupported',
 ]
 
 function config() {
@@ -345,6 +350,21 @@ describe('public diagnostics panel', () => {
         panel.querySelector<HTMLButtonElement>('[data-voice-action="clear"]')!.click()
         await settle()
         expect(model.clear).toHaveBeenCalledOnce()
+    })
+
+    it('shows a safe localized deployment error when a model asset is missing', async () => {
+        const model = manager({ status: 'missing', bytes: 0 })
+        model.load.mockRejectedValueOnce(
+            Object.assign(new Error('private server response'), { code: 'missingAsset' }),
+        )
+        const { panel } = mount(model)
+        await settle()
+
+        panel.querySelector<HTMLButtonElement>('[data-voice-action="download"]')!.click()
+        await settle()
+
+        expect(panel.querySelector('[role="status"]')?.textContent).toBe('missingAsset')
+        expect(panel.querySelector('[role="status"]')?.textContent).not.toContain('private server response')
     })
 
     it('selects English without installing it and scopes checks and clear to that model', async () => {

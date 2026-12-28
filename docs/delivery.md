@@ -1,10 +1,16 @@
-# Filament Voice Input · 0.3.0
+# Filament Voice Input · 0.3.1
+
+See the [change log](../CHANGELOG.md) and [deployment guide](installation.md)
+for this patch. Keep the verified v0.3.0 models and refresh the browser assets.
+The [compatibility matrix](compatibility.md) lists the tested framework versions.
+
+## Previous release · 0.3.0
 
 [GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
 
 Version 0.3.0 keeps recording and review inside the form. Stop or Done inserts ordinary text by default. See the [upgrade guide](installation.md#upgrading-from-v020) to preserve review for every entry. English and Arabic use the same models as v0.2.0. The source ZIP includes the WebAssembly runtime, underlying source, patch and license notices.
 
-## Inline dictation release checks
+### Inline dictation release checks
 
 | Area | Local checks |
 | --- | --- |

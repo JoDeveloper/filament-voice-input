@@ -11,7 +11,7 @@
 
 ## تجربة مباشرة
 
-[**جرّب الإملاء داخل الحقل**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [شاهد التسجيل (١٢ ثانية)](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#recording) · [ملاحظات إصدار v0.3.0](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0)
+[**جرّب الإملاء داخل الحقل**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [شاهد التسجيل (١٢ ثانية)](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#recording) · [ملاحظات إصدار v0.3.1](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
 تحدّث في أيّ من الحقلين وشاهد الموجة الصوتية أثناء الإملاء. أوقف التسجيل لإدراج النص، ثم استخدم التراجع إذا أردت استعادة القيمة السابقة. يمكنك مشاهدة التسجيل دون السماح باستخدام الميكروفون.
 
@@ -22,12 +22,15 @@
 ### ١. تثبيت الحزمة والنماذج
 
 ```sh
-composer require jodeveloper/filament-voice-input
-php artisan voice-input:install --language=ar --language=en
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 ```
 
-وافق على التنزيل لتثبيت اللغتين. لتثبيت لغة واحدة أو ترقية نسخة سابقة، راجع [دليل التثبيت](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md).
+تثبّت هذه الأوامر اللغتين دون سؤال تفاعلي. للعربية وحدها، استخدم
+[أوامر تثبيت العربية فقط](#تثبيت-العربية-فقط). تعمل الإعدادات الافتراضية دون
+نشر ملف إعدادات أو إضافة مزوّد خدمة أو كتابة JavaScript مخصّص.
 
 ### ٢. تسجيل الإضافة
 
@@ -62,11 +65,92 @@ Textarea::make('notes')
 
 يُدرج النص العادي مباشرةً. اضغط **إلغاء** لتجاهل المسودة أو **تراجع** لاستعادة النص السابق بعد الإدراج. تظهر مراجعة الأرقام واستبدال النص المحمي داخل النموذج نفسه. لتفعيل المراجعة دائمًا على حقل محدد، استخدم `->voiceReviewBeforeInsert()`.
 
+يتجاوز التفعيل التلقائي حقول البريد الإلكتروني. يمكنك تفعيل الإملاء صراحةً
+لحقل بريد إلكتروني مؤهّل باستخدام `->voiceInput()`. تبقى حقول كلمات المرور
+ورموز الوصول والأسرار ورموز التحقق لمرة واحدة ومفاتيح API مستبعدة، وكذلك
+الحقول المعطّلة والمخفية وحقول القراءة فقط.
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-ar.png" width="592" alt="الإملاء العربي داخل حقل متعدد الأسطر مع مؤشر الصوت وأزرار التحكم أسفل النص">
 </p>
 
 للإملاء **دون اتصال**، حمّل نموذج كل لغة مرة واحدة وأنت متصل بالإنترنت وأبقِ الصفحة مفتوحة. تبقى المسودة على جهازك حتى تعاود الاتصال وتختار إدراج النص في حقل Livewire.
+
+## التثبيت والنشر
+
+### تثبيت العربية فقط
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+php artisan voice-input:install --language=ar --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+استخدم `->voiceInput()` دون قائمة اختيار اللغة. العربية هي اللغة الافتراضية.
+
+### الترقية من v0.3.0
+
+لم تتغيّر النماذج. حدّث الحزمة في مشروعك واحفظ التغييرات في ملفّي
+`composer.json` و`composer.lock` معًا.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.3.1'
+```
+
+على خادم **توجد فيه النماذج السابقة في مساراتها الصحيحة**، حدّث ملفات المتصفح.
+**يتخطّى الخيار `--no-model` تنزيل النماذج وتثبيتها بالكامل.** يحتاج الإملاء
+إلى نماذج مثبّتة مسبقًا أو مستعادة من نسخة محفوظة.
+
+```sh
+php artisan voice-input:install --no-model --force --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+للتحقق من اللغتين، استخدم `php artisan voice-input:verify --all` و
+`php artisan voice-input:doctor --all`. احتفظ بإعدادات التطبيق الحالية.
+
+### النشر في بيئة الإنتاج والتثبيت دون اتصال
+
+تنشئ الحزمة ملف `.gitignore` داخل `public/vendor/filament-voice-input`
+يتجاهل نفسه والملفات المولّدة والنماذج، حتى بعد تبديل فروع Git. اترك ملف
+`.gitignore` في جذر التطبيق كما هو.
+
+عند النشر في مجلد إصدار جديد، احتفظ [بنسخة من ملفات النماذج بعد التحقّق منها](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments)
+خارج مجلد الإصدار. ضع الملفات `ar.tzf.gz` و`en-ru-uk.tzf.gz` و`silero_vad.onnx.gz`
+معًا في `/srv/tinyasr-assets`. استخدم مجلدات فعلية للملفات العامة وتجنّب
+الروابط الرمزية. على جهاز بناء متصل بالشبكة، ثبّت الاعتماديات من ملف القفل.
+
+```sh
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+```
+
+انقل التطبيق مع مجلد `vendor/` إلى الخادم. شغّل الأوامر التالية قبل توجيه
+الزيارات إلى الإصدار الجديد. تعمل هذه الأوامر دون اتصال. للعربية فقط، احذف
+`--language=en` واستخدم أوامر التحقق الخاصة بالعربية أعلاه.
+
+```sh
+php artisan voice-input:install --language=ar --language=en \
+  --model-path=/srv/tinyasr-assets --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+### استعادة نموذج مفقود أو تالف
+
+إذا كانت ملفات التشغيل مفقودة، أعد نشرها بأمر الترقية أعلاه. على خادم متصل
+بالشبكة، افحص النماذج المثبّتة ثم أعد تنزيل النموذج المتأثر. استبدل `ar` بـ
+`en` لإصلاح الإنجليزية. على خادم معزول، أعد التثبيت باستخدام `--model-path`.
+
+```sh
+php artisan voice-input:models
+php artisan voice-input:download ar --retries=3 --force
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
+```
+
+راجع [دليل التثبيت](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md) لتجهيز الملفات وفحص الخادم واستعادة ذاكرة المتصفح المؤقتة.
 
 ## الأدلة
 

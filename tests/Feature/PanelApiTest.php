@@ -9,6 +9,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Panel;
 use Filament\Schemas\Schema;
 use JoDeveloper\FilamentVoiceInput\Forms\Components\VoiceTextarea;
+use JoDeveloper\FilamentVoiceInput\Forms\Components\VoiceTextInput;
 use JoDeveloper\FilamentVoiceInput\Support\VoiceInputStore;
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
 
@@ -87,6 +88,84 @@ it('automatically activates text inputs and accepts explicit opt in on all field
     $textarea = Textarea::make('notes')->voiceInput();
     expect(panelApiOptions($input)['enabled'])->toBeTrue()
         ->and(panelApiOptions($textarea)['enabled'])->toBeTrue();
+});
+
+it('checks automatic email exclusions when the final field is rendered', function (): void {
+    Filament::setCurrentPanel(Panel::make()->id('automatic')->plugin(
+        VoiceInputPlugin::make()->enableForAllTextInputs()->enableForAllTextareas()
+    ));
+
+    $plain = TextInput::make('contact');
+    $clone = clone $plain;
+    $clone->type(fn (): string => 'email');
+
+    foreach ([
+        $clone,
+        TextInput::make('contact')->email(),
+        TextInput::make('contact')->email(fn (): bool => true)->type('text'),
+        TextInput::make('contact')->type('email'),
+        TextInput::make('contact')->autocomplete('email'),
+        TextInput::make('email'),
+        TextInput::make('billingEmail'),
+        TextInput::make('contact')->statePath('accounts.0.email'),
+        Textarea::make('contact')->autocomplete('work email'),
+    ] as $email) {
+        expect(panelApiOptions($email))->toBe([]);
+    }
+
+    expect(panelApiOptions($plain)['enabled'])->toBeTrue()
+        ->and(panelApiOptions(TextInput::make('email_subject')->email(false))['enabled'])->toBeTrue()
+        ->and(panelApiOptions(TextInput::make('contact')->type('tel'))['enabled'])->toBeTrue();
+
+    $plain->type('email');
+    expect(panelApiOptions($plain))->toBe([]);
+    $plain->type('text');
+    expect(panelApiOptions($plain)['enabled'])->toBeTrue();
+});
+
+it('honors explicit email opt-in and field overrides on an automatic panel', function (): void {
+    Filament::setCurrentPanel(Panel::make()->id('explicit')->plugin(
+        VoiceInputPlugin::make()->enableForAllTextInputs()->enableForAllTextareas()
+    ));
+
+    $field = TextInput::make('contact')->voiceInput(fn (): bool => true)->email()->voiceLanguage('en');
+    expect(panelApiOptions($field))->toMatchArray(['enabled' => true, 'language' => 'en'])
+        ->and(panelApiOptions(TextInput::make('email')->type('email')->voiceInput())['enabled'])->toBeTrue()
+        ->and(panelApiOptions(VoiceTextInput::make('contact')->email())['enabled'])->toBeTrue()
+        ->and(panelApiOptions(VoiceTextarea::make('email'))['enabled'])->toBeTrue()
+        ->and(panelApiOptions(TextInput::make('title')->voiceInput(false)))->toBe([])
+        ->and(panelApiOptions(TextInput::make('title')->voiceDisabled()))->toBe([]);
+});
+
+it('blocks protected fields even when a field explicitly requests voice input', function (): void {
+    Filament::setCurrentPanel(Panel::make()->id('protected')->plugin(
+        VoiceInputPlugin::make()->enableForAllTextInputs()->enableForAllTextareas()
+    ));
+
+    foreach ([
+        TextInput::make('login')->password(),
+        TextInput::make('login')->password(fn (): bool => true)->type('text'),
+        TextInput::make('login')->type('password'),
+        TextInput::make('login')->type(fn (): string => 'password'),
+        TextInput::make('login')->autocomplete('current-password'),
+        TextInput::make('code')->autocomplete('one-time-code'),
+        TextInput::make('code')->autocomplete('otp'),
+        Textarea::make('notes')->autocomplete('token'),
+        TextInput::make('password_confirmation'),
+        TextInput::make('apiKey')->statePath('credentials.value'),
+        TextInput::make('login')->statePath('accounts.0.api_key'),
+        TextInput::make('otp'),
+        Textarea::make('access_token'),
+        Textarea::make('client_secret'),
+        Textarea::make('notes')->voiceSensitive(),
+        TextInput::make('name')->disabled(fn (): bool => true),
+        TextInput::make('name')->readOnly(),
+        Textarea::make('notes')->hidden(),
+        Textarea::make('notes')->readOnly(fn (): bool => true),
+    ] as $field) {
+        expect(panelApiOptions($field))->toBe([])
+            ->and(panelApiOptions($field->voiceInput()))->toBe([]);
+    }
 });
 
 it('applies field and state-path exclusions before panel activation', function (): void {

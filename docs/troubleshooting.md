@@ -10,6 +10,8 @@ Inspect the rendered wrapper for `data-voice-input`. If it is absent, check
 that the plugin is registered on the current panel and that the field is not
 hidden, disabled, read-only, password-like, or marked sensitive. A false
 authorization closure intentionally removes the control.
+Automatic activation also skips email inputs. An eligible email field can
+opt in explicitly with `->voiceInput()`.
 
 ## The page says the browser is unsupported
 
@@ -28,12 +30,29 @@ for permission while a page is merely loading.
 
 ## The model is missing, corrupted, or outdated
 
-On the server run:
+Check the deployed runtime and Arabic bundle on the server. For English
+replace `ar` with `en`. Use `--all` only if both bundles are expected.
 
 ```sh
-php artisan voice-input:verify
-php artisan voice-input:doctor
+php artisan voice-input:models
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
 ```
+
+If the browser reports missing server files (HTTP 404 or 410), check that
+the web server serves the verified files under `public/vendor/filament-voice-input`.
+Refresh missing runtime files with `php artisan voice-input:install --no-model --force`.
+That skips all model downloads. To restore missing or damaged Arabic files
+from the pinned source, run the following commands.
+
+```sh
+php artisan voice-input:download ar --force
+php artisan voice-input:verify ar
+```
+
+For a network failure, reconnect and retry. If browser verification fails
+despite a successful server check, make sure the web server returns the
+original compressed bytes and does not decompress the model files.
 
 In diagnostics, select the affected language and verify or download its model. For English, confirm `php artisan voice-input:verify en` succeeds on the server. A `missing` state means the current browser cache does not contain all
 verified files. `corrupted` means a cached byte count or digest does not match.

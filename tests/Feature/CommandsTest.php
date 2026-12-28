@@ -68,12 +68,15 @@ it('requires an explicit pinned version for updates and removes a model safely',
     ])->assertExitCode(1);
 
     $version = (new ModelRegistry)->get('ar')['version'];
+    $ignore = (new VoiceInputPaths)->assetRoot().'/.gitignore';
+    File::delete($ignore);
     $this->artisan('voice-input:update', [
         '--model-version' => $version,
         '--model-path' => $source,
         '--force' => true,
     ])->assertExitCode(0);
 
+    expect(is_file($ignore))->toBeTrue();
     $this->artisan('voice-input:remove-model', [
         '--force' => true,
     ])->assertExitCode(0);
@@ -141,6 +144,7 @@ it('downloads both pinned files through the HTTP client and verifies them', func
         '--force' => true,
     ])->assertExitCode(0);
 
+    expect(is_file((new VoiceInputPaths)->assetRoot().'/.gitignore'))->toBeTrue();
     Http::assertSentCount(2);
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '39021c5372df3d311c9968583c60331e03ab097b'));
 });

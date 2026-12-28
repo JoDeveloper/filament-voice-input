@@ -5,41 +5,24 @@ or an air-gapped environment. The browser engine is local to the user's
 browser. The Laravel application still needs the host application's normal
 network, authentication, Livewire, and database behavior.
 
-## Build and verify once
-
-Build the frontend on a controlled build machine:
-
-```sh
-npm ci
-npm run build
-npm run verify
-composer install --no-dev --prefer-dist --classmap-authoritative
-```
-
-The generated manifest records the pinned TinyASR revision and digests for the
+The package includes the compiled frontend. Its manifest records the pinned TinyASR revision and digests for the
 WASM, worker, AudioWorklet, CSS, and JavaScript assets. The package ships the
 small WASM runtime. Install [the selected speech models](languages.md) separately. Each requires about 30–32 MiB plus VAD and runtime files.
 
 ## Internal network installation
 
-Follow the [installation guide](installation.md) to install the package from Composer or a verified ZIP. On the staging host, run the asset installation and verification commands.
+Follow the [installation guide](installation.md) to add the package to your lock file. On a staging host with download access, install Arabic and verify the release.
 
 ```sh
-php artisan voice-input:install --no-model --publish-config
-php artisan voice-input:download ar
-php artisan voice-input:verify
-php artisan voice-input:doctor
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+php artisan voice-input:install --language=ar --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
 ```
 
-Set an internal same-origin path if the application uses a different public
-directory:
-
-```php
-// config/filament-voice-input.php
-'assets' => [
-    'base_url' => '/vendor/filament-voice-input',
-],
-```
+When upgrading with previously installed models, use
+`php artisan voice-input:install --no-model --force` instead of the install step
+above. This skips model downloads. Verify before switching traffic.
 
 The package rejects external asset URLs. Put a reverse
 proxy or internal CDN in front of the application only when it preserves the
@@ -62,8 +45,7 @@ For a bilingual host, install without downloading.
 
 ```sh
 php artisan voice-input:install --language=ar --language=en \
-  --model-path=/srv/tinyasr-assets \
-  --publish-config
+  --model-path=/srv/tinyasr-assets --force --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
@@ -90,8 +72,7 @@ public function panel(Panel $panel): Panel
                 ->showTimer()
                 ->showWaveform()
                 ->reviewBeforeInsert()
-                ->maxDuration(180)
-                ->excludeFields(['password', 'token', 'secret', 'api_key']),
+                ->maxDuration(180),
         ]);
 }
 ```

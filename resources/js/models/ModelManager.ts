@@ -149,7 +149,7 @@ export class ModelManager {
             if (hit) return { id, language: hit, model }
         }
 
-        throw new VoiceModelError('unsupported', `No installed model supports “${language}”.`)
+        throw new VoiceModelError('languageUnsupported', `No installed model supports “${language}”.`)
     }
 
     async load(
@@ -273,7 +273,10 @@ export class ModelManager {
         try {
             resolved = this.resolve(language)
         } catch (error) {
-            if (error instanceof VoiceModelError && error.code === 'unsupported')
+            if (
+                error instanceof VoiceModelError &&
+                (error.code === 'unsupported' || error.code === 'languageUnsupported')
+            )
                 return { status: 'unsupported', bytes: 0 }
             throw error
         }
@@ -519,6 +522,11 @@ export class ModelManager {
         if (!response.ok) {
             clearTimeout(timeout)
             signal?.removeEventListener('abort', cancel)
+            if (response.status === 404 || response.status === 410)
+                throw new VoiceModelError(
+                    'missingAsset',
+                    `Voice asset ${descriptor.file} is missing from the deployment (${response.status}).`,
+                )
             throw new VoiceModelError(
                 'network',
                 `Could not download ${descriptor.file} (${response.status}).`,

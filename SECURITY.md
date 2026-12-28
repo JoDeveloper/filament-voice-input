@@ -42,17 +42,19 @@ head hook. Keep all runtime URLs same-origin.
 
 ## Asset and model handling
 
-Use the immutable revision in `resources/models.json`. Run:
+Use the immutable revision in `resources/models.json`. For a fresh Arabic
+installation, run the following checks.
 
 ```sh
-php artisan voice-input:install --publish-config
-php artisan voice-input:verify
-php artisan voice-input:doctor
+php artisan voice-input:install --language=ar --no-interaction
+php artisan voice-input:verify ar
+php artisan voice-input:doctor --language=ar
 ```
 
-For an air-gapped deployment, copy only the verified `ar.tzf.gz` and
-`silero_vad.onnx.gz` files into a controlled staging directory and install with
-`--model-path`. Keep the previous model until the new revision passes
+For an [air-gapped deployment](docs/installation.md#offline-installation-and-fresh-release-directories),
+stage the verified `silero_vad.onnx.gz` plus `ar.tzf.gz` for Arabic or
+`en-ru-uk.tzf.gz` for English and install with `--model-path`.
+Keep the previous model until the new revision passes
 verification. Do not replace the manifest with a mutable URL or a hash copied
 from an untrusted source.
 

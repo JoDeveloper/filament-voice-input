@@ -14,7 +14,7 @@ cd examples/demo
 composer install
 php artisan package:discover
 php artisan filament:assets
-php artisan voice-input:install --language=ar --language=en --model-path=../../.work/tinyasr-assets
+php artisan voice-input:install --language=ar --language=en --model-path=../../.work/tinyasr-assets --force
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 php artisan serve --host=127.0.0.1 --port=8137 --no-reload

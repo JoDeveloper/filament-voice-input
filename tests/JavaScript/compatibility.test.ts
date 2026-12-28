@@ -109,3 +109,18 @@ it.each([
 ])('maps %s to a localized error without exposing exception details', (name, expected) => {
     expect(errorCode(new DOMException('internal detail', name), {})).toBe(expected)
 })
+
+it.each([
+    ['missingAsset', 'missingAsset'],
+    ['network', 'download'],
+    ['integrity', 'corrupted'],
+    ['unsupported', 'unsupported'],
+    ['languageUnsupported', 'languageUnsupported'],
+])('maps model error %s to the safe message key %s', (name, expected) => {
+    expect(errorCode(Object.assign(new Error('technical detail'), { code: name }), {})).toBe(expected)
+})
+
+it('maps a network failure to the offline message when the browser is offline', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+    expect(errorCode(Object.assign(new Error('connection detail'), { code: 'network' }), {})).toBe('offline')
+})

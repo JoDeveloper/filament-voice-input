@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JoDeveloper\FilamentVoiceInput\Commands;
 
 use InvalidArgumentException;
+use JoDeveloper\FilamentVoiceInput\Support\AssetInstaller;
 
 final class UpdateCommand extends VoiceInputCommand
 {
@@ -34,6 +35,7 @@ final class UpdateCommand extends VoiceInputCommand
                     throw new InvalidArgumentException("Version [{$selected}] is not present in the pinned {$id} manifest. Refusing an unverified update.");
                 }
 
+                (new AssetInstaller($this->paths()))->ensureGitignore();
                 $source = $this->option('model-path');
                 $result = is_string($source) && $source !== ''
                     ? $this->manager()->installFromDirectory($language, $source, (bool) $this->option('force'))

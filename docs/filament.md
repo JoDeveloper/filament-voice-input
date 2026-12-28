@@ -112,8 +112,13 @@ without logging transcript text or audio.
 
 ## Safety behavior
 
+Automatic activation checks the final field configuration at render time.
+It skips email inputs, including `->email()`, `->type('email')` and email
+autocomplete. Use `->voiceInput()` or `VoiceTextInput` to explicitly enable
+an eligible email field. Use `->voiceInput(false)` to opt a field out.
+
 The control is suppressed for hidden, disabled, and read-only fields. It is
-also suppressed for password fields and state paths containing common secret
+also suppressed for password fields and names or state paths containing common secret
 identifiers such as `password`, `token`, `secret`, `api_key`, `otp`, `cvv`, and
 `card_number`. These checks run when the field is rendered. Normal text entry
 continues to work when voice input is unavailable.
