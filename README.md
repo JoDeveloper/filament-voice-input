@@ -1,10 +1,15 @@
 # Filament Voice Input
 
-[العربية](README.ar.md) · [Demo](examples/demo/README.md) · [Installation guide](docs/installation.md) · [v0.1.1 release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)
+[العربية](README.ar.md) · [Quick start](#quick-start) · [Demo](examples/demo/README.md) · [Language settings](docs/languages.md) · [Installation guide](docs/installation.md)
 
-Add English and Arabic dictation to Filament `TextInput` and `Textarea` fields. TinyASR runs in a WebAssembly worker in the browser. Audio stays on the device. Users can review, edit, insert and undo text.
+**English and Arabic dictation for Filament forms.** Add a microphone to `TextInput` and `Textarea` fields. TinyASR transcribes speech in the browser using WebAssembly. Audio stays on the device. Users can review and edit a transcript before inserting it, then undo the insertion.
 
-**Private v0.2.0 preview** · English is available in this checkout and the [local preview ZIP](docs/installation.md#private-preview). The [v0.1.1 quick start](#quick-start) installs the Arabic-only stable release.
+| Version | Dictation languages | How to try it |
+| --- | --- | --- |
+| **v0.2.0-alpha.1** · Private preview | English and Arabic, including Gulf and Sudanese profiles | [Local demo](examples/demo/README.md) or the private `main` branch |
+| **[v0.1.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)** · Stable | Arabic | Install the tagged release |
+
+The interface follows your Laravel locale. The recording language is a separate setting. Each language model is cached independently for [offline dictation](docs/offline.md).
 
 | Dictate in a Filament form | Review before inserting |
 | --- | --- |
@@ -20,64 +25,58 @@ Add English and Arabic dictation to Filament `TextInput` and `Textarea` fields. 
 | 12 | 4 | 3 |
 | 12 or 13 | 5 | 4 |
 
-## Try English and Arabic
-
-Use the [local demo](examples/demo/README.md) or install the [private preview](docs/installation.md#private-preview) in your Laravel app. Install both models on the server and register the panel plugin as in step 2 below.
-
-```sh
-php artisan voice-input:install --language=ar --language=en
-php artisan voice-input:verify --all
-```
-
-```php
-use Filament\Forms\Components\Textarea;
-
-Textarea::make('notes')
-    ->voiceInput()
-    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
-    ->voiceReviewBeforeInsert();
-```
-
-The user chooses a language before recording. For an English-only field on a default panel, use `->voiceLanguage('en')`. Arabic remains the default for existing applications. Each browser caches the selected model independently. See [language settings and English commands](docs/languages.md).
-
 ## Quick start
 
-### 1. Install the package and model
+### 1. Choose a version
 
-Run these commands in your Laravel application root. Composer needs read access to the private GitHub repository. For an offline server or a ZIP installation, follow the [installation guide](docs/installation.md).
+Run this command from your Laravel application root, then choose **one** of the two installation options below. Composer needs read access to the private repository. For a ZIP or an offline server, see the [installation guide](docs/installation.md).
 
 ```sh
 composer config repositories.voice-input vcs https://github.com/JoDeveloper/filament-voice-input.git
+```
+
+**English and Arabic · private preview**
+
+Use `dev-main` to test the current development branch. Commit your application's `composer.lock` to keep the tested revision.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:dev-main'
+php artisan voice-input:install --language=ar --language=en
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+For English alone, use only `--language=en` during installation. Replace `--all` with `--language=en` in both checks and set `->language('en')` in the panel below.
+
+**Arabic · stable v0.1.1**
+
+```sh
 composer require 'jodeveloper/filament-voice-input:0.1.1'
 php artisan voice-input:install
 php artisan voice-input:verify
 php artisan voice-input:doctor
 ```
 
-Accept the download prompt to install the Arabic model (29.84 MiB) and voice activity detector (1.85 MiB) on your server. The package includes the compiled browser assets. You can skip the npm build.
+Accept the download prompt to install the selected models on your server. Arabic uses 29.84 MiB and English uses 31.85 MiB. Both share a 1.85 MiB voice activity detector. The browser assets are prebuilt, so you can skip the npm build.
 
 ### 2. Register the panel plugin
 
-Import `VoiceInputPlugin` at the top of your panel provider. Add the plugin to the existing `$panel` inside `panel()` before returning it.
+In your panel provider, import `VoiceInputPlugin` and add it to the existing `$panel` inside `panel()`. Both versions default to Arabic.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
 
 $panel->plugin(
     VoiceInputPlugin::make()
-        ->language('ar-SA')
+        ->language('ar')
         ->offline()
         ->reviewBeforeInsert()
 );
 ```
 
-Use `ar` for general Arabic. The regional codes `ar-SA`, `ar-KW`, `ar-AE`, `ar-BH`, `ar-OM` and `ar-QA` select a shared Gulf Arabic profile using the same model.
-
-For Sudanese Arabic, use `->voiceLanguage('ar-SD')`. To let the user choose before each recording, add `->voiceLanguages(['ar', 'ar-Gulf', 'ar-SD'])`. All three share one model download. See [dialect selection and number review](docs/arabic.md).
-
 ### 3. Enable a field
 
-Add this field to your form schema. For an existing text field, add just `->voiceInput()` to its method chain.
+Add `->voiceInput()` to an editable text field. This example works with both versions.
 
 ```php
 use Filament\Forms\Components\Textarea;
@@ -89,17 +88,34 @@ Textarea::make('notes')
     ->rows(4);
 ```
 
-Use `->voiceInsertMode('cursor')` to insert at the cursor or replace a selection. Override the panel language per field with `->voiceLanguage('ar')`. Mark confidential fields with `->voiceSensitive()` to exclude them. See [field options and permissions](docs/filament.md).
+**In the bilingual preview**, use this field instead to let users choose a language before each recording.
+
+```php
+use Filament\Forms\Components\Textarea;
+
+Textarea::make('notes')
+    ->label('الملاحظات')
+    ->voiceInput()
+    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
+    ->voiceInsertMode('append')
+    ->rows(4);
+```
+
+For an English-only field on a default panel, add `->voiceLanguage('en')` in place of `->voiceLanguages(...)`. See [English commands and regional tags](docs/languages.md).
+
+For Arabic, `ar` selects general Arabic, `ar-Gulf` selects the Gulf profile and `ar-SD` selects Sudanese Arabic. All three share one model download. See [Arabic profiles and number review](docs/arabic.md).
+
+Use `->voiceInsertMode('cursor')` to insert at the cursor or replace a selection. Mark confidential fields with `->voiceSensitive()` to exclude them. See [field options and permissions](docs/filament.md).
 
 ### 4. Try a recording
 
 Select the microphone beside **الملاحظات**, grant access and speak. Stop recording, edit the transcript and choose **Insert text** to append it to the notes. Use **Undo** to revert the insertion.
 
-When the recognizer returns two readings for an identifier, compare them and restore the first if needed. You can convert a suggested phrase such as `مئة وخمسون ألف` to `150000` before insertion. **Check names, amounts and identifiers with the speaker.** An entire value can be missed. [See the number review screen](docs/screenshots/identifier-review.png) and [recognition results](docs/recognition.md).
+English dictation flags number words for review and leaves the wording intact. In Arabic, you can convert a suggested phrase such as `مئة وخمسون ألف` to `150000` before insertion. If two readings appear for an identifier, compare them and restore the first if needed. **Check names, amounts and identifiers with the speaker.** An entire value can be missed. See the [number review screen](docs/screenshots/identifier-review.png) and [recognition results](docs/recognition.md).
 
 ## Privacy and offline use
 
-On first use the browser fetches and verifies the model and runtime from your application. Once cached, dictation works offline while the page stays open. Edit or copy the transcript before leaving. Reconnect and select **Insert text** to update the form.
+Before going offline, open the panel online and load each language you need. The browser verifies the selected model and runtime from your application. Once cached, dictation works offline while the page stays open. Edit or copy the transcript before leaving. Reconnect and select **Insert text** to update the form.
 
 The package does not upload audio or persist recordings or drafts. Livewire can send **inserted text** immediately when the field is live. See [privacy](PRIVACY.md), [offline behavior](docs/offline.md) and [security settings](SECURITY.md).
 
@@ -111,14 +127,14 @@ Add `<x-filament-voice-input::diagnostics />` to an access-controlled panel view
 | --- | --- |
 | No microphone button | Register the plugin in the active panel and enable an eligible, editable field. |
 | Recording cannot start | Check HTTPS and the site's microphone permission. |
-| Model verification fails | Run `php artisan voice-input:verify`. Check that the server serves the original gzip files unchanged. |
+| Model verification fails | Run `php artisan voice-input:verify ar` for Arabic or `php artisan voice-input:verify en` for English. Check that the server serves the original gzip files unchanged. |
 | Offline use fails after an upgrade | Reopen the panel online and verify the updated cache in diagnostics. |
 
 ## Guides
 
 - [Installation, upgrades and removal](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md) · [Deployment](docs/enterprise-deployment.md)
 - [Arabic processing](docs/arabic.md) · [Editor adapters](docs/editors.md) · [Configuration and events](docs/customization.md) · [Nakhla examples](docs/nakhla-integration.md)
-- [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Local CI](CONTRIBUTING.md#local-verification) · [Verification report](docs/delivery.md) · [Changelog](CHANGELOG.md)
+- [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Local CI](CONTRIBUTING.md#local-verification) · [v0.1.1 verification](docs/delivery.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

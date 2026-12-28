@@ -44,7 +44,9 @@ and model weights. Prepare those separately for a disconnected server.
 
 ### Private preview
 
-The v0.2.0 preview is available from the local build only. To run this working tree, follow the [demo instructions](../examples/demo/README.md). To try the verified archive in a separate application, copy both `filament-voice-input-0.2.0-alpha.1.zip` and its `.zip.sha256` file from the local `release/` folder. Follow the ZIP steps above, substituting `0.2.0-alpha.1` for `0.1.1` in both filenames, the path repository version and the Composer requirement. Keep production pinned to the stable tag while evaluating the preview.
+The private `main` branch includes English and Arabic dictation. To evaluate it, use the [local demo](../examples/demo/README.md) or configure the private VCS repository above and require `jodeveloper/filament-voice-input:dev-main` in place of `0.1.1`. Composer records the selected revision in your application's lock file.
+
+The v0.2.0-alpha.1 ZIP is a local build. To use it in a separate application, copy `filament-voice-input-0.2.0-alpha.1.zip` and its `.zip.sha256` file from the local `release/` folder. Follow the ZIP steps above, substituting `0.2.0-alpha.1` for `0.1.1` in both filenames, the path repository version and the Composer requirement.
 
 ### English and Arabic in the preview
 
