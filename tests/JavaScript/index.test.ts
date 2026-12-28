@@ -61,6 +61,7 @@ const messages = {
     invalidField: 'Invalid field',
     processingFailed: 'Processing failed',
     conflict: 'Conflict',
+    diag_no_matching_field: 'No visible voice field supports the selected language.',
 }
 
 function config(defaults: Record<string, unknown> = {}) {
@@ -83,6 +84,12 @@ function config(defaults: Record<string, unknown> = {}) {
                     version: 'test',
                     languages: ['ar'],
                     model: { file: 'ar.tzf.gz', bytes: 1, sha256: '0'.repeat(64) },
+                    vad: { file: 'silero_vad.onnx.gz', bytes: 1, sha256: '0'.repeat(64) },
+                },
+                en: {
+                    version: 'test-en',
+                    languages: ['en'],
+                    model: { file: 'en.tzf.gz', bytes: 1, sha256: '0'.repeat(64) },
                     vad: { file: 'silero_vad.onnx.gz', bytes: 1, sha256: '0'.repeat(64) },
                 },
             },
@@ -337,6 +344,57 @@ describe('voice input registration observer', () => {
 
         document.dispatchEvent(new Event('livewire:navigating'))
         expect(panel.querySelector('.fi-voice-diagnostics')).not.toBeNull()
+    })
+
+    it('starts a visible field matching the selected language and preselects a picker', async () => {
+        await boot()
+        const host = document.createElement('div')
+        host.dataset.voiceInput = JSON.stringify({
+            language: 'ar',
+            languages: ['ar', 'en'],
+            tooltip: 'Keep me',
+        })
+        host.append(document.createElement('input'))
+        const panel = document.createElement('div')
+        panel.dataset.voiceDiagnostics = ''
+        document.body.append(host, panel)
+        await flushMutations()
+
+        panel.querySelector<HTMLSelectElement>('[data-voice-action="language"]')!.value = 'en'
+        panel
+            .querySelector<HTMLSelectElement>('[data-voice-action="language"]')!
+            .dispatchEvent(new Event('change', { bubbles: true }))
+        panel.querySelector<HTMLButtonElement>('[data-voice-action="start"]')!.click()
+
+        expect(controls.dictations[0].open).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ language: 'en', tooltip: 'Keep me', languages: ['ar', 'en'] }),
+        )
+        host.querySelector<HTMLButtonElement>('[data-voice-trigger]')!.click()
+        expect(controls.dictations[0].open).toHaveBeenLastCalledWith(
+            expect.anything(),
+            expect.objectContaining({ language: 'ar' }),
+        )
+    })
+
+    it('does not activate an ineligible field and shows the localized no-match message', async () => {
+        await boot()
+        const host = document.createElement('div')
+        host.dataset.voiceInput = JSON.stringify({ language: 'ar' })
+        host.append(document.createElement('input'))
+        const panel = document.createElement('div')
+        panel.dataset.voiceDiagnostics = ''
+        document.body.append(host, panel)
+        await flushMutations()
+
+        panel.querySelector<HTMLSelectElement>('[data-voice-action="language"]')!.value = 'en'
+        panel
+            .querySelector<HTMLSelectElement>('[data-voice-action="language"]')!
+            .dispatchEvent(new Event('change', { bubbles: true }))
+        panel.querySelector<HTMLButtonElement>('[data-voice-action="start"]')!.click()
+
+        expect(controls.dictations[0].open).not.toHaveBeenCalled()
+        expect(document.querySelector('.fvi-toast')?.textContent).toContain(messages.diag_no_matching_field)
     })
 
     it('constructs the configured TinyASR engine through the public extension registry', async () => {

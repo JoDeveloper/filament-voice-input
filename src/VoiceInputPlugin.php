@@ -58,6 +58,22 @@ final class VoiceInputPlugin implements Plugin
         return $this;
     }
 
+    /**
+     * Advertise the language choices shown by the browser dialog.
+     *
+     * `language()` remains the single-language default. Calling this method
+     * only adds the available choices and does not silently change that
+     * default.
+     *
+     * @param  array<int, string>  $languages
+     */
+    public function languages(array $languages): self
+    {
+        $this->defaults['languages'] = array_values($languages);
+
+        return $this;
+    }
+
     public function offline(bool $enabled = true): self
     {
         $this->defaults['offline'] = $enabled;

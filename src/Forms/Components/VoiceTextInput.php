@@ -16,6 +16,14 @@ class VoiceTextInput extends TextInput
         return $this;
     }
 
+    /** @param  array<int, string>  $languages */
+    public function languages(array $languages): static
+    {
+        VoiceInputStore::options($this)->languages = array_values($languages);
+
+        return $this;
+    }
+
     public function offline(bool $enabled = true): static
     {
         VoiceInputStore::options($this)->offline = $enabled;

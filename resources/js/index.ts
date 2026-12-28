@@ -17,6 +17,15 @@ function control(host: HTMLElement) {
         : host.querySelector<HTMLElement>(controlSelector)
 }
 
+function normaliseLocale(value: unknown): string {
+    return typeof value === 'string' ? value.trim().replaceAll('_', '-').toLowerCase() : ''
+}
+
+function localeMatches(candidate: unknown, wanted: string): boolean {
+    const value = normaliseLocale(candidate)
+    return !!value && (value === wanted || value.split('-')[0] === wanted.split('-')[0])
+}
+
 function boot(config: VoiceConfig) {
     const models = new ModelManager(config)
     const active = new Dictation(config, models)
@@ -25,7 +34,13 @@ function boot(config: VoiceConfig) {
     const panels = new Map<HTMLElement, AbortController>()
     const mounted = new Map<
         HTMLElement,
-        { field: HTMLElement; button: HTMLButtonElement; raw: string; options: VoiceOptions }
+        {
+            field: HTMLElement
+            button: HTMLButtonElement
+            raw: string
+            options: VoiceOptions
+            open(language?: string): void
+        }
     >()
     const preloaded = new Set<string>()
 
@@ -70,25 +85,29 @@ function boot(config: VoiceConfig) {
         }
         mic.append(icon(options.iconSvg))
         mic.addEventListener('mousedown', (e) => e.preventDefault())
-        mic.addEventListener('click', (event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            if (isSensitiveField(field) || field.matches(':disabled,[readonly]')) return
+        const open = (language = options.language) => {
+            if (isSensitiveField(field) || field.matches(':disabled,[readonly],[aria-readonly="true"]'))
+                return
             try {
                 const adapter = options.adapter
                     ? extensions.fields.get(options.adapter)?.(field)
                     : adapt(field)
                 if (!adapter?.valid()) throw new Error('invalidField')
-                active.open(adapter, { ...options })
+                active.open(adapter, { ...options, language })
             } catch (error) {
                 const code = errorCode(error, config.messages)
                 emit(field, 'error', { code })
                 notify(config.messages[code])
             }
+        }
+        mic.addEventListener('click', (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            open()
         })
         if (wrapper === field) field.after(mic)
         else wrapper.append(mic)
-        mounted.set(host, { field, button: mic, raw, options })
+        mounted.set(host, { field, button: mic, raw, options, open })
         emit(field, 'ready')
         if (options.preload && options.offline && !preloaded.has(options.language)) {
             preloaded.add(options.language)
@@ -111,12 +130,42 @@ function boot(config: VoiceConfig) {
             config,
             models,
             controller.signal,
-            () => {
-                const first = Array.from(
-                    document.querySelectorAll<HTMLButtonElement>('[data-voice-trigger]'),
-                ).find((b) => b.getClientRects().length)
-                first?.scrollIntoView({ block: 'center' })
-                first?.click()
+            (language) => {
+                const wanted = normaliseLocale(language || config.defaults?.language || 'ar')
+                const selected = Array.from(mounted.values()).find((binding) => {
+                    if (
+                        !binding.field.isConnected ||
+                        !binding.button.isConnected ||
+                        binding.button.disabled ||
+                        !binding.field.getClientRects().length ||
+                        !binding.button.getClientRects().length ||
+                        isSensitiveField(binding.field) ||
+                        binding.field.matches(':disabled,[readonly],[aria-readonly="true"]')
+                    )
+                        return false
+                    const { language, languages } = binding.options
+                    return (
+                        localeMatches(language, wanted) ||
+                        (languages?.length > 1 &&
+                            languages.some((candidate) => localeMatches(candidate, wanted)))
+                    )
+                })
+                if (!selected) {
+                    notify(
+                        config.messages.diag_no_matching_field ||
+                            'No visible voice field supports the selected language.',
+                    )
+                    return
+                }
+                const pickerLocale = (selected.options.languages || []).find((candidate) =>
+                    localeMatches(candidate, wanted),
+                )
+                selected.button.scrollIntoView({ block: 'center' })
+                selected.open(
+                    localeMatches(selected.options.language, wanted)
+                        ? selected.options.language
+                        : pickerLocale,
+                )
             },
             () => active.reset(),
         )

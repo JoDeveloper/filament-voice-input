@@ -10,7 +10,7 @@ From a Git checkout with the tools above, Git and Python 3.10 or newer, run the 
 composer verify
 ```
 
-The runner tests a fresh extraction in `.work/` with locked PHP and npm dependencies. It checks private-file exclusions, source provenance, both Composer manifests, dependency advisories, Pint, PHPStan, TypeScript, ESLint, Pest, Vitest, generated files, model hashes and an Arabic WASM decode. It installs the demo into the temporary copy, selects an available loopback port, runs PHPUnit and Chromium, then exercises five extra recordings. A failure exits nonzero. Browser failures leave Playwright evidence in `.work/verify-*-results`. Successful checks write a source ZIP and checksum in `release/`. The script includes nonignored working-tree additions, so review `git status --short` first. Nothing is pushed or tagged.
+The runner tests a fresh extraction in `.work/` with locked PHP and npm dependencies. It checks private-file exclusions, source provenance, both Composer manifests, dependency advisories, Pint, PHPStan, TypeScript, ESLint, Pest, Vitest, generated files, model hashes and English and Arabic WASM decodes. It installs the demo into the temporary copy, selects an available loopback port, runs PHPUnit and Chromium, then exercises five extra recordings. A failure exits nonzero. Browser failures leave Playwright evidence in `.work/verify-*-results`. Successful checks write a source ZIP and checksum in `release/`. The script includes nonignored working-tree additions, so review `git status --short` first. Nothing is pushed or tagged.
 
 The first run needs registry and Playwright downloads plus the pinned model files. Subsequent runs reuse verified model files from `.work/tinyasr-assets`. Audits and dependency resolution still need network access. The script ignores `DEMO_URL` and never points the tests at a running application.
 
@@ -18,7 +18,7 @@ The first run needs registry and Playwright downloads plus the pinned model file
 | --- | --- |
 | `composer verify -- --stress` | 100 consecutive recordings in one Chromium session and a 180-second recording in another. |
 | `composer verify -- --matrix` | PHP 8.3 with Laravel 12 and Filament 4 and 5, PHP 8.4 with Laravel 13 and Filament 5. Set `PHP83_BIN` and `PHP84_BIN` to select local executables. |
-| `composer verify -- --wasm` | Two independent Rust builds per variant, byte comparisons and Arabic smoke checks. Install the [pinned toolchain](docs/wasm.md) first. |
+| `composer verify -- --wasm` | Two independent Rust builds per variant, byte comparisons and English and Arabic smoke checks. Install the [pinned toolchain](docs/wasm.md) first. |
 | `composer verify -- --engines` | WebKit and Firefox with injected Web Audio, Chromium CSP and two emulated touch devices. |
 | `composer verify -- --host` | Fresh Filament 4 and 5 hosts, model removal and recovery, Laravel config and view caches. |
 | `composer verify -- --upgrade-from PATH_TO_ZIP` | Also upgrade, roll back and upgrade again in the Filament 5 app. Check every published asset, the host configuration and an unrelated public file at each step. |
@@ -46,18 +46,19 @@ npm run build
 npm run types
 npm run verify -- .work/tinyasr-assets
 node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/arabic_cc0_almais_16khz.wav
+TINYASR_LANGUAGE=en node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/english_cc0_available_16khz.wav
 ```
 
-The model preparation script verifies the checked-in WASM and stages it with the pinned Arabic and VAD files. It reuses verified assets on later runs. Copy the two original gzip files into `.work/tinyasr-assets` before running it for a network-free preparation. The root Pest suite needs this directory.
+The model preparation script verifies the checked-in WASM and stages it with the pinned English, Arabic and VAD files. It reuses verified assets on later runs. Copy the three original gzip files into `.work/tinyasr-assets` before running it for a network-free preparation. The root Pest suite needs this directory.
 
 ```sh
 cd examples/demo
 composer install
 php artisan package:discover
 php artisan filament:assets
-php artisan voice-input:install --model-path=../../.work/tinyasr-assets --force
-php artisan voice-input:verify
-php artisan voice-input:doctor
+php artisan voice-input:install --language=ar --language=en --model-path=../../.work/tinyasr-assets --force
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 vendor/bin/phpunit
 cd ../..
 npx playwright install chromium
@@ -74,6 +75,6 @@ Use `python3 scripts/package.py` from a clean Git checkout after reviewing `git 
 
 ## Dialects and mobile browsers
 
-For a running local demo, use `npm run browser:mobile`. Set `DEMO_URL` for a different loopback port. The command checks the Pixel 7 and iPhone 13 browser profiles with the public Arabic recording. It records only test metadata in `.work/mobile/latest.json`. This is emulation. [Hardware results](docs/browser-support.md) are separate.
+For a running local demo, use `npm run browser:mobile`. Set `DEMO_URL` for a different loopback port. The command checks the Pixel 7 and iPhone 13 browser profiles with the public English and Arabic recordings. It records only test metadata in `.work/mobile/latest.json`. This is emulation. [Hardware results](docs/browser-support.md) are separate.
 
 When comparing two builds with Gulf routing and number support, use `--match-locales` with the synthetic benchmark. It selects the same decoder for both sides and scores each side with its own number parser. The historical comparison without this flag keeps the general Arabic baseline for older builds.

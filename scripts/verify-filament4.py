@@ -249,6 +249,8 @@ def main() -> int:
                     str(php),
                     str(demo / "artisan"),
                     "voice-input:install",
+                    "--language=ar",
+                    "--language=en",
                     f"--model-path={assets}",
                     "--no-interaction",
                 ],

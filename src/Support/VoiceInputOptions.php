@@ -36,6 +36,16 @@ final class VoiceInputOptions
             if (! property_exists($this, $name)) {
                 throw new \InvalidArgumentException("Unknown voice option [$key].");
             }
+
+            if ($name === 'languages') {
+                if (! is_array($value)) {
+                    throw new \InvalidArgumentException('Voice option [languages] must be an array.');
+                }
+
+                $this->languages = $this->normalizeLanguages($value);
+
+                continue;
+            }
             $this->{$name} = $value;
         }
     }
@@ -106,6 +116,9 @@ final class VoiceInputOptions
     public function toArray(Field $field): array
     {
         $language = $this->evaluate($field, $this->language, 'ar');
+        if (! is_string($language) || trim($language) === '') {
+            $language = $this->languages[0] ?? 'ar';
+        }
         $icon = $this->evaluate($field, $this->icon, 'heroicon-o-microphone');
         $color = $this->evaluate($field, $this->color, 'primary');
         $tooltip = $this->evaluate($field, $this->tooltip, '');
@@ -119,7 +132,7 @@ final class VoiceInputOptions
         return [
             'enabled' => $active,
             'language' => $language,
-            'languages' => $this->languages,
+            'languages' => $this->normalizeLanguages($this->languages),
             'offline' => $this->offline,
             'engine' => $this->engine,
             'autoPunctuation' => $this->autoPunctuation,
@@ -207,5 +220,26 @@ final class VoiceInputOptions
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** @param  array<int, mixed>  $languages
+     * @return array<int, string>
+     */
+    private function normalizeLanguages(array $languages): array
+    {
+        $normalized = [];
+
+        foreach ($languages as $language) {
+            if (! is_string($language) || trim($language) === '') {
+                throw new \InvalidArgumentException('Voice option [languages] must contain non-empty strings.');
+            }
+
+            $language = trim($language);
+            if (! in_array($language, $normalized, true)) {
+                $normalized[] = $language;
+            }
+        }
+
+        return $normalized;
     }
 }

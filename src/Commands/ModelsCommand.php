@@ -6,19 +6,25 @@ namespace JoDeveloper\FilamentVoiceInput\Commands;
 
 final class ModelsCommand extends VoiceInputCommand
 {
-    protected $signature = 'voice-input:models';
+    protected $signature = 'voice-input:models
+        {--language=* : Restrict output to selected language bundles}';
 
     protected $description = 'List pinned and installed TinyASR models';
 
     public function handle(): int
     {
         $installed = $this->manager()->installed();
+        $selected = $this->requestedLanguages(null, false);
+        $ids = $selected === []
+            ? array_keys($this->registry()->all())
+            : $this->registry()->idsForLanguages($selected);
         $rows = [];
-        foreach ($this->registry()->all() as $id => $model) {
+        foreach ($ids as $id) {
+            $model = $this->registry()->get($id);
             $rows[] = [
                 $id,
                 (string) ($model['version'] ?? $this->registry()->revision()),
-                implode(', ', array_slice($model['languages'] ?? [], 0, 4)),
+                implode(', ', array_slice($this->registry()->languagesForModel($id), 0, 4)),
                 ! empty($installed[$id]['installed']) ? 'installed and verified' : 'not installed',
             ];
         }

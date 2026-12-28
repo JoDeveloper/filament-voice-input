@@ -26,7 +26,7 @@ export interface ModelManager {
         },
     ): Promise<Record<string, ArrayBuffer>>
     remove(language: string): Promise<void>
-    clear(): Promise<void>
+    clear(language?: string): Promise<void>
 }
 
 type BrowserStatus = {
@@ -56,6 +56,13 @@ type DiagnosticState = {
 
 type Cleanup = () => void
 
+type ModelChoice = {
+    id: string
+    language: string
+    model: Model
+    label: string
+}
+
 const mounted = new WeakMap<HTMLElement, Cleanup>()
 const refreshers = new WeakMap<HTMLElement, () => Promise<void>>()
 
@@ -75,7 +82,11 @@ function getBrowserStatus(): BrowserStatus {
     return { supported: !BrowserCompatibility.issue(), secure, wasm, worklet, microphone }
 }
 
-function message(config: VoiceConfig, key: string, replacements: Record<string, string | number> = {}): string {
+function message(
+    config: VoiceConfig,
+    key: string,
+    replacements: Record<string, string | number> = {},
+): string {
     let value = config.messages[key] ?? key
     Object.entries(replacements).forEach(([name, replacement]) => {
         value = value.replaceAll(`{${name}}`, String(replacement))
@@ -116,6 +127,53 @@ function row(label: string, value: string, key: string): [HTMLElement, HTMLEleme
     return [item, content]
 }
 
+function messageKeyPart(value: string): string {
+    return value
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/gu, '_')
+        .replace(/^_|_$/gu, '')
+}
+
+function modelChoices(config: VoiceConfig, manager: ModelManager): ModelChoice[] {
+    return Object.entries(config.manifest.models ?? {}).map(([id, model]) => {
+        let language = model.languages[0] ?? id
+        let resolvedModel = model
+        try {
+            const resolved = manager.resolve(id)
+            // Keep the manifest key as the cache namespace. A custom resolver
+            // may expose an alias, but diagnostics must never collapse two
+            // configured bundles into one selector option.
+            if (resolved.id === id) {
+                language = resolved.language
+                resolvedModel = resolved.model
+            }
+        } catch {
+            // An unavailable bundle stays visible so its unsupported/error
+            // state can be diagnosed instead of silently disappearing.
+        }
+        const key = `diag_language_${messageKeyPart(id)}`
+        const translated = config.messages[key]
+        return {
+            id,
+            language,
+            model: resolvedModel,
+            label: translated && translated !== key ? translated : language,
+        }
+    })
+}
+
+function initialModelId(config: VoiceConfig, manager: ModelManager, choices: ModelChoice[]): string {
+    const wanted = config.defaults?.language?.trim() || 'ar'
+    try {
+        const resolved = manager.resolve(wanted)
+        if (choices.some((choice) => choice.id === resolved.id)) return resolved.id
+    } catch {
+        // Fall through to the pinned Arabic default or the first configured
+        // model for a deliberately single-model installation.
+    }
+    return choices.find((choice) => choice.id === 'ar')?.id ?? choices[0]?.id ?? 'ar'
+}
+
 /**
  * Mount the diagnostics panel into an empty `data-voice-diagnostics` element.
  * The screen never requests microphone access or downloads a model during
@@ -126,20 +184,18 @@ export function diagnostics(
     config: VoiceConfig,
     manager: ModelManager,
     signal: AbortSignal,
-    start: () => void,
+    start: (language?: string) => void,
     reset: () => Promise<void>,
 ): void {
     mounted.get(element)?.()
 
     const browser = getBrowserStatus()
-    const modelInfo = (() => {
-        try {
-            const resolved = manager.resolve('ar')
-            return resolved.model
-        } catch {
-            return undefined
-        }
-    })()
+    const choices = modelChoices(config, manager)
+    let selectedModelId = initialModelId(config, manager, choices)
+    const selectedChoice = (): ModelChoice | undefined =>
+        choices.find((choice) => choice.id === selectedModelId)
+    const modelInfo = (): Model | undefined => selectedChoice()?.model
+    const languageLabel = (): string => selectedChoice()?.label ?? selectedModelId
 
     const root = createElement('section', 'fi-voice-diagnostics')
     root.dataset.voiceDiagnostics = 'panel'
@@ -155,13 +211,36 @@ export function diagnostics(
     const notice = createElement('p', 'fi-voice-diagnostics__notice', message(config, 'diag_privacy'))
     notice.setAttribute('role', 'note')
 
+    const languageControl = createElement('label', 'fi-voice-diagnostics__language')
+    const languageLabelElement = createElement(
+        'span',
+        'fi-voice-diagnostics__language-label',
+        message(config, 'diag_language'),
+    )
+    const modelSelector = createElement('select', 'fi-voice-diagnostics__language-select')
+    modelSelector.dataset.voiceAction = 'language'
+    modelSelector.setAttribute('aria-label', message(config, 'diag_language'))
+    choices.forEach((choice) => {
+        const option = createElement('option')
+        option.value = choice.id
+        option.textContent = choice.label
+        option.selected = choice.id === selectedModelId
+        modelSelector.append(option)
+    })
+    modelSelector.disabled = choices.length < 2
+    languageControl.append(languageLabelElement, modelSelector)
+
     const list = createElement('dl', 'fi-voice-diagnostics__list')
     // Keep row insertion explicit so the `<dt>/<dd>` pair remains valid HTML.
     list.append(
         row(message(config, 'diag_engine'), message(config, 'diag_engine_value'), 'engine')[0],
         row(message(config, 'diag_model'), message(config, 'diag_model_unknown'), 'model')[0],
-        row(message(config, 'diag_model_version'), modelInfo?.version.slice(0, 10) ?? '—', 'model-version')[0],
-        row(message(config, 'diag_model_size'), formatBytes(modelInfo?.model.bytes ?? 0), 'model-size')[0],
+        row(
+            message(config, 'diag_model_version'),
+            modelInfo()?.version?.slice(0, 10) ?? '—',
+            'model-version',
+        )[0],
+        row(message(config, 'diag_model_size'), formatBytes(modelInfo()?.model.bytes ?? 0), 'model-size')[0],
         row(message(config, 'diag_cache'), message(config, 'diag_storage_unknown'), 'cache')[0],
         row(message(config, 'diag_offline'), message(config, 'diag_offline_checking'), 'offline')[0],
         row(message(config, 'diag_microphone'), message(config, 'diag_microphone_unknown'), 'microphone')[0],
@@ -174,7 +253,9 @@ export function diagnostics(
         )[0],
         row(
             message(config, 'diag_network'),
-            navigator.onLine ? message(config, 'diag_network_online') : message(config, 'diag_network_offline'),
+            navigator.onLine
+                ? message(config, 'diag_network_online')
+                : message(config, 'diag_network_offline'),
             'network',
         )[0],
         row(message(config, 'diag_storage'), message(config, 'diag_storage_unknown'), 'storage')[0],
@@ -193,7 +274,10 @@ export function diagnostics(
     progress.max = 1
     progress.value = 0
     progress.hidden = true
-    progress.setAttribute('aria-label', message(config, 'diag_model_downloading'))
+    progress.setAttribute(
+        'aria-label',
+        message(config, 'diag_model_downloading', { language: languageLabel() }),
+    )
     const progressLabel = createElement('span', 'fi-voice-diagnostics__progress-label')
     progressLabel.hidden = true
 
@@ -228,6 +312,7 @@ export function diagnostics(
         state.actions.forEach((action) => {
             action.disabled = value
         })
+        modelSelector.disabled = value || choices.length < 2
     }
 
     const updateNetwork = (): void => {
@@ -288,26 +373,35 @@ export function diagnostics(
             unsupported: message(config, 'diag_model_unsupported'),
         })[modelStatus]
 
+    let checkSequence = 0
     const checkModel = async (showStatus = false): Promise<ModelCheck | undefined> => {
         if (signal.aborted || !state.mounted) return undefined
+        const language = selectedModelId
+        const sequence = ++checkSequence
+        const current = (): boolean =>
+            sequence === checkSequence && language === selectedModelId && !signal.aborted && state.mounted
         state.offline.textContent = message(config, 'diag_offline_checking')
         try {
-            const result = await manager.check('ar')
-            if (signal.aborted || !state.mounted) return result
+            const result = await manager.check(language)
+            if (!current()) return undefined
+            const info = modelInfo()
             state.modelStatus.textContent = modelLabel(result.status)
             state.modelStatus.parentElement?.setAttribute(
                 'data-status',
                 result.status === 'ready' ? 'ready' : 'warning',
             )
-            state.modelVersion.title = result.version ?? modelInfo?.version ?? ''
+            state.modelVersion.title = result.version ?? info?.version ?? ''
             state.modelVersion.textContent = state.modelVersion.title.slice(0, 10) || '—'
             // `check().bytes` is the complete verified voice cache (WASM,
-            // worker, worklet, Arabic model and VAD), while this row remains
-            // the compressed Arabic model's published size.
-            state.modelSize.textContent = formatBytes(modelInfo?.model.bytes ?? 0)
+            // worker, worklet, selected model and VAD), while this row remains
+            // the selected compressed model's published size.
+            state.modelSize.textContent = formatBytes(info?.model.bytes ?? 0)
             state.cache.textContent =
                 result.bytes > 0 ? formatBytes(result.bytes) : message(config, 'diag_storage_unknown')
-            state.cache.parentElement?.setAttribute('data-status', result.status === 'ready' ? 'ready' : 'warning')
+            state.cache.parentElement?.setAttribute(
+                'data-status',
+                result.status === 'ready' ? 'ready' : 'warning',
+            )
             state.offline.textContent =
                 result.status === 'ready'
                     ? message(config, 'diag_offline_ready')
@@ -318,18 +412,20 @@ export function diagnostics(
             )
             if (showStatus)
                 setStatus(
-                    result.status === 'ready' ? message(config, 'diag_model_verified') : modelLabel(result.status),
+                    result.status === 'ready'
+                        ? message(config, 'diag_model_verified')
+                        : modelLabel(result.status),
                     result.status === 'ready' ? 'ready' : 'warning',
                 )
             await checkStorage()
             return result
         } catch (error) {
-            if (!signal.aborted && state.mounted) {
+            if (current()) {
                 state.offline.textContent = message(config, 'diag_offline_missing')
                 state.modelStatus.textContent = message(config, 'diag_model_unknown')
                 state.cache.textContent = message(config, 'diag_storage_unknown')
             }
-            if (!signal.aborted && state.mounted && showStatus)
+            if (current() && showStatus)
                 setStatus(message(config, errorCode(error, config.messages)), 'error')
             return undefined
         }
@@ -341,10 +437,12 @@ export function diagnostics(
         state.progress.hidden = false
         state.progressLabel.hidden = false
         state.progress.value = 0
-        setStatus(message(config, 'diag_model_preparing'), 'neutral')
+        const language = selectedModelId
+        const label = languageLabel()
+        setStatus(message(config, 'diag_model_preparing', { language: label }), 'neutral')
         try {
             await reset()
-            await manager.load('ar', {
+            await manager.load(language, {
                 cache: true,
                 force: true,
                 signal,
@@ -428,7 +526,7 @@ export function diagnostics(
         setBusy(true)
         try {
             await reset()
-            await manager.remove('ar')
+            await manager.remove(selectedModelId)
             setStatus(message(config, 'diag_model_removed'), 'ready')
             await checkModel()
         } catch {
@@ -444,7 +542,7 @@ export function diagnostics(
         setBusy(true)
         try {
             await reset()
-            await manager.clear()
+            await manager.clear(selectedModelId)
             setStatus(message(config, 'diag_model_removed'), 'ready')
             await checkModel()
         } catch {
@@ -455,38 +553,68 @@ export function diagnostics(
         }
     }
 
+    const downloadAction = button('', 'download', () => {
+        void download()
+    })
+    const verifyAction = button(message(config, 'diag_verify'), 'verify', () => {
+        void verify()
+    })
+    const retryAction = button(message(config, 'diag_retry'), 'retry', () => {
+        void download()
+    })
+    const microphoneAction = button(message(config, 'diag_microphone_test'), 'microphone', () => {
+        void testMicrophone()
+    })
+    const startAction = button(message(config, 'diag_start'), 'start', () => {
+        if (!busy) start(selectedChoice()?.language ?? selectedModelId)
+    })
+    const removeAction = button(
+        message(config, 'diag_remove'),
+        'remove',
+        () => {
+            void remove()
+        },
+        true,
+    )
+    const clearAction = button(
+        message(config, 'diag_clear'),
+        'clear',
+        () => {
+            void clear()
+        },
+        true,
+    )
+
+    const updateLanguageLabels = (): void => {
+        const replacements = { language: languageLabel() }
+        downloadAction.textContent = message(config, 'diag_download', replacements)
+        progress.setAttribute('aria-label', message(config, 'diag_model_downloading', replacements))
+    }
+    updateLanguageLabels()
+    modelSelector.addEventListener('change', () => {
+        if (busy || signal.aborted) {
+            modelSelector.value = selectedModelId
+            return
+        }
+        const next = modelSelector.value
+        if (!choices.some((choice) => choice.id === next)) {
+            modelSelector.value = selectedModelId
+            return
+        }
+        selectedModelId = next
+        updateLanguageLabels()
+        setStatus(message(config, 'diag_offline_checking'), 'neutral')
+        void checkModel(true)
+    })
+
     actions.push(
-        button(message(config, 'diag_download'), 'download', () => {
-            void download()
-        }),
-        button(message(config, 'diag_verify'), 'verify', () => {
-            void verify()
-        }),
-        button(message(config, 'diag_retry'), 'retry', () => {
-            void download()
-        }),
-        button(message(config, 'diag_microphone_test'), 'microphone', () => {
-            void testMicrophone()
-        }),
-        button(message(config, 'diag_start'), 'start', () => {
-            if (!busy) start()
-        }),
-        button(
-            message(config, 'diag_remove'),
-            'remove',
-            () => {
-                void remove()
-            },
-            true,
-        ),
-        button(
-            message(config, 'diag_clear'),
-            'clear',
-            () => {
-                void clear()
-            },
-            true,
-        ),
+        downloadAction,
+        verifyAction,
+        retryAction,
+        microphoneAction,
+        startAction,
+        removeAction,
+        clearAction,
     )
     actionList.append(...actions)
 
@@ -495,7 +623,7 @@ export function diagnostics(
     footer.textContent = revision
     if (config.manifest.revision) footer.title = config.manifest.revision
 
-    root.append(heading, notice, list, status, progress, progressLabel, actionList, footer)
+    root.append(heading, notice, languageControl, list, status, progress, progressLabel, actionList, footer)
     element.replaceChildren(root)
 
     const refresh = async (): Promise<void> => {

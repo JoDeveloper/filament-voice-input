@@ -66,16 +66,60 @@ final class ModelRegistry
     }
 
     /**
+     * Return the model bundle IDs selected by a list of language tags.
+     *
+     * Regional aliases that resolve to the same bundle are collapsed while
+     * preserving the order in which the caller requested them.
+     *
+     * @param  array<int, string>  $languages
+     * @return array<int, string>
+     */
+    public function idsForLanguages(array $languages): array
+    {
+        $ids = [];
+
+        foreach ($languages as $language) {
+            $id = $this->idForLanguage($language);
+            if (! in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Return the locale identifiers declared by one model bundle.
+     *
+     * @return array<int, string>
+     */
+    public function languagesForModel(string $id): array
+    {
+        $languages = $this->get($id)['languages'] ?? [];
+        if (! is_array($languages)) {
+            return [];
+        }
+
+        return array_values(array_filter($languages, static fn (mixed $language): bool => is_string($language) && trim($language) !== ''));
+    }
+
+    /**
      * TinyASR model IDs are bundles, while locale values select a language in
      * that bundle. Arabic regional locales therefore resolve to the ar bundle.
      */
     public function idForLanguage(string $language): string
     {
-        $language = str_replace('_', '-', trim($language));
-        $language = strtolower($language);
+        $language = $this->normalizeLanguage($language);
+
+        // A caller may already have a bundle ID. This is useful for scripts
+        // that consume `voice-input:models` output and is backwards compatible
+        // with manifests whose IDs are also listed as language tags.
+        if ($this->has($language)) {
+            return $language;
+        }
 
         foreach ($this->all() as $id => $model) {
-            foreach (($model['languages'] ?? []) as $supported) {
+            foreach ($this->languagesForModel($id) as $supported) {
                 if (strtolower((string) $supported) === $language) {
                     return $id;
                 }
@@ -85,7 +129,7 @@ final class ModelRegistry
         $baseLanguage = explode('-', $language, 2)[0];
 
         foreach ($this->all() as $id => $model) {
-            foreach (($model['languages'] ?? []) as $supported) {
+            foreach ($this->languagesForModel($id) as $supported) {
                 if (strtolower(explode('-', (string) $supported, 2)[0]) === $baseLanguage) {
                     return $id;
                 }
@@ -93,6 +137,17 @@ final class ModelRegistry
         }
 
         throw new InvalidArgumentException("No TinyASR model is registered for language [{$language}].");
+    }
+
+    public function normalizeLanguage(string $language): string
+    {
+        $language = strtolower(str_replace('_', '-', trim($language)));
+
+        if ($language === '' || preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $language) !== 1) {
+            throw new InvalidArgumentException("Invalid TinyASR language [{$language}].");
+        }
+
+        return $language;
     }
 
     public function revision(): string

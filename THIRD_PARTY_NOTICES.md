@@ -24,6 +24,7 @@ does not replace it with a permissive license.
 | File | Upstream path | License | SHA-256 |
 | --- | --- | --- | --- |
 | Arabic model (installed separately) | `models/ar.tzf.gz` | GPL-3.0-or-later per the pinned GitHub README. The model card uses GPL-3.0. | `5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4` |
+| English model (installed separately) | `models/en-ru-uk.tzf.gz` | GPL-3.0-or-later per the [pinned README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license) | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
 | VAD model | `models/silero_vad.onnx.gz` | MIT, per TinyASR and Silero notices | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | Single-thread WASM | `web/tinyasr.wasm` | GPL-3.0-or-later | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
 | Relaxed-SIMD WASM (optional sibling) | `dist/tinyasr-relaxed.wasm` | GPL-3.0-or-later | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
@@ -92,4 +93,6 @@ The [bundled source archive](third_party/tinyasr-source.tar.gz) contains the unm
 
 The demo includes the Arabic subset of IBM Plex Sans Arabic, weights 400, 600 and 700, via [Fontsource 5.2.9](https://www.npmjs.com/package/@fontsource/ibm-plex-sans-arabic/v/5.2.9). Copyright 2019 IBM Corp. Distributed under the [SIL Open Font License 1.1](examples/demo/public/arabic/OFL.txt). These fonts stay in the demo.
 
-The two test WAV files are the [Lingua Libre pronunciation by Shahjina](https://commons.wikimedia.org/wiki/File:LL-Q13955_%28ara%29-Shahjina-%D8%A7%D9%84%D9%85%D9%8A%D8%B3.wav) and its mono 16 kHz conversion. See the [audio notice](tests/Fixtures/audio/NOTICE.md), [hashes](tests/Fixtures/arabic-benchmark.json) and [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). The benchmark script uses an installed system voice only during local testing. No synthesis engine or synthesized clips are bundled.
+English test WAV files are CC0 Lingua Libre recordings by Soundguys and StalJosA, converted to mono 16 kHz PCM. The [audio notice](tests/Fixtures/audio/NOTICE.md) includes the original sources and checksums.
+
+The two Arabic test WAV files are the [Lingua Libre pronunciation by Shahjina](https://commons.wikimedia.org/wiki/File:LL-Q13955_%28ara%29-Shahjina-%D8%A7%D9%84%D9%85%D9%8A%D8%B3.wav) and its mono 16 kHz conversion. See the [audio notice](tests/Fixtures/audio/NOTICE.md), [hashes](tests/Fixtures/arabic-benchmark.json) and [CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). The benchmark script uses an installed system voice only during local testing. No synthesis engine or synthesized clips are bundled.

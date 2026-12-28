@@ -27,6 +27,8 @@ The panel plugin uses `PanelsRenderHook::HEAD_END` for the package stylesheet, c
 activation is opt-in through the plugin settings and should be limited to
 eligible textual fields.
 
+For the [multilingual preview](languages.md), add `->languages(['ar', 'en'])` to the panel plugin to offer a choice before recording. Use `->language('en')` to set the initial language. A field can override those settings with `->voiceLanguage('en')` and `->voiceLanguages(['en', 'ar'])`.
+
 ## Field-level usage
 
 ```php
@@ -77,7 +79,7 @@ The following methods are available on `TextInput`, `Textarea`,
 `voiceAutoPunctuation(bool $enabled = true)` enables local punctuation rules.
 `voiceArabicNormalization(bool $enabled = true)` enables conservative Arabic
 whitespace and punctuation normalization.
-`voiceNormalizeNumbers(bool $enabled = true)` enables number normalization.
+`voiceNormalizeNumbers(bool $enabled = true)` enables Arabic digit normalization. English number words stay in the transcript for review.
 `voiceInsertMode(string $mode)` accepts `cursor`, `append`, `prepend`,
 `replace`, `replaceSelection`, or `newLine`.
 `voiceMaxDuration(int $seconds)` sets a positive recording limit.

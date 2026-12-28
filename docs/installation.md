@@ -2,8 +2,7 @@
 
 `jodeveloper/filament-voice-input` is a local-only Filament plugin. It ships
 the small TinyASR WebAssembly runtime and a generated, checked-in asset
-manifest. The Arabic model is intentionally installed by the application
-administrator and is never included in the Composer archive.
+manifest. Administrators install the speech models separately. The Composer archive excludes all trained weights.
 
 ## Composer
 
@@ -45,7 +44,21 @@ and model weights. Prepare those separately for a disconnected server.
 
 ### Private preview
 
-The v0.1.2 preview is available from the local build only. To run this working tree, follow the [demo instructions](../examples/demo/README.md). To try the verified archive in a separate application, copy both `filament-voice-input-0.1.2-alpha.1.zip` and its `.zip.sha256` file from the local `release/` folder. Follow the ZIP steps above, substituting `0.1.2-alpha.1` for `0.1.1` in both filenames, the path repository version and the Composer requirement. Keep production pinned to the stable tag while evaluating the preview.
+The v0.2.0 preview is available from the local build only. To run this working tree, follow the [demo instructions](../examples/demo/README.md). To try the verified archive in a separate application, copy both `filament-voice-input-0.2.0-alpha.1.zip` and its `.zip.sha256` file from the local `release/` folder. Follow the ZIP steps above, substituting `0.2.0-alpha.1` for `0.1.1` in both filenames, the path repository version and the Composer requirement. Keep production pinned to the stable tag while evaluating the preview.
+
+### English and Arabic in the preview
+
+The default install selects the configured language, initially Arabic. Install only English with `php artisan voice-input:install --language=en`. To use [both languages](languages.md), run the following commands in the preview host.
+
+```sh
+php artisan voice-input:install --language=ar --language=en
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+When upgrading a host that already has published assets, add `--force` to the install command to replace the old browser files. Leave `--publish-config` off to preserve existing settings. For a disconnected server, add `--model-path=/srv/tinyasr-assets` and provide `ar.tzf.gz` for Arabic, `en-ru-uk.tzf.gz` for English and `silero_vad.onnx.gz` for either. Both models use the same VAD file.
+
+Verify one bundle with `php artisan voice-input:verify en` or `php artisan voice-input:doctor --language=en`. Use `--all` only where both models are expected. Download, update and remove also accept `en` or `ar`. Repeated locale aliases for the same bundle are handled once per command. Removing one server bundle leaves the other in place. Clear the matching browser cache separately in diagnostics.
 
 ## Engine assets and model
 
@@ -54,7 +67,7 @@ The v0.1.2 preview is available from the local build only. To run this working t
 unless `--force` is supplied. Add `--no-model` when preparing a build image
 that will receive assets separately.
 
-For a network installation, publish the runtime and download the pinned model in two steps.
+For an Arabic installation on either version, publish the runtime and download the pinned model in two steps.
 
 ```sh
 php artisan voice-input:install --no-model

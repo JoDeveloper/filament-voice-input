@@ -1,5 +1,5 @@
 import type { VoiceConfig, VoiceOptions, InsertMode } from '../types'
-import { NumericReview } from '../arabic/NumericReview'
+import { isArabicLanguage, requiresNumericReview } from '../languages/TextProcessor'
 import { spokenNumbers } from '../arabic/SpokenNumbers'
 import { button, el } from './elements'
 
@@ -92,6 +92,7 @@ export class VoiceDialog {
     private languageLabel(language: string): string {
         const tag = language.replaceAll('_', '-').toLowerCase()
         if (tag === 'ar') return this.messages.arabic
+        if (tag === 'en') return this.messages.english || language
         if (tag === 'ar-sd') return this.messages.sudaneseArabic || language
         if (tag === 'ar-gulf') return this.messages.gulfArabic || language
         return language
@@ -112,6 +113,7 @@ export class VoiceDialog {
     preparing() {
         this.screen('preparing', 'privacy')
         this.language.textContent = this.languageLabel(this.options.language)
+        this.partial.lang = this.root.lang
         this.partial.textContent = ''
         this.download.textContent = ''
         this.time(0)
@@ -169,6 +171,7 @@ export class VoiceDialog {
     }
 
     preview(text: string) {
+        this.partial.lang = text ? this.options.language.replaceAll('_', '-') : this.root.lang
         this.partial.textContent = text || this.messages.speak
         this.partial.scrollTop = this.partial.scrollHeight
     }
@@ -216,6 +219,7 @@ export class VoiceDialog {
         const value = el('textarea', 'transcript')
         value.setAttribute('aria-label', this.messages.review)
         value.dir = 'auto'
+        value.lang = this.options.language.replaceAll('_', '-')
         value.rows = 5
         value.value = text
         const restoreTarget = hasDifferentRecognition ? (originalRecognition as string) : raw
@@ -257,7 +261,7 @@ export class VoiceDialog {
             copy.textContent = this.messages.copy
             // A reviewer can supply a number the recognizer missed entirely.
             // Keep any earlier warning and never insert an edited value here.
-            if (!numericReview && NumericReview.requiresReview(value.value)) {
+            if (!numericReview && requiresNumericReview(value.value, undefined, this.options.language)) {
                 numericReview = true
                 this.root.dataset.numericReview = 'true'
                 this.warning.textContent = [this.warning.textContent, this.messages.numericReview]
@@ -274,7 +278,7 @@ export class VoiceDialog {
         if (text !== raw || hasDifferentRecognition || numericReview) tools.append(restore)
         const renderNumberSuggestions = () => {
             suggestions.replaceChildren()
-            if (!numericReview) {
+            if (!numericReview || !isArabicLanguage(this.options.language)) {
                 suggestions.hidden = true
                 return
             }

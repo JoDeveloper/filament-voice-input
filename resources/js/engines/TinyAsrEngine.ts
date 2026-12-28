@@ -74,9 +74,12 @@ export class TinyAsrEngine implements SpeechEngine {
     private initialized = false
     private disposed = false
     private active = false
+    private loadingModel = false
     private language = 'ar'
     private options: EngineOptions | null = null
     private loadAbort: AbortController | null = null
+    /** Invalidates an older load if a caller changes language while it is pending. */
+    private loadGeneration = 0
     private loadedModelKey: string | null = null
     private loadedCache: boolean | null = null
 
@@ -106,17 +109,32 @@ export class TinyAsrEngine implements SpeechEngine {
     async loadModel(language: string): Promise<void> {
         if (this.disposed) throw errorWithCode('disposed')
         if (!this.initialized || !this.options) throw errorWithCode('notInitialized')
+        if (this.active) throw errorWithCode('conflict')
+        const generation = ++this.loadGeneration
         if (this.loadAbort) this.loadAbort.abort()
         const signal = this.options.signal
-        if (signal.aborted) throw errorWithCode('cancelled')
+        if (signal.aborted) {
+            this.loadingModel = false
+            throw errorWithCode('cancelled')
+        }
 
-        const resolved = this.manager.resolve(language)
-        this.language = resolved.language
+        let resolved: ReturnType<ModelManagerLike['resolve']>
+        try {
+            resolved = this.manager.resolve(language)
+        } catch (error) {
+            if (generation === this.loadGeneration) this.loadingModel = false
+            throw error
+        }
         const cache = this.options.cache !== false
         const modelKey = `${resolved.id}@${(resolved.model as { version?: string }).version ?? ''}`
-        if (this.worker && this.loadedModelKey === modelKey && this.loadedCache === cache) return
+        if (this.worker && this.loadedModelKey === modelKey && this.loadedCache === cache) {
+            this.language = resolved.language
+            this.loadingModel = false
+            return
+        }
         this.loadAbort = new AbortController()
         const abort = this.loadAbort
+        this.loadingModel = true
         const forwardAbort = () => abort.abort()
         signal.addEventListener('abort', forwardAbort, { once: true })
         try {
@@ -125,9 +143,23 @@ export class TinyAsrEngine implements SpeechEngine {
                 signal: abort.signal,
                 onProgress: (done, total) => this.options?.onProgress(done, total),
             })
-            if (signal.aborted || abort.signal.aborted || this.disposed) throw errorWithCode('cancelled')
+            if (generation !== this.loadGeneration || signal.aborted || abort.signal.aborted || this.disposed)
+                throw errorWithCode('cancelled')
             await this.rebuildWorker(loaded)
-            if (signal.aborted || abort.signal.aborted || this.disposed) throw errorWithCode('cancelled')
+            const builtWorker = this.worker
+            if (
+                generation !== this.loadGeneration ||
+                signal.aborted ||
+                abort.signal.aborted ||
+                this.disposed
+            ) {
+                if (builtWorker && builtWorker === this.worker) this.disposeWorker(errorWithCode('cancelled'))
+                throw errorWithCode('cancelled')
+            }
+            // Publish the language only after the matching assets and worker
+            // have completed. A failed English download must never retarget a
+            // still-usable Arabic worker.
+            this.language = resolved.language
             this.loadedModelKey = modelKey
             this.loadedCache = cache
         } catch (error) {
@@ -137,10 +169,12 @@ export class TinyAsrEngine implements SpeechEngine {
         } finally {
             signal.removeEventListener('abort', forwardAbort)
             if (this.loadAbort === abort) this.loadAbort = null
+            if (generation === this.loadGeneration) this.loadingModel = false
         }
     }
 
     async start(): Promise<void> {
+        if (this.loadingModel) throw errorWithCode('conflict')
         if (!this.worker || !this.loadedModelKey) throw errorWithCode('modelMissing')
         if (this.active) throw errorWithCode('alreadyStarted')
         this.transcript.reset()
@@ -204,6 +238,8 @@ export class TinyAsrEngine implements SpeechEngine {
     async dispose(): Promise<void> {
         if (this.disposed) return
         this.disposed = true
+        this.loadGeneration++
+        this.loadingModel = false
         this.loadAbort?.abort()
         this.loadAbort = null
         this.disposeWorker(errorWithCode('disposed'))

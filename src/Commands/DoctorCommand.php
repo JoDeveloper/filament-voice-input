@@ -6,7 +6,9 @@ namespace JoDeveloper\FilamentVoiceInput\Commands;
 
 final class DoctorCommand extends VoiceInputCommand
 {
-    protected $signature = 'voice-input:doctor';
+    protected $signature = 'voice-input:doctor
+        {--language=* : Check selected language bundles. Repeat for multiple bundles}
+        {--all : Check every model bundle in the pinned registry}';
 
     protected $description = 'Check server-side voice input installation';
 
@@ -60,12 +62,18 @@ final class DoctorCommand extends VoiceInputCommand
         $failures += $assets['ok'] ? 0 : 1;
 
         $this->line('  INFO browser support, secure context, microphone permission, cache quota and network status are browser diagnostics.');
-        $model = $this->manager()->installed()['ar'] ?? null;
-        if (is_array($model) && ! empty($model['installed'])) {
-            $this->line('  <info>PASS</info> Arabic model: installed and verified');
-        } else {
-            $this->warn('  Arabic model: not installed or failed verification');
-            $failures++;
+        $installed = $this->manager()->installed();
+        $ids = $this->option('all')
+            ? array_keys($this->registry()->all())
+            : $this->registry()->idsForLanguages($this->requestedLanguages());
+        foreach ($ids as $id) {
+            $model = $installed[$id] ?? null;
+            if (is_array($model) && ! empty($model['installed'])) {
+                $this->line("  <info>PASS</info> {$id} model: installed and verified");
+            } else {
+                $this->warn("  {$id} model: not installed or failed verification");
+                $failures++;
+            }
         }
 
         return $failures === 0 ? self::SUCCESS : self::FAILURE;

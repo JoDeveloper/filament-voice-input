@@ -41,10 +41,10 @@ function fixtureSamples(bytes: Buffer): Float32Array {
     return samples
 }
 
-function createRuntime(): TinyAsrRuntime {
+function createRuntime(model = 'ar.tzf.gz'): TinyAsrRuntime {
     return new TinyAsrRuntime(
         new Uint8Array(asset('tinyasr.wasm')),
-        new Uint8Array(gunzipSync(asset('ar.tzf.gz'))),
+        new Uint8Array(gunzipSync(asset(model))),
         new Uint8Array(gunzipSync(asset('silero_vad.onnx.gz'))),
     )
 }
@@ -56,7 +56,42 @@ function textFromEvents(events: ReturnType<TinyAsrRuntime['push']>): string {
     return words.map((word, index) => (index && !word.join ? ' ' : '') + word.text).join('')
 }
 
-describe('TinyAsrRuntime against pinned Arabic assets', { timeout: 45000 }, () => {
+describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () => {
+    it.each([
+        ['available', /^available[.!]*$/i],
+        ['conquered', /^i came,? i saw,? i conquered[.!]*$/i],
+    ] as const)(
+        'streams real English (%s) without retaining or re-decoding audio for Arabic identifiers',
+        (clip, expected) => {
+            const registry = JSON.parse(readFileSync(resolve(root, 'resources/models.json'), 'utf8'))
+            const runtime = createRuntime(registry.models.en.model.file)
+            const samples = fixtureSamples(
+                readFileSync(resolve(root, `tests/Fixtures/audio/english_cc0_${clip}_16khz.wav`)),
+            )
+            const inspect = vi.spyOn(IdentifierWindow.prototype, 'inspect')
+            const append = vi.spyOn(IdentifierWindow.prototype, 'append')
+            const transcript = new TranscriptManager()
+            try {
+                runtime.start('en')
+                for (let at = 0; at < samples.length; at += 640) {
+                    transcript.applyAll(runtime.push(samples.subarray(at, at + 640)))
+                }
+                transcript.applyAll(runtime.finish())
+                expect(transcript.finalText).toMatch(expected)
+                for (const word of transcript.committedWords) {
+                    expect(word.start).toBeGreaterThanOrEqual(0)
+                    expect(word.end).toBeLessThanOrEqual(samples.length / 16000 + 0.04)
+                }
+                expect(append).not.toHaveBeenCalled()
+                expect(inspect).not.toHaveBeenCalled()
+            } finally {
+                inspect.mockRestore()
+                append.mockRestore()
+                runtime.dispose()
+            }
+        },
+    )
+
     it('loads the ABI, streams 640-sample chunks and produces a final Arabic event', () => {
         const runtime = createRuntime()
         const initialMemory = runtime.memoryBytes

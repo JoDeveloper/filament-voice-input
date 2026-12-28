@@ -3,17 +3,57 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { diagnostics, refreshDiagnostics } from '../../resources/js/ui/Diagnostics'
 
 const keys = [
-    'diag_title', 'diag_subtitle', 'diag_engine', 'diag_engine_value', 'diag_model',
-    'diag_model_unknown', 'diag_model_ready', 'diag_model_missing', 'diag_model_corrupted',
-    'diag_model_outdated', 'diag_model_unsupported', 'diag_model_preparing',
-    'diag_model_downloading', 'diag_model_verified', 'diag_model_removed', 'diag_model_version',
-    'diag_model_size', 'diag_cache', 'diag_offline', 'diag_offline_ready', 'diag_offline_missing',
-    'diag_offline_checking', 'diag_microphone', 'diag_microphone_unknown', 'diag_microphone_granted',
-    'diag_microphone_denied', 'diag_microphone_prompt', 'diag_microphone_unavailable', 'diag_browser',
-    'diag_browser_supported', 'diag_browser_unsupported', 'diag_network', 'diag_network_online',
-    'diag_network_offline', 'diag_storage', 'diag_storage_unknown', 'diag_download', 'diag_verify',
-    'diag_microphone_test', 'diag_start', 'diag_remove', 'diag_retry', 'diag_clear', 'diag_progress',
-    'diag_success', 'diag_error', 'diag_secure_context', 'diag_privacy',
+    'diag_title',
+    'diag_subtitle',
+    'diag_engine',
+    'diag_engine_value',
+    'diag_model',
+    'diag_model_unknown',
+    'diag_model_ready',
+    'diag_model_missing',
+    'diag_model_corrupted',
+    'diag_model_outdated',
+    'diag_model_unsupported',
+    'diag_model_preparing',
+    'diag_model_downloading',
+    'diag_model_verified',
+    'diag_model_removed',
+    'diag_model_version',
+    'diag_model_size',
+    'diag_cache',
+    'diag_offline',
+    'diag_offline_ready',
+    'diag_offline_missing',
+    'diag_offline_checking',
+    'diag_microphone',
+    'diag_microphone_unknown',
+    'diag_microphone_granted',
+    'diag_microphone_denied',
+    'diag_microphone_prompt',
+    'diag_microphone_unavailable',
+    'diag_browser',
+    'diag_browser_supported',
+    'diag_browser_unsupported',
+    'diag_network',
+    'diag_network_online',
+    'diag_network_offline',
+    'diag_storage',
+    'diag_storage_unknown',
+    'diag_download',
+    'diag_verify',
+    'diag_microphone_test',
+    'diag_start',
+    'diag_remove',
+    'diag_retry',
+    'diag_clear',
+    'diag_progress',
+    'diag_success',
+    'diag_error',
+    'diag_secure_context',
+    'diag_privacy',
+    'diag_language',
+    'diag_language_ar',
+    'diag_language_en',
 ]
 
 function config() {
@@ -30,6 +70,12 @@ function config() {
                     model: { file: 'ar.tzf.gz', bytes: 31, sha256: 'a'.repeat(64) },
                     vad: { file: 'vad.gz', bytes: 2, sha256: 'b'.repeat(64) },
                 },
+                en: {
+                    version: 'model-en-v1',
+                    languages: ['en'],
+                    model: { file: 'en.tzf.gz', bytes: 37, sha256: '1'.repeat(64) },
+                    vad: { file: 'vad-en.gz', bytes: 3, sha256: '2'.repeat(64) },
+                },
             },
             assets: {
                 wasm: { file: 'wasm', bytes: 1, sha256: 'c'.repeat(64) },
@@ -42,19 +88,38 @@ function config() {
     }
 }
 
-function manager(check: { status: 'ready' | 'missing' | 'corrupted' | 'outdated' | 'unsupported'; bytes: number }) {
+function manager(check: {
+    status: 'ready' | 'missing' | 'corrupted' | 'outdated' | 'unsupported'
+    bytes: number
+}) {
     return {
-        resolve: vi.fn(() => ({
-            id: 'ar',
-            language: 'ar',
-            model: config().manifest.models.ar,
-        })),
-        check: vi.fn(async () => ({ ...check, version: 'model-v1' })),
-        load: vi.fn(async (_language: string, options: { onProgress: (loaded: number, total: number) => void; cache?: boolean; signal?: AbortSignal; force?: boolean }) => {
-            options.onProgress(1, 2)
-            options.onProgress(2, 2)
-            return {}
+        resolve: vi.fn((language = 'ar') => {
+            const id = language.toLowerCase().startsWith('en') ? 'en' : 'ar'
+            return {
+                id,
+                language: id,
+                model: config().manifest.models[id],
+            }
         }),
+        check: vi.fn(async (language = 'ar') => ({
+            ...check,
+            version: language.toLowerCase().startsWith('en') ? 'model-en-v1' : 'model-v1',
+        })),
+        load: vi.fn(
+            async (
+                _language: string,
+                options: {
+                    onProgress: (loaded: number, total: number) => void
+                    cache?: boolean
+                    signal?: AbortSignal
+                    force?: boolean
+                },
+            ) => {
+                options.onProgress(1, 2)
+                options.onProgress(2, 2)
+                return {}
+            },
+        ),
         remove: vi.fn(async () => {}),
         clear: vi.fn(async () => {}),
     }
@@ -70,12 +135,13 @@ function mount(
     model: ReturnType<typeof manager>,
     controller = new AbortController(),
     reset = vi.fn(async () => {}),
+    start = vi.fn(),
 ) {
     const panel = document.createElement('div')
     panel.dataset.voiceDiagnostics = ''
     document.body.append(panel)
-    diagnostics(panel, config(), model, controller.signal, vi.fn(), reset)
-    return { panel, controller, reset }
+    diagnostics(panel, config(), model, controller.signal, start, reset)
+    return { panel, controller, reset, start }
 }
 
 afterEach(() => {
@@ -98,14 +164,20 @@ describe('public diagnostics panel', () => {
         expect(panel.querySelector('progress')?.hidden).toBe(true)
         expect(model.load).not.toHaveBeenCalled()
         expect(getUserMedia).not.toHaveBeenCalled()
-        expect(panel.querySelector('[data-voice-diagnostic="model"] dd')?.textContent).toBe('diag_model_missing')
-        expect(panel.querySelector('[data-voice-diagnostic="cache"] dd')?.textContent).toBe('diag_storage_unknown')
+        expect(panel.querySelector('[data-voice-diagnostic="model"] dd')?.textContent).toBe(
+            'diag_model_missing',
+        )
+        expect(panel.querySelector('[data-voice-diagnostic="cache"] dd')?.textContent).toBe(
+            'diag_storage_unknown',
+        )
     })
 
     it('waits for a verified cache before announcing model readiness and exposes real progress', async () => {
         const model = manager({ status: 'missing', bytes: 0 })
         let release!: () => void
-        const gate = new Promise<void>((resolve) => { release = resolve })
+        const gate = new Promise<void>((resolve) => {
+            release = resolve
+        })
         model.load.mockImplementationOnce(async (_language, options) => {
             options.onProgress(31, 100)
             await gate
@@ -121,7 +193,9 @@ describe('public diagnostics panel', () => {
         expect(model.load).toHaveBeenCalledOnce()
         expect(panel.querySelector('progress')?.hidden).toBe(false)
         expect((panel.querySelector('progress') as HTMLProgressElement).value).toBeCloseTo(0.31)
-        expect(panel.querySelector('.fi-voice-diagnostics__progress-label')?.textContent).toBe('diag_progress')
+        expect(panel.querySelector('.fi-voice-diagnostics__progress-label')?.textContent).toBe(
+            'diag_progress',
+        )
         expect(panel.querySelector('[role="status"]')?.textContent).toBe('diag_model_preparing')
 
         release()
@@ -131,7 +205,9 @@ describe('public diagnostics panel', () => {
 
         model.check.mockResolvedValue({ status: 'ready', bytes: 42, version: 'model-v1' })
         await refreshDiagnostics(panel)
-        expect(panel.querySelector('[data-voice-diagnostic="model"] dd')?.textContent).toBe('diag_model_ready')
+        expect(panel.querySelector('[data-voice-diagnostic="model"] dd')?.textContent).toBe(
+            'diag_model_ready',
+        )
         expect(panel.querySelector('[data-voice-diagnostic="cache"] dd')?.textContent).toBe('42 B')
     })
 
@@ -176,12 +252,16 @@ describe('public diagnostics panel', () => {
         const controller = new AbortController()
         const { panel } = mount(model, controller)
         await settle()
-        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe('diag_microphone_granted')
+        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe(
+            'diag_microphone_granted',
+        )
 
         panel.querySelector<HTMLButtonElement>('[data-voice-action="microphone"]')!.click()
         await settle()
         expect(stopped).toHaveBeenCalledOnce()
-        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe('diag_microphone_granted')
+        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe(
+            'diag_microphone_granted',
+        )
 
         const before = model.check.mock.calls.length
         controller.abort()
@@ -210,17 +290,27 @@ describe('public diagnostics panel', () => {
 
         permission.state = 'denied'
         permission.onchange?.()
-        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe('diag_microphone_denied')
+        expect(panel.querySelector('[data-voice-diagnostic="microphone"] dd')?.textContent).toBe(
+            'diag_microphone_denied',
+        )
 
         Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
         window.dispatchEvent(new Event('offline'))
-        expect(panel.querySelector('[data-voice-diagnostic="network"] dd')?.textContent).toBe('diag_network_offline')
-        expect(panel.querySelector('[data-voice-diagnostic="network"]')?.hasAttribute('data-offline')).toBe(true)
+        expect(panel.querySelector('[data-voice-diagnostic="network"] dd')?.textContent).toBe(
+            'diag_network_offline',
+        )
+        expect(panel.querySelector('[data-voice-diagnostic="network"]')?.hasAttribute('data-offline')).toBe(
+            true,
+        )
 
         Object.defineProperty(navigator, 'onLine', { configurable: true, value: true })
         window.dispatchEvent(new Event('online'))
-        expect(panel.querySelector('[data-voice-diagnostic="network"] dd')?.textContent).toBe('diag_network_online')
-        expect(panel.querySelector('[data-voice-diagnostic="network"]')?.hasAttribute('data-offline')).toBe(false)
+        expect(panel.querySelector('[data-voice-diagnostic="network"] dd')?.textContent).toBe(
+            'diag_network_online',
+        )
+        expect(panel.querySelector('[data-voice-diagnostic="network"]')?.hasAttribute('data-offline')).toBe(
+            false,
+        )
     })
 
     it('runs direct download, verify, start, and clear actions', async () => {
@@ -229,7 +319,14 @@ describe('public diagnostics panel', () => {
         const panel = document.createElement('div')
         panel.dataset.voiceDiagnostics = ''
         document.body.append(panel)
-        diagnostics(panel, config(), model, new AbortController().signal, start, vi.fn(async () => {}))
+        diagnostics(
+            panel,
+            config(),
+            model,
+            new AbortController().signal,
+            start,
+            vi.fn(async () => {}),
+        )
         await settle()
 
         panel.querySelector<HTMLButtonElement>('[data-voice-action="download"]')!.click()
@@ -248,5 +345,58 @@ describe('public diagnostics panel', () => {
         panel.querySelector<HTMLButtonElement>('[data-voice-action="clear"]')!.click()
         await settle()
         expect(model.clear).toHaveBeenCalledOnce()
+    })
+
+    it('selects English without installing it and scopes checks and clear to that model', async () => {
+        const model = manager({ status: 'missing', bytes: 0 })
+        const { panel, start } = mount(model)
+        await settle()
+
+        const selector = panel.querySelector<HTMLSelectElement>('[data-voice-action="language"]')
+        expect(selector).not.toBeNull()
+        expect(selector?.value).toBe('ar')
+        expect(model.load).not.toHaveBeenCalled()
+
+        selector!.value = 'en'
+        selector!.dispatchEvent(new Event('change', { bubbles: true }))
+        await settle()
+
+        expect(model.check).toHaveBeenCalledWith('en')
+        expect(model.load).not.toHaveBeenCalled()
+
+        panel.querySelector<HTMLButtonElement>('[data-voice-action="start"]')!.click()
+        expect(start).toHaveBeenCalledWith('en')
+
+        panel.querySelector<HTMLButtonElement>('[data-voice-action="clear"]')!.click()
+        await settle()
+        expect(model.clear).toHaveBeenCalledWith('en')
+    })
+
+    it('ignores a stale cache check when switching languages while checks overlap', async () => {
+        const model = manager({ status: 'missing', bytes: 0 })
+        const checks: Array<{
+            language: string
+            resolve: (value: { status: 'ready' | 'missing'; bytes: number; version: string }) => void
+        }> = []
+        model.check.mockImplementation(
+            (language = 'ar') =>
+                new Promise((resolve) => {
+                    checks.push({ language, resolve })
+                }),
+        )
+        const { panel } = mount(model)
+        const selector = panel.querySelector<HTMLSelectElement>('[data-voice-action="language"]')!
+        selector.value = 'en'
+        selector.dispatchEvent(new Event('change', { bubbles: true }))
+        expect(checks.map((check) => check.language)).toEqual(['ar', 'en'])
+
+        checks[0].resolve({ status: 'ready', bytes: 99, version: 'old-ar' })
+        checks[1].resolve({ status: 'missing', bytes: 0, version: 'new-en' })
+        await settle()
+
+        expect(panel.querySelector('[data-voice-diagnostic="model"] dd')?.textContent).toBe(
+            'diag_model_missing',
+        )
+        expect(panel.querySelector('[data-voice-diagnostic="model-version"] dd')?.textContent).toBe('new-en')
     })
 })

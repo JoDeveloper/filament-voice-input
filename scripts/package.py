@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
-ZIP = OUT / "filament-voice-input-0.1.2-alpha.1.zip"
+ZIP = OUT / "filament-voice-input-0.2.0-alpha.1.zip"
 
 
 def source_files():

@@ -63,7 +63,7 @@ package does not queue or automatically submit actions after reconnect.
 
 ## Legal and organizational review
 
-The pinned TinyASR runtime and Arabic model are GPL-3.0-or-later. Silero VAD is
+The pinned TinyASR runtime and Arabic and English speech models are GPL-3.0-or-later. Silero VAD is
 MIT-licensed. Review [the licensing notes](docs/licensing.md) before conveying
 the browser-delivered assets with a proprietary application. Internal use,
 customer distribution, corresponding source, notices, and model provenance can

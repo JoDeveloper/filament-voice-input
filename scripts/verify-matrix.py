@@ -15,7 +15,6 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 PREFIX = "filament-voice-input"
-ASSETS = ("tinyasr.wasm", "ar.tzf.gz", "silero_vad.onnx.gz")
 MATRIX = (
     ("php84-l13-f5", "8.4", "^13.0", "^5.0", "^4.0", "^11.0"),
     ("php83-l12-f5", "8.3", "^12.0", "^5.0", "^4.0", "^10.0"),
@@ -112,7 +111,8 @@ def copy_assets(project: Path, source: Path) -> None:
         raise VerifyError(f"Missing staged assets: {source}")
     target = project / ".work/tinyasr-assets"
     target.mkdir(parents=True, exist_ok=True)
-    for name in ASSETS:
+    models = json.loads((project / "resources/models.json").read_text())["models"]
+    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad")}:
         item = source / name
         if not item.is_file():
             raise VerifyError(f"Missing staged asset: {item}")

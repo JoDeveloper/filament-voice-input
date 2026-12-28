@@ -30,9 +30,12 @@ export declare class TinyAsrEngine implements SpeechEngine {
     private initialized;
     private disposed;
     private active;
+    private loadingModel;
     private language;
     private options;
     private loadAbort;
+    /** Invalidates an older load if a caller changes language while it is pending. */
+    private loadGeneration;
     private loadedModelKey;
     private loadedCache;
     constructor(manager: ModelManager | ModelManagerLike);

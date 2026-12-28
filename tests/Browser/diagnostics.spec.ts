@@ -31,7 +31,23 @@ test('diagnostics are deliberate, accessible, and public events do not carry tra
     await expect(panel.locator('[data-voice-action="retry"]')).toBeVisible()
     await expect(panel.locator('[data-voice-action="remove"]')).toBeVisible()
     await expect(panel.locator('[data-voice-action="microphone"]')).toBeVisible()
+    const languageSelector = panel.locator('[data-voice-action="language"]')
+    await expect(languageSelector).toBeVisible()
+    await expect(languageSelector.locator('option[value="ar"]')).toHaveCount(1)
     expect(await page.evaluate(() => window.voiceMediaCalls)).toBe(0)
+
+    // Switching diagnostics only verifies the selected cache. It never
+    // downloads a second language until the user explicitly presses Download.
+    await expect(languageSelector.locator('option[value="en"]')).toHaveCount(1)
+    const modelRequests = () => requests.filter((url) => url.includes('.tzf.gz'))
+    await languageSelector.selectOption('en')
+    await expect(panel.locator('[data-voice-diagnostic="offline"] dd')).toContainText(/Install|ثب/)
+    await panel.locator('[data-voice-action="start"]').click()
+    await expect(page.locator('.fvi-dialog select')).toHaveValue('en')
+    await page.locator('.fvi-dialog [data-voice-action="cancel"]').click()
+    expect(modelRequests()).toHaveLength(0)
+    expect(await page.evaluate(() => window.voiceMediaCalls)).toBe(0)
+    await languageSelector.selectOption('ar')
 
     await panel.locator('[data-voice-action="microphone"]').click()
     await expect.poll(() => page.evaluate(() => window.voiceMediaCalls)).toBe(1)

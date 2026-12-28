@@ -48,6 +48,7 @@ final class VoiceInputDemo extends Page
             'comments' => '',
             'rejection_reasons' => '',
             'meeting_minutes' => '',
+            'multilingual_notes' => '',
             'field_report' => '',
             'recommendations' => '',
             'multiline' => '',
@@ -123,6 +124,14 @@ final class VoiceInputDemo extends Page
                                     ->rows(4)
                                     ->voiceInput()
                                     ->voiceMaxDuration(600)
+                                    ->voiceReviewBeforeInsert(),
+                                Textarea::make('multilingual_notes')
+                                    ->label('ملاحظات بالعربية أو الإنجليزية')
+                                    ->helperText('اختر لغة الإملاء قبل بدء التسجيل')
+                                    ->extraInputAttributes(['dir' => 'auto'])
+                                    ->rows(4)
+                                    ->voiceInput()
+                                    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
                                     ->voiceReviewBeforeInsert(),
                                 Textarea::make('field_report')
                                     ->label('تقرير زيارة ميدانية')

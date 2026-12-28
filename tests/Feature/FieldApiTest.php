@@ -117,6 +117,27 @@ it('supports dedicated components and their aliases', function (): void {
         ->and(fieldApiOptions($input)['offline'])->toBeFalse();
 });
 
+it('supports multiple languages on dedicated components', function (): void {
+    $textarea = VoiceTextarea::make('description')->languages(['ar', 'en']);
+    $input = VoiceTextInput::make('title')->languages(['en', 'ar']);
+
+    expect(fieldApiOptions($textarea)['languages'])->toBe(['ar', 'en'])
+        ->and(fieldApiOptions($input)['languages'])->toBe(['en', 'ar']);
+});
+
+it('honors an English-only configured default in field options', function (): void {
+    config([
+        'filament-voice-input.language' => 'en',
+        'filament-voice-input.languages' => ['en'],
+    ]);
+
+    expect(fieldApiOptions(TextInput::make('title')->voiceInput()))
+        ->toMatchArray([
+            'language' => 'en',
+            'languages' => ['en'],
+        ]);
+});
+
 it('evaluates field closures against a cloned component', function (): void {
     $field = TextInput::make('heading')
         ->voiceInput()

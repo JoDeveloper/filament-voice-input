@@ -2,8 +2,8 @@
 
 This repository deliberately uses `GPL-3.0-or-later` for the complete
 `jodeveloper/filament-voice-input` distribution. The distribution includes a
-browser WebAssembly build of TinyASR and is designed to load the TinyASR Arabic
-model and its VAD asset. TinyASR identifies its library and models as GPL-3.0-or-later.
+browser WebAssembly build of TinyASR and is designed to load the Arabic and English
+models and their shared VAD asset. TinyASR identifies its library and models as GPL-3.0-or-later.
 Silero VAD has its own MIT notice. We retain that notice alongside the GPL
 terms for TinyASR's distribution.
 
@@ -39,7 +39,7 @@ replace it with the moving `main` branch.
 | License file at revision | `https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/LICENSE` |
 | WebAssembly build recipe | `https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/web/build.sh` |
 
-The upstream repository identifies the library and the files under `models/`
+The [pinned upstream README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license) identifies the library and the files under `models/`
 as GPL-3.0-or-later. Its `Cargo.toml` declares the same SPDX expression and
 the repository includes the complete GPL text. The JavaScript page and Rust
 WASM wrapper are source code from that same pinned revision when they are
@@ -47,7 +47,7 @@ included in a release.
 
 ## Runtime assets
 
-The package does not place a 30 MiB model in the Composer archive by default.
+The package excludes speech models and VAD from the Composer archive.
 An administrator installs or serves assets explicitly. The following manifest
 records the files used during discovery and their SHA-256 checksums. The values
 are checksums of the compressed bytes downloaded from the pinned GitHub raw
@@ -57,12 +57,12 @@ bytes before activating them.
 | Asset | Upstream path | Bytes | SHA-256 |
 | --- | --- | ---: | --- |
 | Arabic recognizer | `models/ar.tzf.gz` | 31,288,207 | `5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4` |
+| English recognizer | `models/en-ru-uk.tzf.gz` | 33,400,935 | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
 | Silero VAD | `models/silero_vad.onnx.gz` | 1,936,861 | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | TinyASR single-thread WASM | `web/tinyasr.wasm` | 885,977 | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
 | TinyASR relaxed SIMD with the [local GPL patch](../third_party/tinyasr-streaming.patch) | `dist/tinyasr-relaxed.wasm` | 875,145 | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
 
-The compressed Arabic file expands to 47,732,701 bytes and the compressed VAD
-file expands to 2,204,103 bytes. These figures are recorded to make storage
+After decompression, the Arabic model is 47,732,701 bytes, the English model is 38,257,705 bytes and the VAD is 2,204,103 bytes. These figures are recorded to make storage
 planning explicit. They are not a promise that every future model release has
 the same size.
 

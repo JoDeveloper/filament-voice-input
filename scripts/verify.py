@@ -18,7 +18,10 @@ from package import ROOT, ZIP, build_archive
 WORK = ROOT / ".work"
 MODELS = WORK / "tinyasr-assets"
 SOURCE_SHA = "321034d3e75f1386c07bc94db9fdb506514820cc23d83467b587806708b94336"
-FIXTURE = "tests/Fixtures/audio/arabic_cc0_almais_16khz.wav"
+FIXTURES = {
+    "ar": ("tests/Fixtures/audio/arabic_cc0_almais_16khz.wav", "الميس"),
+    "en": ("tests/Fixtures/audio/english_cc0_available_16khz.wav", "available"),
+}
 
 
 def run(*args, cwd=ROOT, capture=False, **env):
@@ -39,16 +42,17 @@ def check_outputs(before, after):
         raise ValueError(f"Stale {after.name}: {', '.join(changes)}. Run npm run build and npm run types.")
 
 
-def check_transcript(output):
-    if json.loads(output).get("transcript", "").strip().rstrip(".") != "الميس":
-        raise ValueError("WASM failed to recognize the Arabic CC0 fixture.")
+def check_transcript(output, language="ar"):
+    if json.loads(output).get("transcript", "").strip().rstrip(".!").casefold() != FIXTURES[language][1]:
+        raise ValueError(f"WASM failed to recognize the {language} CC0 fixture.")
 
 
 def smoke(source, assets):
-    output = run("node", "--experimental-strip-types", "scripts/run-tinyasr.mjs", FIXTURE,
-                 cwd=source, capture=True, TINYASR_ASSET_DIR=str(assets))
-    check_transcript(output)
-    print("Arabic WASM smoke passed", flush=True)
+    for language, (fixture, _) in FIXTURES.items():
+        output = run("node", "--experimental-strip-types", "scripts/run-tinyasr.mjs", fixture,
+                     cwd=source, capture=True, TINYASR_ASSET_DIR=str(assets), TINYASR_LANGUAGE=language)
+        check_transcript(output, language)
+        print(f"WASM smoke passed ({language})", flush=True)
 
 
 def rebuild_wasm_variant(source, assets, variant, shipped_name):
@@ -130,10 +134,11 @@ def verify(temp, options):
         run(*args, cwd=source, **env)
 
     step(sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests/CI")
-    step("node", "scripts/prepare-models.mjs", MODELS)
+    step("node", "scripts/prepare-models.mjs", MODELS, "--languages=ar,en")
     assets = source / ".work/tinyasr-assets"
     assets.mkdir(parents=True)
-    for name in ("tinyasr.wasm", "ar.tzf.gz", "silero_vad.onnx.gz"):
+    models = json.loads((source / "resources/models.json").read_text())["models"]
+    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad")}:
         shutil.copyfile(MODELS / name, assets / name)
 
     dependencies(source)
@@ -162,7 +167,9 @@ def verify(temp, options):
     dependencies(demo)
     run("php", "artisan", "package:discover", "--quiet", cwd=demo)
     run("php", "artisan", "filament:assets", "--quiet", cwd=demo)
-    run("php", "artisan", "voice-input:install", f"--model-path={assets}", "--no-interaction", cwd=demo)
+    run("php", "artisan", "voice-input:install", "--language=ar", "--language=en",
+        f"--model-path={assets}", "--no-interaction", cwd=demo)
+    run("php", "artisan", "voice-input:verify", "en", cwd=demo)
     run("php", "artisan", "voice-input:verify", cwd=demo)
     run("php", "artisan", "voice-input:doctor", cwd=demo)
     run("vendor/bin/phpunit", "-c", "phpunit.xml.dist", cwd=demo)
@@ -222,7 +229,7 @@ def main():
     options = parser.parse_args()
     os.environ.update(CI="1", COMPOSER_ROOT_VERSION="dev-main")
     for key in ("DEMO_URL", "VOICE_SCREENSHOTS", "TINYASR_SOURCE_DIR", "TINYASR_WASM_OUTPUT", "TINYASR_WASM_VARIANT",
-                "TINYASR_RUST_TOOLCHAIN", "TINYASR_ASSET_DIR", "VOICE_STRESS_RECORD_MS",
+                "TINYASR_RUST_TOOLCHAIN", "TINYASR_ASSET_DIR", "TINYASR_LANGUAGE", "TINYASR_LANGUAGES", "VOICE_STRESS_RECORD_MS",
                 "VOICE_STRESS_MAX_SECONDS", "VOICE_STRESS_SAMPLE_EVERY"):
         os.environ.pop(key, None)
     WORK.mkdir(exist_ok=True)

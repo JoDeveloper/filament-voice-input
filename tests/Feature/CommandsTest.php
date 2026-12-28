@@ -239,3 +239,89 @@ it('applies a host registry in the command and browser without exposing upstream
         unlink($path);
     }
 });
+
+it('honors an English configured default and only installs explicitly selected bundles', function (): void {
+    $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $manifest = (new ModelRegistry)->manifest();
+    config([
+        'filament-voice-input.language' => 'en',
+        'filament-voice-input.languages' => ['en'],
+    ]);
+
+    $this->artisan('voice-input:install', [
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    $paths = new VoiceInputPaths;
+    $version = $manifest['models']['en']['version'];
+    expect(is_dir($paths->modelRoot('en', $version)))->toBeTrue()
+        ->and(is_dir($paths->modelRoot('ar', $version)))->toBeFalse();
+
+    $this->artisan('voice-input:verify', ['language' => 'en-US'])->assertExitCode(0);
+    $this->artisan('voice-input:doctor')->assertExitCode(0);
+    $this->artisan('voice-input:verify', ['--all' => true])->assertExitCode(1);
+    $this->artisan('voice-input:remove-model', [
+        '--language' => ['en'],
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    config([
+        'filament-voice-input.language' => 'ar',
+        'filament-voice-input.languages' => ['ar', 'en'],
+    ]);
+    $this->artisan('voice-input:install', [
+        '--language' => ['ar', 'en'],
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    $this->artisan('voice-input:verify', ['--all' => true])->assertExitCode(0);
+    expect(is_file($paths->modelRoot('en', $version).'/en-ru-uk.tzf.gz'))->toBeTrue()
+        ->and(is_dir($paths->modelRoot('ar', $version)))->toBeTrue()
+        ->and(is_dir($paths->modelRoot('en', $version)))->toBeTrue();
+});
+
+it('targets English bundles across download, update, verify, models and removal commands', function (): void {
+    $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $manifest = (new ModelRegistry)->manifest();
+    config(['filament-voice-input.language' => 'en']);
+
+    $this->artisan('voice-input:install', [
+        '--no-model' => true,
+    ])->assertExitCode(0);
+
+    Http::fake(function (Request $request) use ($source) {
+        $file = str_contains($request->url(), 'silero_vad.onnx.gz')
+            ? $source.'/silero_vad.onnx.gz'
+            : $source.'/en-ru-uk.tzf.gz';
+
+        return Http::response(file_get_contents($file), 200);
+    });
+
+    $this->artisan('voice-input:download', [
+        '--language' => ['en'],
+        '--force' => true,
+    ])->assertExitCode(0);
+    Http::assertSentCount(2);
+
+    $version = $manifest['models']['en']['version'];
+    $this->artisan('voice-input:verify', [
+        '--language' => ['en'],
+    ])->assertExitCode(0);
+    $this->artisan('voice-input:models', [
+        '--language' => ['en'],
+    ])->expectsOutputToContain('en')->assertExitCode(0);
+    $this->artisan('voice-input:update', [
+        '--language' => ['en'],
+        '--model-version' => $version,
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+    $this->artisan('voice-input:remove-model', [
+        '--language' => ['en'],
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    expect(is_dir((new VoiceInputPaths)->modelRoot('en', $version)))->toBeFalse();
+});

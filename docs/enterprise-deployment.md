@@ -18,8 +18,7 @@ composer install --no-dev --prefer-dist --classmap-authoritative
 
 The generated manifest records the pinned TinyASR revision and digests for the
 WASM, worker, AudioWorklet, CSS, and JavaScript assets. The package ships the
-small WASM runtime. The Arabic model is installed separately because it is a
-GPL-covered, approximately 30 MiB asset.
+small WASM runtime. Install [the selected speech models](languages.md) separately. Each requires about 30–32 MiB plus VAD and runtime files.
 
 ## Internal network installation
 
@@ -55,17 +54,18 @@ approved media process, and place them in one directory:
 ```text
 /srv/tinyasr-assets/
 ├── ar.tzf.gz
+├── en-ru-uk.tzf.gz
 └── silero_vad.onnx.gz
 ```
 
-Install without downloading:
+For a bilingual preview host, install without downloading.
 
 ```sh
-php artisan voice-input:install \
+php artisan voice-input:install --language=ar --language=en \
   --model-path=/srv/tinyasr-assets \
   --publish-config
-php artisan voice-input:verify
-php artisan voice-input:doctor
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 ```
 
 The command checks size and SHA-256 before activation. A failed transfer does

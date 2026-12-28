@@ -372,6 +372,44 @@ describe('ModelManager', () => {
         expect(names).toContain('filament-voice-input-en-r1')
     })
 
+    it('keeps Arabic and English caches independent and clears only the selected model', async () => {
+        vi.stubGlobal('caches', new MemoryCaches())
+        vi.stubGlobal('fetch', responses())
+        const value = await manifest()
+        value.models.en = { ...structuredClone(value.models.ar), languages: ['en'] }
+        const manager = new ModelManager({ baseUrl: '/voice/', manifest: value })
+
+        await Promise.all([manager.load('ar'), manager.load('en')])
+
+        expect((await manager.check('ar')).status).toBe('ready')
+        expect((await manager.check('en')).status).toBe('ready')
+        expect(await caches.keys()).toEqual(
+            expect.arrayContaining(['filament-voice-input-ar-r1', 'filament-voice-input-en-r1']),
+        )
+
+        await manager.clear('en')
+
+        expect((await manager.check('ar')).status).toBe('ready')
+        expect((await manager.check('en')).status).toBe('missing')
+    })
+
+    it('clears older installed revisions of just the selected language after an upgrade', async () => {
+        vi.stubGlobal('caches', new MemoryCaches())
+        vi.stubGlobal('fetch', responses())
+        const value = await manifest()
+        value.models.en = { ...structuredClone(value.models.ar), languages: ['en'] }
+        const installed = new ModelManager({ baseUrl: '/voice/', manifest: value })
+        await installed.load('ar')
+        await installed.load('en')
+        const next = structuredClone(value)
+        next.models.en.version = 'r2'
+        const manager = new ModelManager({ baseUrl: '/voice/', manifest: next })
+        expect((await manager.check('en')).status).toBe('outdated')
+        await manager.clear('en')
+        expect((await installed.check('ar')).status).toBe('ready')
+        expect((await installed.check('en')).status).toBe('missing')
+    })
+
     it('does not prune a complete cache from another asset root', async () => {
         vi.stubGlobal('caches', new MemoryCaches())
         const request = responses()

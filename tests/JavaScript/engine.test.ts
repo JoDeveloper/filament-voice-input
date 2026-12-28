@@ -9,13 +9,13 @@ class FakeWorker {
     onerror: ((event: ErrorEvent) => void) | null = null
     onmessageerror: ((event: MessageEvent) => void) | null = null
     terminated = false
-    readonly messages: { type: string; requestId: number }[] = []
+    readonly messages: { type: string; requestId: number; language?: string }[] = []
     readonly stalled = new Set(FakeWorker.defaultStalled)
     readonly throws = new Set<string>()
     constructor() {
         FakeWorker.instances.push(this)
     }
-    postMessage(message: { type: string; requestId: number }): void {
+    postMessage(message: { type: string; requestId: number; language?: string }): void {
         this.messages.push(message)
         if (this.throws.has(message.type)) throw new Error('post failed')
         if (this.stalled.has(message.type)) return
@@ -62,9 +62,30 @@ const loadAssets = vi.fn(
         }
     },
 )
+type TestAssets = Awaited<ReturnType<typeof loadAssets>>
+
+const freshAssets = (): TestAssets => ({
+    wasm: new ArrayBuffer(1),
+    worker: new ArrayBuffer(1),
+    worklet: new ArrayBuffer(1),
+    model: new ArrayBuffer(1),
+    vad: new ArrayBuffer(1),
+})
 
 const manager = {
     resolve: () => ({ id: 'ar', language: 'ar', model: {} }),
+    load: loadAssets,
+}
+
+const multilingualManager = {
+    resolve: (language: string) => {
+        const english = language.toLowerCase().startsWith('en')
+        return {
+            id: english ? 'en' : 'ar',
+            language: english ? 'en' : 'ar',
+            model: { version: 'v1' },
+        }
+    },
     load: loadAssets,
 }
 
@@ -128,6 +149,158 @@ describe('TinyAsrEngine', () => {
         expect(onPartial).toHaveBeenCalled()
         await engine.dispose()
         expect(FakeWorker.instances[0].terminated).toBe(true)
+    })
+
+    it('switches between Arabic and English without reusing the wrong model', async () => {
+        vi.stubGlobal('Worker', FakeWorker)
+        vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:voice'), revokeObjectURL: vi.fn() })
+        vi.stubGlobal(
+            'Blob',
+            class {
+                constructor(public parts: unknown[]) {}
+            },
+        )
+        const engine = new TinyAsrEngine(multilingualManager)
+        await engine.initialize({
+            signal: new AbortController().signal,
+            cache: true,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+
+        await engine.loadModel('ar')
+        const arabicWorker = FakeWorker.instances[0]
+        await engine.loadModel('en')
+        const englishWorker = FakeWorker.instances[1]
+        expect(arabicWorker.terminated).toBe(true)
+
+        await engine.start()
+        expect(englishWorker.messages.find((message) => message.type === 'start')?.language).toBe('en')
+        await engine.cancel()
+
+        // Regional English resolves to the same English bundle and should not
+        // trigger a download or worker rebuild.
+        await engine.loadModel('en-US')
+        expect(FakeWorker.instances).toHaveLength(2)
+
+        await engine.loadModel('ar-SA')
+        const arabicAgain = FakeWorker.instances[2]
+        await engine.start()
+        expect(arabicAgain.messages.find((message) => message.type === 'start')?.language).toBe('ar')
+        await engine.cancel()
+        await engine.dispose()
+    })
+
+    it('keeps the current model usable when a language download fails', async () => {
+        vi.stubGlobal('Worker', FakeWorker)
+        vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:voice'), revokeObjectURL: vi.fn() })
+        vi.stubGlobal(
+            'Blob',
+            class {
+                constructor(public parts: unknown[]) {}
+            },
+        )
+        const failedManager = {
+            resolve: multilingualManager.resolve,
+            load: vi.fn(
+                async (
+                    language: string,
+                    options: { onProgress: (loaded: number, total: number) => void },
+                ) => {
+                    if (language.toLowerCase().startsWith('en')) throw new Error('English model unavailable')
+                    return loadAssets(language, options)
+                },
+            ),
+        }
+        const engine = new TinyAsrEngine(failedManager)
+        await engine.initialize({
+            signal: new AbortController().signal,
+            cache: true,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+        await engine.loadModel('ar')
+        const arabicWorker = FakeWorker.instances[0]
+
+        await expect(engine.loadModel('en')).rejects.toThrow('English model unavailable')
+        expect(arabicWorker.terminated).toBe(false)
+
+        await engine.start()
+        expect(arabicWorker.messages.find((message) => message.type === 'start')?.language).toBe('ar')
+        await engine.cancel()
+        await engine.dispose()
+    })
+
+    it('rejects a model switch during an active recording', async () => {
+        vi.stubGlobal('Worker', FakeWorker)
+        vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:voice'), revokeObjectURL: vi.fn() })
+        vi.stubGlobal(
+            'Blob',
+            class {
+                constructor(public parts: unknown[]) {}
+            },
+        )
+        const engine = new TinyAsrEngine(multilingualManager)
+        await engine.initialize({
+            signal: new AbortController().signal,
+            cache: true,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+        await engine.loadModel('ar')
+        await engine.start()
+
+        await expect(engine.loadModel('en')).rejects.toMatchObject({
+            name: 'conflict',
+        })
+        expect(FakeWorker.instances).toHaveLength(1)
+        await engine.cancel()
+        await engine.dispose()
+    })
+
+    it('cancels a superseded model load before its late assets can replace the worker', async () => {
+        vi.stubGlobal('Worker', FakeWorker)
+        vi.stubGlobal('URL', { createObjectURL: vi.fn(() => 'blob:voice'), revokeObjectURL: vi.fn() })
+        vi.stubGlobal(
+            'Blob',
+            class {
+                constructor(public parts: unknown[]) {}
+            },
+        )
+        let resolveArabic: ((assets: TestAssets) => void) | undefined
+        let resolveEnglish: ((assets: TestAssets) => void) | undefined
+        const delayedManager = {
+            resolve: multilingualManager.resolve,
+            load: vi.fn(
+                (language: string) =>
+                    new Promise<TestAssets>((resolve) => {
+                        if (language.toLowerCase().startsWith('en')) resolveEnglish = resolve
+                        else resolveArabic = resolve
+                    }),
+            ),
+        }
+        const engine = new TinyAsrEngine(delayedManager)
+        await engine.initialize({
+            signal: new AbortController().signal,
+            cache: true,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+
+        const arabicLoad = engine.loadModel('ar').catch((error) => error)
+        await vi.waitFor(() => expect(resolveArabic).toBeDefined())
+        const englishLoad = engine.loadModel('en')
+        await vi.waitFor(() => expect(resolveEnglish).toBeDefined())
+        resolveEnglish!(freshAssets())
+        await expect(englishLoad).resolves.toBeUndefined()
+        resolveArabic!(freshAssets())
+        await expect(arabicLoad).resolves.toMatchObject({ name: 'cancelled' })
+        expect(FakeWorker.instances).toHaveLength(1)
+
+        await engine.start()
+        expect(FakeWorker.instances[0].messages.find((message) => message.type === 'start')?.language).toBe('en')
+        await engine.cancel()
+        await engine.dispose()
     })
 
     it('does not transfer the caller-owned audio buffer', async () => {

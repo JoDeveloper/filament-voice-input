@@ -23,14 +23,14 @@ export interface ModelManager {
         force?: boolean;
     }): Promise<Record<string, ArrayBuffer>>;
     remove(language: string): Promise<void>;
-    clear(): Promise<void>;
+    clear(language?: string): Promise<void>;
 }
 /**
  * Mount the diagnostics panel into an empty `data-voice-diagnostics` element.
  * The screen never requests microphone access or downloads a model during
  * mounting. Both actions require a deliberate button press.
  */
-export declare function diagnostics(element: HTMLElement, config: VoiceConfig, manager: ModelManager, signal: AbortSignal, start: () => void, reset: () => Promise<void>): void;
+export declare function diagnostics(element: HTMLElement, config: VoiceConfig, manager: ModelManager, signal: AbortSignal, start: (language?: string) => void, reset: () => Promise<void>): void;
 /** Refresh a mounted diagnostics panel after model/cache work outside the UI. */
 export declare function refreshDiagnostics(element: HTMLElement): Promise<void>;
 export {};

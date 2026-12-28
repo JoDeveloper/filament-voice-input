@@ -10,13 +10,14 @@ use RuntimeException;
 final class InstallCommand extends VoiceInputCommand
 {
     protected $signature = 'voice-input:install
-        {--model-path= : A directory containing the pinned Arabic model files}
+        {--language=* : Registered language or locale to install. Repeat for multiple bundles}
+        {--model-path= : A directory containing the pinned model files}
         {--no-model : Publish engine assets without installing a model}
         {--force : Replace differing published assets}
         {--publish-config : Publish the package configuration file}
         ';
 
-    protected $description = 'Install local TinyASR engine assets and prepare the Arabic model';
+    protected $description = 'Install local TinyASR engine assets and selected TinyASR model bundles';
 
     public function handle(): int
     {
@@ -34,22 +35,29 @@ final class InstallCommand extends VoiceInputCommand
                 return self::SUCCESS;
             }
 
+            $languages = $this->requestedLanguages();
+            $label = $this->languageLabel($languages);
+
             $source = $this->option('model-path');
             if (is_string($source) && $source !== '') {
-                $result = $this->manager()->installFromDirectory('ar', $source, (bool) $this->option('force'));
-                $this->info("Installed Arabic model {$result['version']}.");
+                foreach ($languages as $language) {
+                    $result = $this->manager()->installFromDirectory($language, $source, (bool) $this->option('force'));
+                    $this->info("Installed {$result['id']} model {$result['version']}.");
+                }
 
                 return self::SUCCESS;
             }
 
-            if ($this->input->isInteractive() && ! $this->confirm('Download the pinned Arabic model now?', true)) {
-                $this->warn('Model installation skipped. Run voice-input:download ar when network access is available.');
+            if ($this->input->isInteractive() && ! $this->confirm("Download the pinned {$label} model bundle(s) now?", true)) {
+                $this->warn("Model installation skipped. Run voice-input:download --language={$languages[0]} when network access is available.");
 
                 return self::SUCCESS;
             }
 
-            $result = $this->manager()->download('ar', (bool) $this->option('force'));
-            $this->info("Installed Arabic model {$result['version']}.");
+            foreach ($languages as $language) {
+                $result = $this->manager()->download($language, (bool) $this->option('force'));
+                $this->info("Installed {$result['id']} model {$result['version']}.");
+            }
 
             return self::SUCCESS;
         } catch (\Throwable $exception) {

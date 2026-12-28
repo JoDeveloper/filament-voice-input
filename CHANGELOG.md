@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0-alpha.1 · Private development
+
+- Add [English dictation](docs/languages.md) and language choices for panels and fields. Preserve Arabic defaults, dialects and number review.
+- Install and verify selected models with repeatable `--language` options. Manage each offline cache independently in diagnostics.
+- Add English dictionary corrections, optional punctuation commands and mandatory review for recognized numeric content. Keep the UI locale independent of the recording language.
+- Test recorded English and Arabic, failed downloads, offline switching, both WASM builds and mobile browser profiles. Model weights remain outside the distribution.
+
 ## 0.1.2-alpha.1 · Private development
 
 - Offer general, Gulf and Sudanese Arabic in the demo's dialect picker. Preserve Arabic region selection when a locale includes a script or Unicode numbering preference.

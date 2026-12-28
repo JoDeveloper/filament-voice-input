@@ -6,6 +6,7 @@ import type { InsertMode, VoiceConfig, VoiceOptions } from '../../resources/js/t
 const messageKeys = [
     'language',
     'arabic',
+    'english',
     'sudaneseArabic',
     'gulfArabic',
     'privacy',
@@ -208,10 +209,28 @@ describe('VoiceDialog public API', () => {
         expect(root.dataset.state).toBe('language')
         expect(select.getAttribute('aria-label')).toBe('language')
         expect([...select.options].map((option) => option.value)).toEqual(['ar', 'en'])
+        expect([...select.options].map((option) => option.text)).toEqual(['arabic', 'english'])
         expect(document.activeElement).toBe(select)
         select.value = 'en'
         root.querySelector<HTMLButtonElement>('[data-voice-action="startNow"]')!.click()
         expect(actions.again).toHaveBeenCalledWith('en')
+    })
+
+    it('keeps English text independent of the UI locale and Arabic number suggestions', () => {
+        const { dialog, root } = createDialog({ language: 'en_US' })
+        dialog.recording(false)
+        dialog.preview('Please')
+        expect(root.querySelector('.fvi-partial')?.getAttribute('lang')).toBe('en-US')
+        dialog.review('Please call', 'Please call', false, false)
+        const value = root.querySelector<HTMLTextAreaElement>('textarea')!
+        expect(value.lang).toBe('en-US')
+        expect(value.dir).toBe('auto')
+        value.value = 'Please call zero eight'
+        value.dispatchEvent(new Event('input'))
+        expect(root.dataset.numericReview).toBe('true')
+        value.value = 'Please call صفر ثمانية'
+        value.dispatchEvent(new Event('input'))
+        expect(root.querySelector('[data-voice-action="replaceNumber"]')).toBeNull()
     })
 
     it('labels Sudanese and Gulf choices without changing the language passed to the engine', () => {

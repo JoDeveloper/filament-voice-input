@@ -90,7 +90,9 @@ function responses() {
     ])
     return vi.fn(async (url: string) => {
         const bytes = files.get(String(url).split('/').pop()!)
-        return bytes ? new Response(bytes.slice(0), { status: 200 }) : new Response('missing', { status: 404 })
+        return bytes
+            ? new Response(bytes.slice(0), { status: 200 })
+            : new Response('missing', { status: 404 })
     })
 }
 
@@ -144,6 +146,37 @@ describe('OfflineAssetManager', () => {
 
         Reflect.deleteProperty(globalThis, 'caches')
         expect((await updated.status()).status).toBe('unsupported')
+    })
+
+    it('honors the configured English default when callers omit a language', async () => {
+        vi.stubGlobal('caches', new MemoryCaches())
+        vi.stubGlobal('fetch', responses())
+        const value = await manifest()
+        value.models.en = { ...structuredClone(value.models.ar), languages: ['en'] }
+        const manager = new OfflineAssetManager({ baseUrl: '/voice/', manifest: value, language: 'en-GB' })
+        expect(manager.model()).toMatchObject({ id: 'en', language: 'en' })
+        await manager.install()
+        expect((await manager.status()).status).toBe('ready')
+        expect((await manager.status('ar')).status).toBe('missing')
+        await manager.remove()
+        expect((await manager.status()).status).toBe('missing')
+    })
+
+    it('keeps each language install and removal independent', async () => {
+        const storage = new MemoryCaches()
+        vi.stubGlobal('caches', storage)
+        vi.stubGlobal('fetch', responses())
+        const value = await manifest()
+        value.models.en = { ...structuredClone(value.models.ar), languages: ['en'] }
+        const manager = new OfflineAssetManager({ baseUrl: '/voice/', manifest: value })
+
+        await Promise.all([manager.install('ar'), manager.install('en')])
+        expect((await manager.status('ar')).status).toBe('ready')
+        expect((await manager.status('en')).status).toBe('ready')
+
+        await manager.remove('en')
+        expect((await manager.status('ar')).status).toBe('ready')
+        expect((await manager.status('en')).status).toBe('missing')
     })
 
     it('survives unavailable cache permission and reports a cache quota failure', async () => {

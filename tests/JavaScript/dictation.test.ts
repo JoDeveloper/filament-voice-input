@@ -303,6 +303,31 @@ describe('Dictation lifecycle', () => {
         expect(dialog.close).toHaveBeenCalledOnce()
     })
 
+    it('uses the chosen language for English dictionary and spoken number review', async () => {
+        const { dictation, target } = setup()
+        dictation.open(
+            target,
+            options({
+                languages: ['ar', 'en'],
+                reviewBeforeInsert: false,
+                dictionary: { parcels: 'packages' },
+            }),
+        )
+        const dialog = controls.dialogs[0]
+        dialog.actions.again('en')
+        await settle()
+        controls.sessions[0].hooks.final('send twenty parcels')
+        expect(dialog.review).toHaveBeenCalledWith(
+            'send twenty packages',
+            'send twenty parcels',
+            false,
+            false,
+            true,
+            undefined,
+        )
+        expect(target.insert).not.toHaveBeenCalled()
+    })
+
     it('requires review for numeric speech and never auto-inserts it', async () => {
         const { dictation, target } = setup()
         controls.numericReview = true

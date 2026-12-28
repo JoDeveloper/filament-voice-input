@@ -14,14 +14,14 @@ cd examples/demo
 composer install
 php artisan package:discover
 php artisan filament:assets
-php artisan voice-input:install --model-path=../../.work/tinyasr-assets
-php artisan voice-input:verify
-php artisan voice-input:doctor
+php artisan voice-input:install --language=ar --language=en --model-path=../../.work/tinyasr-assets
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 php artisan serve --host=127.0.0.1 --port=8137 --no-reload
 ```
 
-For an offline setup, supply the two verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
+For an offline setup, supply the three verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
 
-Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
+Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Use **ملاحظات بالعربية أو الإنجليزية** to choose English, Arabic, Gulf Arabic or Sudanese Arabic. The separate field report still offers the three Arabic choices. Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
 
-افتح صفحة التجربة من الرابط المحلي. نزّل النموذج مرة واحدة، واضغط رمز الميكروفون بجانب وصف المهمة. تحدّث ثم اختر «إيقاف» وراجع النص قبل إدراجه. جرّب الإلغاء وتأكد من بقاء النص الأصلي، ثم افصل الشبكة بعد جاهزية النموذج وجرّب الإملاء والنسخ. لا تستخدم بيانات حقيقية في هذا التطبيق التجريبي.
+افتح صفحة التجربة من الرابط المحلي. اختر «الإنجليزية» في حقل «ملاحظات بالعربية أو الإنجليزية» لتجربة الإملاء بالإنجليزية. نزّل النموذج مرة واحدة، واضغط رمز الميكروفون بجانب وصف المهمة. تحدّث ثم اختر «إيقاف» وراجع النص قبل إدراجه. جرّب الإلغاء وتأكد من بقاء النص الأصلي، ثم افصل الشبكة بعد جاهزية النموذج وجرّب الإملاء والنسخ. لا تستخدم بيانات حقيقية في هذا التطبيق التجريبي.

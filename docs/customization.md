@@ -30,7 +30,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | --- | --- |
 | `enabled` / `VOICE_INPUT_ENABLED` | Turn off rendered assets and field hooks. Enforce business permissions on the server as usual. |
 | `engine` | Defaults to `tinyasr`. Unknown names fail locally. |
-| `language`, `languages` | Default `ar`. With multiple choices the dialog asks first. Use only tested identifiers in [the registry](../resources/models.json). An unlisted Arabic locale resolves to the base Arabic bundle. |
+| `language`, `languages` | Default `ar`. With multiple choices the dialog asks first. Use only tested identifiers in [the registry](../resources/models.json). English regional tags resolve to `en`. See [English and Arabic settings](languages.md) for default and regional Arabic handling. |
 | `offline` | Cache and reuse verified resources. False uses the current session's local engine without persistent voice caching. |
 | `assets.base_url` | Absolute path on the application origin. Checksums, same-origin fetches and worker isolation are mandatory. |
 | `models.preload` | False. True prepares verified assets for eligible offline fields. With the built-in engine, a positive idle timeout and privacy mode off, it also prepares one worker. Recording and microphone permission wait for an explicit action. |
@@ -38,7 +38,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `recording.noise_suppression`, `echo_cancellation`, `auto_gain_control` | Optional microphone constraints, off by default. Device support varies. |
 | `transcription.arabic_normalization` | NFC, whitespace and punctuation spacing. Enabled by default. |
 | `transcription.auto_punctuation`, `normalize_numbers`, `number_style` | Conservative terminal punctuation and optional digit conversion to `western` or `arabic`. Both conversions default to off. |
-| `transcription.commands`, `command_prefix`, `dictionary` | Opt into prefixed punctuation commands and local corrections. Field dictionary entries override matching configured terms. See [Arabic rules](arabic.md). |
+| `transcription.commands`, `command_prefix`, `dictionary` | Opt into prefixed punctuation commands and local corrections. Field dictionary entries override matching configured terms. See [Arabic rules](arabic.md) and [English commands](languages.md). |
 | `ui.show_timer`, `show_waveform` | Both true. Visualization uses the measured microphone level. |
 | `ui.review_before_insert`, `confirm_before_replace` | Both true. When review is disabled the final text can enter the bound field immediately. Selections and replacement of nonempty content still prompt when confirmation is enabled. |
 | `ui.insert_mode` | `cursor` by default. Also `replaceSelection`, `append`, `prepend`, `newLine` and `replace`. Single-line fields use spaces for newlines. |
@@ -76,7 +76,7 @@ Use `attach` on a publicly accessible search input, a text control, or an unform
 
 Remove registrations with the corresponding Map or Set `delete` on teardown. No package hook should trigger a business action based on speech.
 
-A host can supply a pinned local registry through its service provider. Only use reviewed server configuration. Keep the Arabic entry for the current installer and diagnostics. Retain the same file schema, verify sizes and SHA-256 digests and use separate version directories. The runtime manifest and commands look up the same class. The PHP download URLs are removed from client descriptors. Additional models require ABI, locale, licensing and acceptance tests.
+A host can supply a pinned local registry through its service provider. Only use reviewed server configuration. Include each configured default and picker language in the registry. Retain the same file schema, verify sizes and SHA-256 digests and use separate version directories. The runtime manifest and commands look up the same class. The PHP download URLs are removed from client descriptors. Additional models require ABI, locale, licensing and acceptance tests.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\Support\ModelRegistry;

@@ -2,9 +2,9 @@
 
 [العربية](README.ar.md) · [Demo](examples/demo/README.md) · [Installation guide](docs/installation.md) · [v0.1.1 release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)
 
-Add Arabic dictation to a Filament `TextInput` or `Textarea` with `->voiceInput()`. Users can pause, review the transcript, check spoken numbers and insert the text into the form. TinyASR runs in the browser. Audio stays on the device.
+Add English and Arabic dictation to Filament `TextInput` and `Textarea` fields. TinyASR runs in a WebAssembly worker in the browser. Audio stays on the device. Users can review, edit, insert and undo text.
 
-**Private v0.1.2 preview** · The installation commands below use the latest stable tag. To try the dialect picker in this checkout, open the [local demo](examples/demo/README.md) or [install the preview ZIP](docs/installation.md#private-preview).
+**Private v0.2.0 preview** · English is available in this checkout and the [local preview ZIP](docs/installation.md#private-preview). The [v0.1.1 quick start](#quick-start) installs the Arabic-only stable release.
 
 | Dictate in a Filament form | Review before inserting |
 | --- | --- |
@@ -19,6 +19,26 @@ Add Arabic dictation to a Filament `TextInput` or `Textarea` with `->voiceInput(
 | --- | --- | --- |
 | 12 | 4 | 3 |
 | 12 or 13 | 5 | 4 |
+
+## Try English and Arabic
+
+Use the [local demo](examples/demo/README.md) or install the [private preview](docs/installation.md#private-preview) in your Laravel app. Install both models on the server and register the panel plugin as in step 2 below.
+
+```sh
+php artisan voice-input:install --language=ar --language=en
+php artisan voice-input:verify --all
+```
+
+```php
+use Filament\Forms\Components\Textarea;
+
+Textarea::make('notes')
+    ->voiceInput()
+    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
+    ->voiceReviewBeforeInsert();
+```
+
+The user chooses a language before recording. For an English-only field on a default panel, use `->voiceLanguage('en')`. Arabic remains the default for existing applications. Each browser caches the selected model independently. See [language settings and English commands](docs/languages.md).
 
 ## Quick start
 

@@ -10,15 +10,15 @@ export class OfflineAssetManager extends ModelManager {
         super(config)
     }
 
-    async install(language = 'ar', options: LoadOptions = {}) {
+    async install(language?: string, options: LoadOptions = {}) {
         return this.load(language, { ...options, cache: true })
     }
 
-    async status(language = 'ar'): Promise<ModelCheck> {
+    async status(language?: string): Promise<ModelCheck> {
         return this.check(language)
     }
 
-    model(language = 'ar'): ResolvedModel {
+    model(language?: string): ResolvedModel {
         return this.resolve(language)
     }
 }

@@ -11,10 +11,14 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const assets = process.env.TINYASR_ASSET_DIR
     ? resolve(process.env.TINYASR_ASSET_DIR)
     : resolve(root, '.work/tinyasr-assets')
+const language = process.env.TINYASR_LANGUAGE || 'ar'
+const { models } = JSON.parse(await readFile(resolve(root, 'resources/models.json'), 'utf8'))
+const bundle = Object.values(models).find(({ languages }) => languages.includes(language))
+if (!bundle) throw new Error(`No registered model for ${language}`)
 const [wasm, modelGzip, vadGzip] = await Promise.all([
     readFile(resolve(assets, 'tinyasr.wasm')),
-    readFile(resolve(assets, 'ar.tzf.gz')),
-    readFile(resolve(assets, 'silero_vad.onnx.gz')),
+    readFile(resolve(assets, bundle.model.file)),
+    readFile(resolve(assets, bundle.vad.file)),
 ])
 
 function pcmFromWav(bytes) {
@@ -69,7 +73,7 @@ const runtime = new TinyAsrRuntime(
 const started = performance.now()
 const all = []
 try {
-    runtime.start('ar')
+    runtime.start(language)
     // A single push is intentional here. The browser worker may use smaller
     // chunks, but this smoke path measures the exact fixture deterministically.
     all.push(...runtime.push(samples), ...runtime.finish())

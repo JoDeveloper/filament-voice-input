@@ -7,6 +7,9 @@ on:
       - 'scripts/build-wasm.sh'
       - 'third_party/tinyasr-source.tar.gz'
       - 'scripts/run-tinyasr.mjs'
+      - 'scripts/prepare-models.mjs'
+      - 'resources/models.json'
+      - 'tests/Fixtures/audio/**'
       - 'resources/js/engines/**'
       - 'dist/tinyasr.wasm'
       - 'docs/wasm.md'
@@ -16,6 +19,9 @@ on:
       - 'scripts/build-wasm.sh'
       - 'third_party/tinyasr-source.tar.gz'
       - 'scripts/run-tinyasr.mjs'
+      - 'scripts/prepare-models.mjs'
+      - 'resources/models.json'
+      - 'tests/Fixtures/audio/**'
       - 'resources/js/engines/**'
       - 'dist/tinyasr.wasm'
       - 'docs/wasm.md'
@@ -58,20 +64,10 @@ jobs:
         run: |
           test "$(sha256sum dist/tinyasr.wasm | cut -d' ' -f1)" = feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7
 
-      - name: Download and verify pinned Arabic runtime assets
+      - name: Verify both pinned models and exercise the rebuilt WASM
         run: |
-          mkdir -p .work/ci-assets
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/ar.tzf.gz \
-            --output .work/ci-assets/ar.tzf.gz
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/silero_vad.onnx.gz \
-            --output .work/ci-assets/silero_vad.onnx.gz
-          printf '%s  %s\n' 5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4 .work/ci-assets/ar.tzf.gz | sha256sum --check
-          printf '%s  %s\n' 4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13 .work/ci-assets/silero_vad.onnx.gz | sha256sum --check
+          node scripts/prepare-models.mjs .work/ci-assets --languages=ar,en
           cp .work/tinyasr-build/tinyasr.wasm .work/ci-assets/tinyasr.wasm
-
-      - name: Run the real Arabic WASM smoke test
-        run: |
-          TINYASR_ASSET_DIR=.work/ci-assets \
-            node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/arabic_cc0_almais_16khz.wav
+          export TINYASR_ASSET_DIR=.work/ci-assets
+          node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/arabic_cc0_almais_16khz.wav | grep -F 'الميس'
+          TINYASR_LANGUAGE=en node --experimental-strip-types scripts/run-tinyasr.mjs tests/Fixtures/audio/english_cc0_available_16khz.wav | grep -iF 'available'

@@ -35,8 +35,7 @@ php artisan voice-input:verify
 php artisan voice-input:doctor
 ```
 
-In the browser diagnostics panel, choose “Verify model” or “Download Arabic
-model”. A `missing` state means the current browser cache does not contain all
+In diagnostics, select the affected language and verify or download its model. For English, confirm `php artisan voice-input:verify en` succeeds on the server. A `missing` state means the current browser cache does not contain all
 verified files. `corrupted` means a cached byte count or digest does not match.
 `outdated` means the cache belongs to an older model revision. Browser storage
 may be evicted, so a reinstall can be required even when the server is healthy.
@@ -97,6 +96,10 @@ The package binds a session to the original field identity and dispatches normal
 is recording, the session is cancelled. Check that the field has a stable
 `wire:key` in dynamically reordered repeaters and that the host does not
 replace the entire form during the review step.
+
+## English is missing or transcribes in Arabic
+
+English requires the [v0.2.0 preview](languages.md). Check the application language settings, the field's `voiceLanguage` or `voiceLanguages` options and the selected speech language. Changing the interface locale alone does not select another speech model. Republish matching browser assets after upgrading, then prepare the English cache while online.
 
 ## Arabic text, numbers, and punctuation
 

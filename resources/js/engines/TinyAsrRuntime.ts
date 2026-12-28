@@ -11,6 +11,7 @@ export type RecognitionEvent =
     | { type: 'partial'; open: Word[]; tail: Word[] }
 
 const RATE = 16_000
+const ENGLISH_LEAD_IN = 0.4
 const GULF_WORDS =
     'وش شنو شلون وين ليش الحين بكرة باكر زين واجد وايد خلاص أبشر تكفى ودي أبغى عندكم خلونا خلنا'
 
@@ -164,7 +165,7 @@ export class TinyAsrRuntime {
     private readonly api: Exports
     private model = 0
     private session = 0
-    private readonly recent = new IdentifierWindow()
+    private recent?: IdentifierWindow
     private language = ''
     private readonly encoder = new TextEncoder()
     private readonly decoder = new TextDecoder()
@@ -217,6 +218,17 @@ export class TinyAsrRuntime {
         )
         if (!this.session) throw new Error('language')
         this.language = language
+        if (language === 'ar' || language.startsWith('ar-')) this.recent ??= new IdentifierWindow()
+        if (language === 'en') {
+            // Very short words can be lost when speech begins in the first
+            // frames. Give the English decoder silence as left context.
+            try {
+                this.push(new Float32Array(RATE * ENGLISH_LEAD_IN))
+            } catch (error) {
+                this.cancel()
+                throw error
+            }
+        }
         // The relaxed build reserves the larger search for final passes.
         // Hints apply only to Gulf speech and never include form data.
         if (language === 'ar-Gulf') {
@@ -272,15 +284,25 @@ export class TinyAsrRuntime {
     private events(ptr: number): RecognitionEvent[] {
         const events = this.read<RecognitionEvent[]>(ptr)
         for (const event of events) {
-            if (event.type === 'commit')
-                this.recent.inspect(event.words, (audio) => this.decodeIdentifier(audio))
+            if (this.language === 'en') {
+                // Keep event timestamps relative to the microphone stream.
+                if (event.type === 'eou') event.at = Math.max(0, event.at - ENGLISH_LEAD_IN)
+                else {
+                    const words = event.type === 'partial' ? [...event.open, ...event.tail] : event.words
+                    for (const word of words) {
+                        if (word.start !== undefined) word.start = Math.max(0, word.start - ENGLISH_LEAD_IN)
+                        if (word.end !== undefined) word.end = Math.max(0, word.end - ENGLISH_LEAD_IN)
+                    }
+                }
+            } else if (event.type === 'commit')
+                this.recent?.inspect(event.words, (audio) => this.decodeIdentifier(audio))
         }
         return events
     }
 
     push(samples: Float32Array) {
         if (!this.session) throw new Error('conflict')
-        if (this.language.startsWith('ar')) this.recent.append(samples)
+        this.recent?.append(samples)
         return this.withAudio(samples, (p) =>
             this.events(this.api.tinyasr_session_push(this.session, p, samples.length)),
         )
@@ -296,7 +318,8 @@ export class TinyAsrRuntime {
     }
 
     cancel() {
-        this.recent.reset()
+        this.recent?.reset()
+        this.recent = undefined
         this.language = ''
         if (this.session) this.api.tinyasr_session_free(this.session)
         this.session = 0

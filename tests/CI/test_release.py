@@ -71,6 +71,9 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_smoke_requires_a_correct_transcript(self):
         verify.check_transcript('{"transcript": "الميس."}')
+        verify.check_transcript('{"transcript": "Available."}', "en")
+        with self.assertRaises(ValueError):
+            verify.check_transcript('{"transcript": "الميس."}', "en")
         for text in ('{"transcript":""}', '{"transcript":"unrelated"}', '{}'):
             with self.assertRaises(ValueError):
                 verify.check_transcript(text)

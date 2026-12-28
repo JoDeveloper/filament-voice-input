@@ -106,9 +106,11 @@ interface InflightOperation {
 }
 
 /**
- * Downloads and verifies one TinyASR model at a time per tab. Cache Storage is
- * optional. If it is unavailable, `cache: false` still permits recognition.
- * Model files remain compressed because TinyASR's worker owns decompression.
+ * Downloads and verifies TinyASR model bundles. Duplicate callers share an
+ * in-flight operation per model/version while different language bundles can
+ * be installed concurrently. Cache Storage is optional. If it is unavailable,
+ * `cache: false` still permits recognition. Model files remain compressed
+ * because TinyASR's worker owns decompression.
  */
 export class ModelManager {
     private readonly inflight = new Map<string, InflightOperation>()
@@ -335,8 +337,22 @@ export class ModelManager {
         }
     }
 
-    async clear(): Promise<void> {
+    /**
+     * Remove cached models. Passing a language scopes the operation to that
+     * model, which lets the diagnostics screen switch languages without
+     * evicting a sibling model the user explicitly installed. The no-argument
+     * form remains the deliberate "clear all voice cache" operation.
+     */
+    async clear(language?: string): Promise<void> {
         if (!this.cacheAvailable()) return
+        if (language !== undefined) {
+            const resolved = this.resolve(language)
+            await this.remove(language)
+            // An upgrade may leave an older, still verified revision. Clear
+            // only caches whose marker proves ownership by this root and ID.
+            await this.pruneOlderCaches(resolved)
+            return
+        }
         try {
             const names = await caches.keys()
             await Promise.all(
@@ -791,12 +807,12 @@ export class ModelManager {
     }
 
     /** Remove only complete, older caches owned by this model namespace. */
-    private async pruneOlderCaches(resolved: ResolvedModel, candidates: string[]): Promise<void> {
+    private async pruneOlderCaches(resolved: ResolvedModel, candidates?: string[]): Promise<void> {
         const current = this.cacheName(resolved)
         const prefix = `${this.cachePrefix}-`
         let names: string[]
         try {
-            names = (await caches.keys()).filter((name) => candidates.includes(name))
+            names = (await caches.keys()).filter((name) => !candidates || candidates.includes(name))
         } catch {
             return
         }

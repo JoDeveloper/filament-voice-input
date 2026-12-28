@@ -6,6 +6,12 @@
       "languages": ["ar","ar-EG","ar-Levantine","ar-Gulf","ar-IQ","ar-MA","ar-DZ","ar-TN","ar-LY","ar-SD","ar-YE","ar-MR"],
       "model": {"file":"ar.tzf.gz","bytes":31288207,"sha256":"5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4","url":"https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/ar.tzf.gz"},
       "vad": {"file":"silero_vad.onnx.gz","bytes":1936861,"sha256":"4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13","url":"https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/silero_vad.onnx.gz"}
+    },
+    "en": {
+      "version": "39021c5372df3d311c9968583c60331e03ab097b",
+      "languages": ["en"],
+      "model": {"file":"en-ru-uk.tzf.gz","bytes":33400935,"sha256":"5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53","url":"https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/en-ru-uk.tzf.gz"},
+      "vad": {"file":"silero_vad.onnx.gz","bytes":1936861,"sha256":"4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13","url":"https://raw.githubusercontent.com/dkaraush/tinyasr/39021c5372df3d311c9968583c60331e03ab097b/models/silero_vad.onnx.gz"}
     }
   }
 }

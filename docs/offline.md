@@ -1,10 +1,14 @@
 # Offline assets
 
 Voice input has two separate offline concerns. TinyASR recognition can run
-without a network after the WASM runtime, worker, Arabic model and Silero VAD
+without a network after the WASM runtime, worker, selected model and Silero VAD
 files are in browser Cache Storage. The Laravel page, Livewire requests,
 authentication and form submission still belong to the host application's
 online/offline architecture.
+
+## Switching languages
+
+Choose a model in diagnostics to install, check or remove it. Arabic profiles share `ar`. English locales share `en`. Cache keys include the model ID and version. Switching from Arabic to English loads a separate verified bundle. An unavailable language fails before microphone access. It never falls back to another language. Prepare each required model while online.
 
 ## Updating a cached deployment
 
@@ -16,7 +20,7 @@ The package passes a same-origin `baseUrl` and a pinned build manifest from the 
 `ModelManager`. `load('ar', { cache: true, onProgress })` downloads the runtime
 assets and the compressed model files on the first explicit user action. Every
 response is streamed, bounded by its manifest size, and checked with SHA-256
-before it is used. The compressed `ar.tzf.gz` and `silero_vad.onnx.gz` bytes
+before it is used. The model (`ar.tzf.gz` or `en-ru-uk.tzf.gz`) and `silero_vad.onnx.gz`
 remain compressed in the cache because the TinyASR worker performs the
 decompression step.
 
@@ -63,7 +67,7 @@ cache is claimed, avoiding conflicts with a host PWA.
 
 ## Browser upgrades and preload
 
-New installations fetch one WASM file, one worker, one worklet, the Arabic model and the voice activity detector concurrently. A browser supporting relaxed SIMD can select the faster WASM. Existing verified portable caches remain available offline after a browser upgrade. An explicit refresh can switch the binary. Both variants have their own byte length and digest. The package shows an error if a selected file fails verification.
+New installations fetch one WASM file, one worker, one worklet, the selected model and the voice activity detector concurrently. A browser supporting relaxed SIMD can select the faster WASM. Existing verified portable caches remain available offline after a browser upgrade. An explicit refresh can switch the binary. Both variants have their own byte length and digest. The package shows an error if a selected file fails verification.
 
 The optional preload setting can start a verified worker while the form is open. A worker can retain the loaded model until idle expiry. The first recording still needs an explicit user action. [Performance trade-offs](performance.md) include memory use and guidance on leaving preload off.
 
@@ -86,4 +90,4 @@ With a verified cache, reopen the host page while connected and then disconnect.
 
 While `navigator.onLine` reports offline, the review stays in memory. Copy, edit or cancel. On reconnection press Insert yourself. Network status is a browser hint, so a reachable LAN with an unavailable Laravel server can still cause a host request to fail. The package offers no durable draft queue. Copy important text before navigating or closing the page. In privacy mode the worker is released when the dialog closes. Cached assets remain until removal or eviction.
 
-The diagnostics actions remove one bundle or clear the voice cache namespace for this origin. Other tabs can still hold a running model in memory until they release it. Avoid sharing the same cache namespace with unrelated applications on one origin.
+Diagnostics can remove the selected bundle or clear its cache, including earlier verified versions owned by this application. Other languages stay cached. The programmatic `clear()` method without a language clears all voice caches in the namespace. Other tabs can still hold a running model in memory until they release it. Avoid sharing the same cache namespace with unrelated applications on one origin.

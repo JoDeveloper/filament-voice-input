@@ -104,7 +104,7 @@ jobs:
 
       - name: Install local engine assets into demo public directory
         working-directory: examples/demo
-        run: php artisan voice-input:install --model-path="$GITHUB_WORKSPACE/.work/tinyasr-assets" --force
+        run: php artisan voice-input:install --language=ar --language=en --model-path="$GITHUB_WORKSPACE/.work/tinyasr-assets" --force
 
       - name: Publish Filament assets
         working-directory: examples/demo

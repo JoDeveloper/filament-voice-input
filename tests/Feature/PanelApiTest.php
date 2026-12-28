@@ -47,6 +47,26 @@ it('exposes all panel defaults through the fluent plugin API', function (): void
         ]);
 });
 
+it('exposes multiple panel languages without changing single language semantics', function (): void {
+    $plugin = VoiceInputPlugin::make()
+        ->language('en')
+        ->languages(['ar', 'en']);
+
+    $panel = Panel::make()->id('multilingual')->plugin($plugin);
+    $plugin->boot($panel);
+    Filament::setCurrentPanel($panel);
+
+    $field = Textarea::make('notes')->voiceInput();
+    $options = panelApiOptions($field);
+
+    expect($plugin->defaults())->toMatchArray([
+        'language' => 'en',
+        'languages' => ['ar', 'en'],
+    ])
+        ->and($options['language'])->toBe('en')
+        ->and($options['languages'])->toBe(['ar', 'en']);
+});
+
 it('automatically activates only the configured field types in one panel', function (): void {
     $panel = Panel::make()->id('panel-api-textareas')
         ->plugin(VoiceInputPlugin::make()->enableForAllTextareas());

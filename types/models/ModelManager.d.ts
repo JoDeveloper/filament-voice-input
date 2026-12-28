@@ -46,9 +46,11 @@ export declare class VoiceModelError extends Error {
 }
 type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>;
 /**
- * Downloads and verifies one TinyASR model at a time per tab. Cache Storage is
- * optional. If it is unavailable, `cache: false` still permits recognition.
- * Model files remain compressed because TinyASR's worker owns decompression.
+ * Downloads and verifies TinyASR model bundles. Duplicate callers share an
+ * in-flight operation per model/version while different language bundles can
+ * be installed concurrently. Cache Storage is optional. If it is unavailable,
+ * `cache: false` still permits recognition. Model files remain compressed
+ * because TinyASR's worker owns decompression.
  */
 export declare class ModelManager {
     private readonly config;
@@ -63,7 +65,13 @@ export declare class ModelManager {
     private subscribeInflight;
     check(language?: string): Promise<ModelCheck>;
     remove(language?: string): Promise<void>;
-    clear(): Promise<void>;
+    /**
+     * Remove cached models. Passing a language scopes the operation to that
+     * model, which lets the diagnostics screen switch languages without
+     * evicting a sibling model the user explicitly installed. The no-argument
+     * form remains the deliberate "clear all voice cache" operation.
+     */
+    clear(language?: string): Promise<void>;
     private loadResolved;
     private entries;
     private download;

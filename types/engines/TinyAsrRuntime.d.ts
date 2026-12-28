@@ -32,7 +32,7 @@ export declare class TinyAsrRuntime {
     private readonly api;
     private model;
     private session;
-    private readonly recent;
+    private recent?;
     private language;
     private readonly encoder;
     private readonly decoder;

@@ -27,11 +27,56 @@ const basePath = configured.pathname.replace(/\/voice-input\/?$/, '').replace(/\
 const baseUrl = `${configured.origin}${basePath}`
 const route = `${baseUrl}/voice-input`
 const mobileWork = resolve(root, '.work/mobile')
-const fixturePath = resolve(root, 'tests/Fixtures/audio/arabic_cc0_almais_16khz.wav')
+const fixtures = {
+    arabic: resolve(root, 'tests/Fixtures/audio/arabic_cc0_almais_16khz.wav'),
+    english: resolve(root, 'tests/Fixtures/audio/english_cc0_available_16khz.wav'),
+}
 
 const cases = [
-    { name: 'Pixel 7 / Chromium', browser: chromium, device: devices['Pixel 7'], language: 'ar-SD' },
-    { name: 'iPhone 13 / WebKit', browser: webkit, device: devices['iPhone 13'], language: 'ar-Gulf' },
+    {
+        name: 'Pixel 7 / Chromium / Arabic',
+        browser: chromium,
+        device: devices['Pixel 7'],
+        language: 'ar-SD',
+        fixture: 'arabic',
+        fieldName: 'field_report',
+        expected: /الم[اي]+س/u,
+        original: 'نص الهاتف الأصلي',
+        numberInput: 'رقم الحوالة صفر صفر اتنين تمانية',
+        numberOutput: 'رقم الحوالة 0028',
+    },
+    {
+        name: 'Pixel 7 / Chromium / English',
+        browser: chromium,
+        device: devices['Pixel 7'],
+        language: 'en',
+        fixture: 'english',
+        fieldName: 'multilingual_notes',
+        expected: /available/i,
+        original: 'Original phone text',
+    },
+    {
+        name: 'iPhone 13 / WebKit / Arabic',
+        browser: webkit,
+        device: devices['iPhone 13'],
+        language: 'ar-Gulf',
+        fixture: 'arabic',
+        fieldName: 'field_report',
+        expected: /الم[اي]+س/u,
+        original: 'نص الهاتف الأصلي',
+        numberInput: 'العدد ثلاثطاش ألف',
+        numberOutput: 'العدد 13000',
+    },
+    {
+        name: 'iPhone 13 / WebKit / English',
+        browser: webkit,
+        device: devices['iPhone 13'],
+        language: 'en',
+        fixture: 'english',
+        fieldName: 'multilingual_notes',
+        expected: /available/i,
+        original: 'Original phone text',
+    },
 ]
 
 const action = (page, name) => page.locator(`[data-voice-action="${name}"]`)
@@ -78,7 +123,21 @@ async function assertMobileLayout(page, name) {
     assert.equal(overflow, true, `${name} has no horizontal overflow`)
 }
 
-async function runCase({ name, browser: browserType, device, language }) {
+async function runCase(
+    {
+        name,
+        browser: browserType,
+        device,
+        language,
+        fixture,
+        fieldName,
+        expected,
+        original,
+        numberInput,
+        numberOutput,
+    },
+    fixtureAudio,
+) {
     const browser = await browserType.launch()
     const context = await browser.newContext({ ...device, locale: 'ar-SA', baseURL: baseUrl })
     const page = await context.newPage()
@@ -95,12 +154,12 @@ async function runCase({ name, browser: browserType, device, language }) {
         assert.equal(response?.status(), 200, `${name} demo response`)
         await page.setViewportSize(device.viewport)
         await page.locator('[id="form.title"]').waitFor({ state: 'visible' })
-        await installFixture(page, audio)
+        await installFixture(page, fixtureAudio)
         await assertMobileLayout(page, name)
 
-        const target = field(page, 'field_report')
+        const target = field(page, fieldName)
+        await target.waitFor({ state: 'visible' })
         const mic = trigger(target)
-        const original = 'نص الهاتف الأصلي'
         await target.fill(original)
         await mic.tap()
         await page.locator('.fvi-dialog select').selectOption(language)
@@ -113,16 +172,23 @@ async function runCase({ name, browser: browserType, device, language }) {
         const transcript = page.locator('.fvi-transcript')
         await transcript.waitFor({ state: 'visible', timeout: 12000 })
         const recognized = await transcript.inputValue()
-        assert.match(recognized, /الم[اي]+س/u, `${name} returned an Arabic review`)
-        const testValue = language === 'ar-SD' ? 'رقم الحوالة صفر صفر اتنين تمانية' : 'العدد ثلاثطاش ألف'
-        const converted = language === 'ar-SD' ? 'رقم الحوالة 0028' : 'العدد 13000'
-        await transcript.fill(testValue)
-        await action(page, 'replaceNumber').tap()
-        assert.equal(await transcript.inputValue(), converted)
+        assert.match(recognized, expected, `${name} returned the expected review`)
+        let reviewed = recognized
+        let numberConversion = false
+        if (numberInput && numberOutput) {
+            await transcript.fill(numberInput)
+            await action(page, 'replaceNumber').tap()
+            reviewed = await transcript.inputValue()
+            assert.equal(reviewed, numberOutput)
+            numberConversion = true
+        } else {
+            await transcript.fill('available voice input')
+            reviewed = await transcript.inputValue()
+        }
         assert.equal(await target.inputValue(), original)
         assert.ok(await page.locator('.fvi-dialog').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
         await action(page, 'insert').tap()
-        assert.ok((await target.inputValue()).includes(converted))
+        assert.ok((await target.inputValue()).includes(reviewed))
         await action(page, 'undo').tap()
         assert.equal(await target.inputValue(), original)
         assert.deepEqual(errors, [], `${name} page errors`)
@@ -133,10 +199,11 @@ async function runCase({ name, browser: browserType, device, language }) {
             engineVersion: browser.version(),
             viewport: device.viewport,
             deviceScaleFactor: device.deviceScaleFactor,
-            rtl: true,
+            rtl: (await page.locator('html').getAttribute('dir')) === 'rtl',
             touch: true,
             language,
-            numberConversion: true,
+            fixture,
+            numberConversion,
             transcriptReviewed: true,
             insertionAndUndo: true,
             errors: errors.length,
@@ -151,10 +218,13 @@ async function runCase({ name, browser: browserType, device, language }) {
 }
 
 await mkdir(mobileWork, { recursive: true })
-const audio = (await readFile(fixturePath)).toString('base64')
+const audio = {
+    arabic: (await readFile(fixtures.arabic)).toString('base64'),
+    english: (await readFile(fixtures.english)).toString('base64'),
+}
 const results = []
-for (const testCase of cases) results.push(await runCase(testCase))
+for (const testCase of cases) results.push(await runCase(testCase, audio[testCase.fixture]))
 await writeFile(resolve(mobileWork, 'latest.json'), JSON.stringify({ route, results }, null, 2) + '\n')
 console.log(
-    `Mobile emulation passed for ${results.length} devices. Results: ${resolve(mobileWork, 'latest.json')}`,
+    `Mobile emulation passed for ${results.length} device/language cases. Results: ${resolve(mobileWork, 'latest.json')}`,
 )

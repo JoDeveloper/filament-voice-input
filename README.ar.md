@@ -2,9 +2,9 @@
 
 [English](README.md) · [التطبيق التجريبي](examples/demo/README.md) · [دليل التثبيت](docs/installation.md) · [الإصدار v0.1.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)
 
-أضف الإملاء بالعربية إلى حقول `TextInput` و`Textarea` باستخدام `->voiceInput()`. يستطيع المستخدم إيقاف التسجيل مؤقتًا ومراجعة النص والتحقق من الأرقام قبل إدراجه في النموذج. يعمل محرّك TinyASR داخل المتصفح ويبقى الصوت على الجهاز.
+أضف الإملاء بالعربية والإنجليزية إلى حقول `TextInput` و`Textarea` في Filament. يعمل TinyASR محليًا داخل المتصفح ويبقى الصوت على الجهاز. يستطيع المستخدم مراجعة النص وتعديله وإدراجه والتراجع عن الإدراج.
 
-**معاينة خاصة للإصدار v0.1.2** · تثبّت الأوامر أدناه آخر إصدار مستقر. لتجربة اختيار اللهجة في نسخة التطوير، افتح [التطبيق التجريبي المحلي](examples/demo/README.md) أو [ثبّت ملف المعاينة](docs/installation.md#private-preview).
+**معاينة خاصة للإصدار v0.2.0** · تتوفر الإنجليزية في نسخة التطوير و[ملف المعاينة المحلي](docs/installation.md#private-preview). يدعم الإصدار المستقر v0.1.1 الإملاء بالعربية فقط.
 
 | الإملاء في نموذج Filament | مراجعة النص قبل إدراجه |
 | --- | --- |
@@ -19,6 +19,26 @@
 | --- | --- | --- |
 | 12 | 4 | 3 |
 | 12 أو 13 | 5 | 4 |
+
+## تجربة الإملاء باللغتين
+
+افتح [التطبيق التجريبي](examples/demo/README.md) أو ثبّت [نسخة المعاينة](docs/installation.md#private-preview) في تطبيقك. ثبّت النموذجين على الخادم وسجّل الإضافة في لوحة التحكم كما في الخطوة الثانية أدناه.
+
+```sh
+php artisan voice-input:install --language=ar --language=en
+php artisan voice-input:verify --all
+```
+
+```php
+use Filament\Forms\Components\Textarea;
+
+Textarea::make('notes')
+    ->voiceInput()
+    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
+    ->voiceReviewBeforeInsert();
+```
+
+يختار المستخدم لغة الإملاء قبل كل تسجيل. تبقى العربية هي اللغة الافتراضية. لتفعيل الإنجليزية وحدها في حقل على لوحة بإعداداتها الافتراضية استخدم `->voiceLanguage('en')`. يخزّن المتصفح كل نموذج على حدة. راجع [إعدادات اللغات والأوامر](docs/languages.md).
 
 ## البدء السريع
 

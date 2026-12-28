@@ -5,8 +5,7 @@ import {
     type FieldAdapter,
     type FieldIdentity,
 } from './adapters/FieldAdapter'
-import { ArabicTextProcessor } from './arabic/ArabicTextProcessor'
-import { NumericReview } from './arabic/NumericReview'
+import { processTranscript, requiresNumericReview } from './languages/TextProcessor'
 import { BrowserCompatibility } from './BrowserCompatibility'
 import { RecognitionSession } from './RecognitionSession'
 import { defaultEngine, emit, extensions } from './extensions'
@@ -181,10 +180,10 @@ export class Dictation {
                 },
                 final: (raw, originalText) => {
                     if (this.session !== session) return
-                    let text = ArabicTextProcessor.process(raw, options)
+                    let text = processTranscript(raw, options)
                     for (const processor of extensions.processors) text = processor(text, options)
                     const numericReview =
-                        originalText !== undefined || NumericReview.requiresReview(raw, text)
+                        originalText !== undefined || requiresNumericReview(raw, text, options.language)
                     this.session = undefined
                     emit(element, 'completed', { length: text.length })
                     dialog.review(

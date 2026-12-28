@@ -69,7 +69,9 @@ def exercise(root, current, previous, models):
         artisan("package:discover")
         artisan("filament:assets")
         publish = ["--publish-config"] if index == 0 else []
-        artisan("voice-input:install", f"--model-path={models}", "--force", *publish)
+        multilingual = "en" in json.loads((folder / "resources/models.json").read_text())["models"]
+        languages = ["--language=ar", "--language=en"] if multilingual else []
+        artisan("voice-input:install", f"--model-path={models}", "--force", *publish, *languages)
         if index == 0:
             marker.write_text("host")
             config.write_text(config.read_text() + "\n// Host customization\n")
@@ -82,6 +84,8 @@ def exercise(root, current, previous, models):
         artisan("config:cache")
         artisan("view:cache")
         artisan("voice-input:verify", "ar")
+        if multilingual:
+            artisan("voice-input:verify", "en")
         artisan("voice-input:doctor")
         artisan("voice-input:models")
         artisan("config:clear")
@@ -92,8 +96,15 @@ def exercise(root, current, previous, models):
     removed = subprocess.run(["php", "artisan", "voice-input:verify", "ar", "--quiet"], cwd=host)
     if removed.returncode != 1:
         raise ValueError("Verification must detect the removed Arabic model")
+    if multilingual:
+        artisan("voice-input:verify", "en")
     artisan("voice-input:install", f"--model-path={models}")
     artisan("voice-input:verify", "ar")
+    if multilingual:
+        artisan("voice-input:remove-model", "en", "--force")
+        artisan("voice-input:verify", "ar")
+        artisan("voice-input:install", "--language=en", f"--model-path={models}")
+        artisan("voice-input:verify", "en")
     print("Private host checks passed, including removal and recovery.", flush=True)
 
 
