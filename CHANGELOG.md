@@ -1,5 +1,11 @@
 # Changes
 
+## Unreleased
+
+- **Breaking change** — Free dictation displays text after Stop or Done. It keeps the waveform, review and undo. For the final transcript length, listen for `voice-input:completed` in place of `voice-input:partial`.
+- Live transcription and bilingual voice-to-form move to the separate paid `jodeveloper/filament-voice-input-pro` package. Previously published releases through v0.3.1 retain their original live preview.
+- After upgrading, refresh installed browser assets with `php artisan voice-input:install --no-model --force`. Existing models can be reused.
+
 ## 0.3.1 · 2026-12-28
 
 - Automatic voice input skips email fields, including types set after field creation. Use `->voiceInput()` to opt an eligible email field back in. Passwords, sensitive names and state paths, disabled, hidden and read-only fields remain protected.

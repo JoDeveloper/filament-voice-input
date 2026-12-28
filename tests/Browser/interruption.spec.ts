@@ -52,7 +52,7 @@ async function load(page: Page): Promise<void> {
 async function start(page: Page, control: Locator): Promise<void> {
     await trigger(control).click()
     await expect(action(page, 'stop')).toBeVisible()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
 }
 
 test('microphone track ending reports interruption and releases the actual device track', async ({
@@ -107,7 +107,6 @@ test('rapid cancel and restart leaves no stale dialog, transcript, or live track
     await expect.poll(() => tracks(page)).toEqual(['ended'])
 
     await start(page, control)
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
     await action(page, 'cancel').click()
     await expect(dialog(page)).toHaveCount(0)
     await expect(page.locator('.fvi-partial')).toHaveCount(0)

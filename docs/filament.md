@@ -87,7 +87,7 @@ off automatic silence stopping.
 `voiceShowTimer(bool $enabled = true)` controls the recording timer.
 `voiceShowWaveform(bool $enabled = true)` controls the amplitude waveform.
 `voiceReviewBeforeInsert(bool $enabled = true)` keeps the editable transcript
-inline after Stop so the user can check it before insertion. Ordinary dictation
+inline after Stop or Done so the user can check it before insertion. Ordinary dictation
 is inserted inline by default, with an Undo action in the toast. Enable this
 option for names, official records, or fields that need a deliberate check.
 Numbers, protected replacements and recordings that reach the duration limit

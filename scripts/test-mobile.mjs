@@ -165,8 +165,13 @@ async function runCase(
         await page.locator('.fvi-inline select').selectOption(language)
         await action(page, 'startNow').tap()
         await action(page, 'stop').waitFor({ state: 'visible', timeout: 15000 })
-        await page.locator('.fvi-partial').waitFor({ state: 'visible', timeout: 15000 })
-        await page.waitForTimeout(1900)
+        const recordingStarted = Date.now()
+        await page.waitForFunction(
+            () => document.querySelector('.fvi-time')?.textContent?.trim() === '00:01',
+            null,
+            { timeout: 15000 },
+        )
+        await page.waitForTimeout(Math.max(0, 1900 - (Date.now() - recordingStarted)))
         await action(page, 'stop').tap()
 
         const transcript = page.locator('.fvi-inline .fvi-transcript')

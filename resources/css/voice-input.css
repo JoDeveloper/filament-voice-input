@@ -1,6 +1,5 @@
 @import './diagnostics.css';
 @import './waveform.css';
-@import './preview.css';
 
 :is(.fvi-inline,.fvi-toast,.fvi-mic) {
     --fvi-fg: var(--gray-950,#111827);
@@ -88,8 +87,6 @@ button.fvi-mic.fvi-active-trigger {visibility:hidden;pointer-events:none}
 .fvi-notice,.fvi-warning {color:var(--fvi-danger);font-weight:500}
 .fvi-notice:empty,.fvi-warning:empty,.fvi-content:empty {display:none}
 .fvi-content {min-width:0}
-.fvi-partial {white-space:pre-wrap;overflow-wrap:anywhere}
-.fvi-content > .fvi-partial {max-height:6rem;overflow:auto}
 .fvi-capturing:not(.fi-invalid) {outline:2px solid var(--primary-600,#059669);outline-offset:0}
 .fi-input-wrp.fvi-capturing:not(.fvi-multiline) > .fi-input-wrp-content-ctn {align-self:center}
 .fi-input-wrp.fvi-multiline {flex-wrap:wrap}
@@ -112,8 +109,7 @@ button.fvi-mic.fvi-active-trigger {visibility:hidden;pointer-events:none}
 .fvi-inline:is([data-state=listening],[data-state=paused]) .fvi-heading {color:var(--fvi-muted);font-size:.8125rem}
 .fvi-inline:is([data-state=listening],[data-state=paused]) .fvi-title {font:inherit;margin:0}
 .fvi-inline:is([data-state=listening],[data-state=paused],[data-state=processing]) :is(.fvi-hint,.fvi-language),
-.fvi-inline[data-kind=textarea][data-state=listening] .fvi-title,
-.fvi-spoken {
+.fvi-inline[data-kind=textarea][data-state=listening] .fvi-title {
     position:absolute;
     inline-size:1px;
     block-size:1px;

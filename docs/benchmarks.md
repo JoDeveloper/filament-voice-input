@@ -145,6 +145,10 @@ CER, and latency only.
 
 The reference machine used an Apple M4, macOS 27.4, Node 26.15 and Playwright Chromium 161.0.8219.4 in headless mode against a loopback Laravel server. The [first-use and offline sample](screenshots/timings.json) used a file-backed microphone playing the 1.262-second CC0 recording followed by silence. Timings are individual observations. Local storage speed, network throughput, permission prompts, CPU load, audio hardware and the utterance affect the results.
 
+These are historical v0.3.1 measurements. Partial-event and visible-text
+timings describe the release UI; the current free package presents final text
+after Stop or Done.
+
 | Operation | First use | Cached after online page reload, then disconnected |
 | --- | ---: | ---: |
 | Click to model ready | 751 ms | 564 ms |

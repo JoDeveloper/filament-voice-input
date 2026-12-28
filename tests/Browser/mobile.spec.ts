@@ -48,8 +48,9 @@ test('keeps Arabic review editable and focused in short landscape view', async (
     await setReviewMode(title)
     await trigger(title).click()
     await expect(action(page, 'stop')).toBeVisible()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
-    await page.waitForTimeout(1850)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
 
     const transcript = review(page)

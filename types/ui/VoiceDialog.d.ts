@@ -27,9 +27,6 @@ export declare class VoiceDialog {
     private language;
     private timer;
     private waveform;
-    private partial;
-    private spoken;
-    private announcement?;
     private progress;
     private download;
     private pauseButton;
@@ -50,7 +47,7 @@ export declare class VoiceDialog {
     recording(paused: boolean): void;
     processing(): void;
     time(seconds: number): void;
-    preview(text: string): void;
+    preview(text: string): boolean;
     level(rms: number): void;
     warn(key: string): void;
     private formatNumber;

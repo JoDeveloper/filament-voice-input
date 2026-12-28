@@ -40,7 +40,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `transcription.auto_punctuation`, `normalize_numbers`, `number_style` | Conservative terminal punctuation and optional digit conversion to `western` or `arabic`. Both conversions default to off. |
 | `transcription.commands`, `command_prefix`, `dictionary` | Opt into prefixed punctuation commands and local corrections. Field dictionary entries override matching configured terms. See [Arabic rules](arabic.md) and [English commands](languages.md). |
 | `ui.show_timer`, `show_waveform` | Both true. Visualization uses the measured microphone level. |
-| `ui.review_before_insert`, `confirm_before_replace` | Review is false by default and replacement confirmation is true. Ordinary dictation is inserted inline when recording stops and can be undone from the toast. Enable review for a field with `voiceReviewBeforeInsert()`. When confirmation is enabled, replacing a selection or a nonempty value requires an explicit Replace action in the inline review. |
+| `ui.review_before_insert`, `confirm_before_replace` | Review is false by default and replacement confirmation is true. Ordinary dictation is inserted inline when recording ends and can be undone from the toast. Enable review for a field with `voiceReviewBeforeInsert()`. When confirmation is enabled, replacing a selection or a nonempty value requires an explicit Replace action in the inline review. |
 | `ui.insert_mode` | `cursor` by default. Also `replaceSelection`, `append`, `prepend`, `newLine` and `replace`. Single-line fields use spaces for newlines. |
 | `ui.color`, `icon` | Filament palette key and icon alias. The microphone uses sanitized SVG path geometry with a fallback icon. |
 | `privacy_mode`, `idle_timeout` | Destroy the worker on close or after idle seconds (default 300). Zero releases immediately. Clearing the browser model cache is separate. |
@@ -104,12 +104,16 @@ $this->app->singleton(ModelRegistry::class, static fn () =>
 
 Listen on the originating element. Events are non-bubbling and non-composed. They carry no transcript, audio or record identifier. Other scripts on the same origin can still inspect page data. The [privacy guide](../PRIVACY.md) describes the trust boundary.
 
+The free package emits `completed` after final decoding; it does not expose
+provisional words or emit `voice-input:partial`. Live text is an optional
+extension in the separate, unpublished Pro package.
+
 | Event suffix after `voice-input:` | `event.detail` |
 | --- | --- |
 | `ready`, `model-loading`, `started`, `paused`, `resumed`, `cancelled` | Empty object |
 | `model-progress` | `loaded` and `total` in bytes across recognition assets |
 | `model-ready` | `language` |
-| `partial`, `completed` | `length` in UTF-16 code units |
+| `completed` | `length` in UTF-16 code units |
 | `inserted` | `mode` and `length` |
 | `error` | `code` |
 

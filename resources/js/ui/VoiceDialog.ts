@@ -3,7 +3,7 @@ import { isArabicLanguage, requiresNumericReview } from '../languages/TextProces
 import { spokenNumbers } from '../arabic/SpokenNumbers'
 import { button, el, icon } from './elements'
 import type { FieldAdapter } from '../adapters/FieldAdapter'
-import { LivePreview } from './LivePreview'
+import { extensions, type TranscriptPreview } from '../extensions'
 import { VoiceWaveform } from './VoiceWaveform'
 
 interface LivewireHooks {
@@ -24,7 +24,7 @@ interface Actions {
 export class VoiceDialog {
     private root = el('div', 'inline')
     private wrapper?: HTMLElement
-    private mirror?: LivePreview
+    private mirror?: TranscriptPreview
     private stopButton?: HTMLButtonElement
     private icons: VoiceConfig['icons']
     private title = el('h2', 'title')
@@ -36,9 +36,6 @@ export class VoiceDialog {
     private language = el('span', 'language')
     private timer = el('span', 'time')
     private waveform = new VoiceWaveform()
-    private partial = el('div', 'partial')
-    private spoken = el('span', 'spoken')
-    private announcement?: number
     private progress = el('progress', 'progress')
     private download = el('div', 'download')
     private pauseButton = el('button')
@@ -60,13 +57,13 @@ export class VoiceDialog {
         const multiline = input instanceof HTMLTextAreaElement
         this.wrapper = input?.closest<HTMLElement>('.fi-input-wrp') ?? undefined
         const anchor = this.wrapper ?? trigger ?? input
-        if (field?.preview && (single || multiline)) {
-            this.mirror = new LivePreview(field, options, this.partial)
+        if (field) this.mirror = extensions.createPreview?.(field, options)
+        if (single || multiline) {
             // Typing takes over from dictation before the browser edits the native field.
             input.addEventListener(
                 'beforeinput',
                 () => {
-                    if (input.classList.contains('fvi-preview-source')) actions.cancel()
+                    if (['listening', 'paused', 'processing'].includes(root.dataset.state ?? '')) actions.cancel()
                 },
                 { signal: this.controller.signal },
             )
@@ -91,11 +88,6 @@ export class VoiceDialog {
         network.setAttribute('role', 'status')
         const heading = el('div', 'heading')
         heading.append(title, timer, this.language)
-        this.partial.dir = 'auto'
-        this.spoken.setAttribute('aria-live', 'polite')
-        this.spoken.setAttribute('aria-atomic', 'true')
-        this.spoken.dir = 'auto'
-        heading.append(this.spoken)
         root.append(heading, network, hint, content, warning, controls)
         document.addEventListener(
             'keydown',
@@ -181,9 +173,6 @@ export class VoiceDialog {
         this.stopButton?.remove()
         this.stopButton = undefined
         this.mirror?.unmount()
-        window.clearTimeout(this.announcement)
-        this.announcement = undefined
-        this.spoken.textContent = ''
         if (this.wrapper?.contains(this.root)) this.wrapper.after(this.root)
         this.wrapper?.classList.remove('fvi-capturing', 'fvi-multiline')
     }
@@ -228,8 +217,6 @@ export class VoiceDialog {
     preparing() {
         this.screen('preparing', 'privacy')
         this.language.textContent = this.languageLabel(this.options.language)
-        this.partial.lang = this.root.lang
-        this.partial.textContent = ''
         this.download.textContent = ''
         this.time(0)
         this.progress.removeAttribute('value')
@@ -270,11 +257,7 @@ export class VoiceDialog {
                 if (this.root.parentNode !== this.wrapper) this.wrapper.append(this.root)
             }
         }
-        if (!this.stopButton) this.mirror?.mount()
-        if (!this.mirror) {
-            if (!this.partial.textContent) this.partial.textContent = this.messages.speak
-            this.content.append(this.partial)
-        }
+        this.mirror?.mount(this.content)
         if (this.options.showWaveform) {
             if (paused) this.waveform.stop()
             else this.waveform.start()
@@ -314,7 +297,7 @@ export class VoiceDialog {
         this.waveform.element.remove()
         this.stopButton?.remove()
         this.screen('processing', 'local')
-        if (!this.mirror) this.content.append(this.partial)
+        this.mirror?.mount(this.content)
     }
 
     time(seconds: number) {
@@ -323,19 +306,10 @@ export class VoiceDialog {
             .join(':')
     }
 
-    preview(text: string) {
-        this.partial.lang = text ? this.options.language.replaceAll('_', '-') : this.root.lang
-        // Announce at most once per second, using the latest revision of the transcript.
-        if (this.announcement === undefined) {
-            this.announcement = window.setTimeout(() => {
-                this.announcement = undefined
-                this.spoken.lang = this.partial.lang
-                this.spoken.textContent = this.partial.textContent
-            }, 1000)
-        }
-        if (this.mirror) return this.mirror.update(text)
-        this.partial.textContent = text || this.messages.speak
-        this.partial.scrollTop = this.partial.scrollHeight
+    preview(text: string): boolean {
+        if (!this.mirror) return false
+        this.mirror.update(text)
+        return true
     }
 
     level(rms: number) {

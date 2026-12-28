@@ -4,6 +4,11 @@ See the [change log](../CHANGELOG.md) and [deployment guide](installation.md)
 for this patch. Keep the verified v0.3.0 models and refresh the browser assets.
 The [compatibility matrix](compatibility.md) lists the tested framework versions.
 
+The verification rows below preserve the historical v0.3.0/v0.3.1 release
+snapshot. Their live-preview claims describe that release build; the current
+free package presents final text after Stop or Done, while live text belongs to
+the separate, unpublished Pro package.
+
 ## Previous release · 0.3.0
 
 [GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
@@ -53,7 +58,7 @@ The workspace root is the standalone `jodeveloper/filament-voice-input` package.
 
 1. Follow the [English](../README.md) or [Arabic](../README.ar.md) quick start, or use the [verified ZIP](installation.md#verified-release-zip). The [demo](../examples/demo/README.md) already points at the root package.
 2. Publish the runtime and install the model with `php artisan voice-input:install`, or supply the two staged gzip files using `--model-path`. Run `php artisan voice-input:verify` and `php artisan voice-input:doctor`.
-3. Add `VoiceInputPlugin::make()->language('ar')->offline()` to the panel. Add `->voiceInput()` to eligible fields. Ordinary dictation inserts inline after Stop. Add `->voiceReviewBeforeInsert()` to fields that need a deliberate edit before insertion. See [all field methods](filament.md), [settings, events and JS APIs](customization.md), [Nakhla](nakhla-integration.md) and [editor registration](editors.md).
+3. Add `VoiceInputPlugin::make()->language('ar')->offline()` to the panel. Add `->voiceInput()` to eligible fields. Ordinary dictation inserts inline after Stop or Done. Add `->voiceReviewBeforeInsert()` to fields that need a deliberate edit before insertion. See [all field methods](filament.md), [settings, events and JS APIs](customization.md), [Nakhla](nakhla-integration.md) and [editor registration](editors.md).
 4. Open the diagnostics component, verify the cache and try a short recording. Keep the page open to test disconnected recognition. Submission and authorization remain with the host. See [privacy](../PRIVACY.md), [offline behavior](offline.md) and [deployment](enterprise-deployment.md).
 
 ## Architecture and upstream pin

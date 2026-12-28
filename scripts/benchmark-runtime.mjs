@@ -126,9 +126,9 @@ async function run(build, mode) {
                         preload: mode === 'preload',
                         reviewBeforeInsert: true,
                     })
-                    for (const key of ['model-ready', 'started', 'partial']) {
-                        field.addEventListener('voice-input:' + key, (e) => {
-                            if (key !== 'partial' || e.detail.length) t[key] ??= performance.now()
+                    for (const key of ['model-ready', 'started']) {
+                        field.addEventListener('voice-input:' + key, () => {
+                            t[key] ??= performance.now()
                         })
                     }
                     t.mounted = performance.now()
@@ -183,12 +183,11 @@ async function run(build, mode) {
             t.stop = performance.now()
             document.querySelector('[data-voice-action="stop"]').click()
             const review = await ready
-            if (!review || !t.partial || !t.started || !t['model-ready'] || !t.workerReady || !t.request)
+            if (!review || !t.started || !t['model-ready'] || !t.workerReady || !t.request)
                 throw new Error('missing milestone')
             return {
                 modelReady: t['model-ready'] - t.click,
                 listening: t.started - t.click,
-                firstPartial: t.partial - t.click,
                 stopToReview: review.at - t.stop,
                 workerInit: t.workerReady - t.worker,
                 mountToListening: t.started - t.mounted,
@@ -223,7 +222,6 @@ try {
                     mode,
                     build,
                     Math.round(metrics.listening),
-                    Math.round(metrics.firstPartial),
                     Math.round(metrics.stopToReview),
                 )
             }
@@ -252,8 +250,6 @@ try {
             assert(after <= before * ratio, `${mode} ${key} exceeded budget: ${before} -> ${after}`)
         }
         check('preload', 'listening', 0.5)
-        check('preload', 'firstPartial', 0.8)
-        check('lazy', 'firstPartial', 1.15)
         if (rows.every((row) => row.build !== variants[1] || row.binary === 'tinyasr-relaxed.wasm'))
             check('lazy', 'stopToReview', 0.95)
     }

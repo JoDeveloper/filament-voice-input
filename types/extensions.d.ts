@@ -7,6 +7,14 @@ type FieldFactory = (element: HTMLElement) => FieldAdapter | null;
 type Processor = (text: string, options: Readonly<VoiceOptions>) => string;
 type Inserter = (field: FieldAdapter, text: string, mode: InsertMode) => () => void;
 type ErrorHandler = (code: string, field: HTMLElement) => void;
+/** Optional local presentation for interim speech. No partial text is published as an event. */
+export interface TranscriptPreview {
+    readonly element: HTMLElement;
+    mount(content: HTMLElement): void;
+    update(text: string): void;
+    unmount(): void;
+}
+type PreviewFactory = (field: FieldAdapter, options: Readonly<VoiceOptions>) => TranscriptPreview | undefined;
 export type AttachOptions = Partial<VoiceOptions> & {
     adapter?: string;
 };
@@ -22,6 +30,7 @@ export declare const extensions: {
         registerCodeMirrorEditor: typeof import("./adapters/Editors").registerCodeMirrorEditor;
         unregisterEditor: typeof import("./adapters/Editors").unregisterEditor;
     };
+    createPreview: PreviewFactory | undefined;
     engines: Map<string, EngineFactory>;
     fields: Map<string, FieldFactory>;
     processors: Set<Processor>;

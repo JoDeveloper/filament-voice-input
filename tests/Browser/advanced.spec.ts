@@ -18,10 +18,11 @@ async function record(page: Page, control: Locator): Promise<void> {
     await control.fill('')
     await trigger(control).click()
     await expectInlineRecording(page)
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
     // The fixture is 1.262 s long. The padded fake microphone keeps the stream alive
     // long enough for TinyASR to emit its final commit before stop is clicked.
-    await page.waitForTimeout(1850)
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
     await expect(review(page)).toHaveValue(/\p{Script=Arabic}/u)
 }

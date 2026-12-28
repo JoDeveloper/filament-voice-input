@@ -106,7 +106,7 @@ async function recordAndReview(page: Page, field: Locator, timeout = 45_000) {
     await trigger(field).click()
     await expect(action(page, 'stop')).toBeVisible({ timeout })
     const recordingStarted = Date.now()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/, { timeout })
+    await expect(page.locator('.fvi-time')).toHaveText('00:01', { timeout })
     await page.waitForTimeout(Math.max(0, recordMilliseconds - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
     await expect(review(page)).toHaveValue(/\p{Script=Arabic}/u, { timeout })

@@ -255,7 +255,7 @@ describe('Dictation lifecycle', () => {
         session.hooks.time(3)
         session.hooks.final('  نص تجريبي  ')
 
-        expect(events).toEqual(['loading', 'ready', 'started', 'paused', 'resumed', 'partial'])
+        expect(events).toEqual(['loading', 'ready', 'started', 'paused', 'resumed'])
         expect(dialog.progressValue).toHaveBeenCalledWith(4, 10)
         expect(dialog.ready).toHaveBeenCalledOnce()
         expect(dialog.preview).toHaveBeenCalledWith('نص تجريبي')

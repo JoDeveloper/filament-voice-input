@@ -8,13 +8,18 @@
 
 Add **English and Arabic dictation** to Filament `TextInput` and `Textarea` fields. TinyASR turns speech into text in the browser using WebAssembly. Audio stays on the device.
 
+In the next free release, the transcript appears after **Stop** or **Done**.
+The separate paid **Pro** package adds live transcription as you speak and
+fills multiple fields from one Arabic or English recording. Pro is in development.
+
 [العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
 ## Live demo
 
 [**Try inline dictation**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Watch the 12-second recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording) · [v0.3.1 release notes](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
-Speak into either field and watch the waveform as you dictate. Tap **Stop** in the title or **Done** in the notes to insert your text. You can watch the recording without granting microphone access.
+The video shows the live preview included in earlier releases through v0.3.1.
+You can watch it without granting microphone access.
 
 ## Quick start
 
@@ -59,19 +64,24 @@ General Arabic (the default), Gulf Arabic and Sudanese Arabic share one model. E
 
 ## Dictate inline
 
-Tap the microphone and start speaking. Words appear in the field as you speak. The waveform below the text follows your voice.
+Tap the microphone and start speaking. The waveform below the text follows
+your voice. After **Stop** or **Done**, the completed transcript is inserted or
+shown for review.
 
 - **Text input** — tap the red **Stop** button to finish.
 - **Textarea** — pause, resume or tap **Done** in the footer.
 
-Ordinary text is inserted immediately. **Cancel** discards the draft and **Undo** restores the previous value after insertion. Numbers and protected replacements get an inline review. Use `->voiceReviewBeforeInsert()` to review every entry in a field.
+Ordinary text is inserted after recognition finishes. **Cancel** discards the
+draft and **Undo** restores the previous value after insertion. Numbers and
+protected replacements get an inline review. Use `->voiceReviewBeforeInsert()`
+to review every entry in a field.
 
 Automatic activation skips email fields. You can explicitly enable an eligible
 email field with `->voiceInput()`. Passwords, tokens, secrets, one-time codes,
 API keys and fields that are disabled, hidden or read-only stay excluded.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="592" alt="English text input with live speech, Stop, a waveform, a timer and Cancel">
+  <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="592" alt="English text input with recording controls, Stop, a waveform, a timer and Cancel">
 </p>
 
 To dictate **offline**, load each language once while online and keep the page open. An offline draft stays local until you reconnect, so the Livewire-bound field is unchanged until you explicitly insert it.

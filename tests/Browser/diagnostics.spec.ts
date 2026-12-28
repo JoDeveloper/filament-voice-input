@@ -56,26 +56,34 @@ test('diagnostics are deliberate, accessible, and public events do not carry tra
     await page.evaluate(() => {
         const field = document.querySelector<HTMLElement>('[id="form.title"]')
         if (!field) throw new Error('title field missing')
-        const names = ['ready', 'model-loading', 'model-ready', 'started', 'partial', 'completed', 'inserted', 'cancelled', 'error']
+        const names = ['ready', 'model-loading', 'model-ready', 'started', 'completed', 'inserted', 'cancelled', 'error']
         const details: Array<{ name: string; detail: unknown }> = []
+        const partialEvents = { count: 0 }
         for (const name of names)
             field.addEventListener('voice-input:' + name, (event) => {
                 details.push({ name, detail: (event as CustomEvent).detail })
             })
-        Object.assign(window, { voiceEventDetails: details })
+        field.addEventListener('voice-input:partial', () => partialEvents.count++)
+        Object.assign(window, { voiceEventDetails: details, voicePartialEvents: partialEvents })
     })
 
     const field = page.locator('[id="form.title"]')
     await field.fill('')
     await field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]').click()
     await expect(page.locator('[data-voice-action="stop"]')).toBeVisible()
-    await page.waitForTimeout(1850)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await page.locator('[data-voice-action="stop"]').click()
     await expect(field).toHaveValue(/\p{Script=Arabic}/u)
     await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
 
     const details = await page.evaluate(() => window.voiceEventDetails)
+    const partialEvents = await page.evaluate(
+        () => (window as Window & { voicePartialEvents?: { count: number } }).voicePartialEvents?.count ?? 0,
+    )
     expect(details.length).toBeGreaterThan(0)
+    expect(partialEvents).toBe(0)
     expect(JSON.stringify(details)).not.toMatch(/الميس|transcript|samples|pcm|audio/i)
     for (const event of details) {
         expect(Object.keys(event.detail as Record<string, unknown>)).not.toEqual(expect.arrayContaining(['text', 'transcript', 'audio', 'pcm', 'samples', 'words']))

@@ -182,8 +182,7 @@ export class Dictation {
                 level: (rms) => dialog.level(rms),
                 time: (seconds) => dialog.time(seconds),
                 partial: (text) => {
-                    dialog.preview(text)
-                    emit(element, 'partial', { length: text.length })
+                    if (dialog.preview(text)) emit(element, 'partial', { length: text.length })
                 },
                 error: (error) => {
                     if (this.session === session) this.fail(error)

@@ -66,7 +66,7 @@ test('opt-in preload prepares one verified worker and never opens the microphone
     await page.context().setOffline(true)
     const host = page.locator('[id="form.title"]').first().locator('xpath=ancestor::*[@data-voice-input][1]')
     await host.locator('[data-voice-trigger]').click()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|المي/)
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
     expect(await counts(page)).toEqual([1, 1, 0])
     await page.locator('[data-voice-action="cancel"]').click()
     await expect.poll(() => counts(page)).toEqual([1, 1, 1])

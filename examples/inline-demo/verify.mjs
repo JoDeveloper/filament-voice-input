@@ -49,15 +49,16 @@ for (const [locale, clip, pattern, width] of [
                     .waitFor({ timeout: 75000 })
                 assert.equal(await page.locator('.fvi-warning').textContent(), '')
                 assert.equal(await page.locator('#language').isDisabled(), true)
+                const recordingStarted = Date.now()
                 await page.waitForFunction(
-                    () => document.querySelector('.fvi-partial')?.textContent?.trim().length,
+                    () => document.querySelector('.fvi-time')?.textContent?.trim() === '00:01',
                     null,
                     { timeout: 9000 },
                 )
                 await snap(id)
                 assert.equal(await field.inputValue(), '')
                 assert.equal(await page.locator('dialog[open]').count(), 0)
-                await page.waitForTimeout(550)
+                await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
                 await page.locator('[data-voice-action="stop"]').click()
                 await page.locator('.fvi-inline').waitFor({ state: 'detached', timeout: 9000 })
                 const inserted = await field.inputValue()

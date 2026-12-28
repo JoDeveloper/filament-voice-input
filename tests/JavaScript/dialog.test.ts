@@ -212,7 +212,7 @@ describe('VoiceDialog public API', () => {
         const { dialog, root } = createDialog({ language: 'en_US' })
         dialog.recording(false)
         dialog.preview('Please')
-        expect(root.querySelector('.fvi-partial')?.getAttribute('lang')).toBe('en-US')
+        expect(root.textContent).not.toContain('Please')
         dialog.review('Please call', 'Please call', false, false)
         const value = root.querySelector<HTMLTextAreaElement>('textarea')!
         expect(value.lang).toBe('en-US')
@@ -270,12 +270,12 @@ describe('VoiceDialog public API', () => {
         expect(root.querySelector('.fvi-time')?.textContent).toBe('01:05')
         dialog.recording(false)
         dialog.preview('نص مؤقت')
-        expect(root.querySelector('.fvi-partial')?.textContent).toBe('نص مؤقت')
+        expect(root.textContent).not.toContain('نص مؤقت')
         dialog.preview('')
-        expect(root.querySelector('.fvi-partial')?.textContent).toBe('speak')
+        expect(root.querySelector('.fvi-partial')).toBeNull()
         dialog.processing()
         expect(root.dataset.state).toBe('processing')
-        expect(root.querySelector('.fvi-content .fvi-partial')).not.toBeNull()
+        expect(root.querySelector('.fvi-content .fvi-partial')).toBeNull()
     })
 
     it('renders recording controls, waveform levels, pause/resume focus, and stop actions', () => {
@@ -285,7 +285,7 @@ describe('VoiceDialog public API', () => {
         expect(root.querySelector('[data-voice-action="stop"]')).not.toBeNull()
         expect(root.querySelector('[data-voice-action="pause"]')).not.toBeNull()
         expect(root.querySelectorAll('.fvi-wave i')).toHaveLength(14)
-        expect(root.querySelector('.fvi-partial')?.getAttribute('dir')).toBe('auto')
+        expect(root.querySelector('.fvi-partial,.fvi-preview,.fvi-spoken')).toBeNull()
         root.querySelector<HTMLButtonElement>('[data-voice-action="stop"]')!.click()
         expect(actions.stop).toHaveBeenCalledOnce()
 

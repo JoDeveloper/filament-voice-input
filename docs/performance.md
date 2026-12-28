@@ -2,7 +2,14 @@
 
 ## v0.3.0 audio processing changes
 
-These measurements compare the audio processing changes before the inline interface was added. On the test Mac, the median wait from pressing Stop to seeing a populated review fell from 208 ms to 94 ms across both loading modes. All 12 paired comparisons improved. The first words appeared about 45 ms later with lazy loading and 29 ms earlier with preload. These runs show no consistent startup improvement.
+These historical v0.3.0/v0.3.1 measurements compare the audio processing
+changes before the inline interface was added. Partial-event timings describe
+that release UI, not the current free surface: the current package presents
+final text after Stop or Done. On the test Mac, the median wait from pressing
+Stop to seeing a populated review fell from 208 ms to 94 ms across both loading
+modes. All 12 paired comparisons improved. The first words appeared about 45 ms
+later with lazy loading and 29 ms earlier with preload. These runs show no
+consistent startup improvement.
 
 | Median in Chromium | v0.2.0 runtime | Updated runtime |
 | --- | ---: | ---: |

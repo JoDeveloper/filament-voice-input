@@ -34,7 +34,7 @@ test('after an idle worker crash, the next recording reloads the verified cache 
         const stop = page.locator('[data-voice-action="stop"]')
         await expect(stop).toBeVisible()
         const start = Date.now()
-        await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
+        await expect(page.locator('.fvi-time')).toHaveText('00:01')
         // Let the complete 1.262-second fixture reach the recognizer.
         await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - start)))
         await stop.click()

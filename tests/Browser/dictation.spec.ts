@@ -23,22 +23,19 @@ async function record(page: Page, field: Locator, label?: string) {
         await field.evaluate((node) => {
             const times: Record<string, number> = { click: performance.now() }
             Object.assign(window, { voiceTimes: times })
-            for (const name of ['model-ready', 'started', 'partial', 'completed'])
+            for (const name of ['model-ready', 'started', 'completed'])
                 node.addEventListener(
                     'voice-input:' + name,
-                    (event) => {
-                        if (name !== 'partial' || (event as CustomEvent).detail.length)
-                            times[name] ??= performance.now()
+                    () => {
+                        times[name] ??= performance.now()
                     },
-                    { once: name !== 'partial' },
+                    { once: true },
                 )
         })
-    const t = Date.now()
     await trigger(field).click()
     await expectInlineRecording(page)
     const ready = Date.now()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
-    const partial = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
     if (label === 'first') await shot(page, 'recording')
     // Wait until the entire 1.262 s source has played through getUserMedia.
     await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - ready)))
@@ -50,9 +47,7 @@ async function record(page: Page, field: Locator, label?: string) {
         metrics[label] = {
             modelReadyMs: Math.round(times['model-ready'] - times.click),
             listeningMs: Math.round(times.started - times.click),
-            firstPartialMs: Math.round(times.partial - times.started),
             stopToReviewMs: Date.now() - stop,
-            clickToPartialVisibleMs: partial - t,
         }
     }
 }
@@ -63,12 +58,13 @@ test('ordinary text inserts when Stop is pressed and keeps recording inline', as
     await field.fill('')
     await trigger(field).click()
     await expectInlineRecording(page)
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
     await expect(field).toHaveValue('')
     await expect(page.locator('.fi-input-wrp .fvi-stop')).toBeVisible()
     await expect(page.locator('.fi-input-wrp + .fvi-inline .fvi-wave')).toBeVisible()
     await expect(page.locator('dialog[open]')).toHaveCount(0)
-    await page.waitForTimeout(1850)
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
     await expect(field).toHaveValue(/الم[اي]+س/u)
     await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
@@ -81,29 +77,30 @@ test('ordinary textarea keeps its value during capture and inserts inline on Sto
     await field.fill('مسودة محفوظة')
     await trigger(field).click()
     await expectInlineRecording(page)
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
     await expect(field).toHaveValue('مسودة محفوظة')
     await field.evaluate(async (node) => {
         const id = node.closest('[wire\\:id]')!.getAttribute('wire:id')!
         await window.Livewire.find(id).$refresh()
     })
     const footer = page.locator('.fi-input-wrp > .fvi-inline')
-    await expect(page.locator('.fvi-preview .fvi-partial')).toHaveText(/الم/)
-    await expect(field).toHaveClass(/fvi-preview-source/)
+    await expect(page.locator('.fvi-preview')).toHaveCount(0)
+    await expect(page.locator('.fvi-partial')).toHaveCount(0)
     await expect(footer.locator('[data-voice-action="stop"]')).toHaveText('تم')
     await expect(footer.locator('.fvi-wave')).toBeVisible()
     const area = await field.boundingBox()
     const bar = await footer.boundingBox()
     expect(area!.width).toBeGreaterThanOrEqual(bar!.width - 1)
     expect(bar!.y).toBeGreaterThanOrEqual(area!.y + area!.height - 1)
-    await page.waitForTimeout(1850)
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
     await expect(field).toHaveValue(/مسودة محفوظة.*الم[اي]+س/u)
     await expect(page.locator('.fvi-inline .fvi-transcript')).toHaveCount(0)
     await expect(page.locator('dialog[open]')).toHaveCount(0)
 })
 
-test('a narrow RTL field follows the draft and hands control back when typing', async ({ page }) => {
+test('a narrow RTL field stays unchanged during capture and hands control back when typing', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 720 })
     await load(page)
     const field = input(page, 'title')
@@ -114,17 +111,12 @@ test('a narrow RTL field follows the draft and hands control back when typing', 
     )
     await trigger(field).click()
     await expectInlineRecording(page)
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
-    const preview = page.locator('.fvi-preview')
-    await expect(preview).toHaveText(/زيارة المزرعة.*الم/)
-    const box = await preview.boundingBox()
-    const caret = await preview.locator('.fvi-preview-caret').boundingBox()
-    expect(caret!.x).toBeGreaterThanOrEqual(box!.x - 1)
-    expect(caret!.x + caret!.width).toBeLessThanOrEqual(box!.x + box!.width + 1)
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
+    await expect(field).toHaveValue(initial)
+    await expect(page.locator('.fvi-preview')).toHaveCount(0)
     await field.focus()
     await page.keyboard.insertText('يدوياً')
     await expect(field).toHaveValue(initial + 'يدوياً')
-    await expect(preview).toHaveCount(0)
     await expect(inlineSurface(page)).toHaveCount(0)
     await expect(trigger(field)).toBeVisible()
 })
@@ -337,8 +329,9 @@ test('explicit search binding, interruption on removal, sensitive fields and cle
     await action(page, 'cancel').click()
     await mic.click()
     await expect(action(page, 'stop')).toBeVisible()
-    await expect(page.locator('.fvi-partial')).toHaveText(/الم/)
-    await page.waitForTimeout(1300)
+    const recordingStarted = Date.now()
+    await expect(page.locator('.fvi-time')).toHaveText('00:01')
+    await page.waitForTimeout(Math.max(0, 1850 - (Date.now() - recordingStarted)))
     await action(page, 'stop').click()
     await expect(review(page)).toHaveValue(/الم/)
     await action(page, 'insert').click()

@@ -99,7 +99,7 @@ it is not an accuracy claim for Saudi dialects or enterprise vocabulary.
 ## Text was not inserted
 
 The inline review keeps the existing value and requires an explicit insert
-action. Ordinary dictation inserts when Stop is pressed and can be undone from
+action. Ordinary dictation inserts when Stop or Done is used and can be undone from
 the toast. Check the selected insertion mode and the field's `maxlength`. The
 adapter refuses insertion when the field changed during recording, was
 removed, became hidden, or is no longer eligible. Copy the reviewed transcript
