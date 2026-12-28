@@ -1,4 +1,5 @@
 import type { VoiceConfig, VoiceOptions, InsertMode } from '../types'
+import { NumericReview } from '../arabic/NumericReview'
 import { spokenNumbers } from '../arabic/SpokenNumbers'
 import { button, el } from './elements'
 
@@ -88,12 +89,20 @@ export class VoiceDialog {
         this.controls.replaceChildren(this.action('cancel', this.actions.cancel, 'quiet'))
     }
 
+    private languageLabel(language: string): string {
+        const tag = language.replaceAll('_', '-').toLowerCase()
+        if (tag === 'ar') return this.messages.arabic
+        if (tag === 'ar-sd') return this.messages.sudaneseArabic || language
+        if (tag === 'ar-gulf') return this.messages.gulfArabic || language
+        return language
+    }
+
     choose() {
         this.screen('language', 'privacy')
         const select = el('select', 'select')
         select.setAttribute('aria-label', this.messages.language)
         for (const lang of new Set([this.options.language, ...this.options.languages])) {
-            select.add(new Option(lang === 'ar' ? this.messages.arabic : lang, lang))
+            select.add(new Option(this.languageLabel(lang), lang))
         }
         this.content.append(select)
         this.controls.prepend(this.action('startNow', () => this.actions.again(select.value), 'primary'))
@@ -102,8 +111,7 @@ export class VoiceDialog {
 
     preparing() {
         this.screen('preparing', 'privacy')
-        this.language.textContent =
-            this.options.language === 'ar' ? this.messages.arabic : this.options.language
+        this.language.textContent = this.languageLabel(this.options.language)
         this.partial.textContent = ''
         this.download.textContent = ''
         this.time(0)
@@ -236,26 +244,34 @@ export class VoiceDialog {
             },
             'quiet',
         )
+        const restore = this.action(
+            'restore',
+            () => {
+                value.value = restoreTarget
+                value.dispatchEvent(new Event('input', { bubbles: true }))
+                value.focus()
+            },
+            'quiet',
+        )
         value.addEventListener('input', () => {
             copy.textContent = this.messages.copy
+            // A reviewer can supply a number the recognizer missed entirely.
+            // Keep any earlier warning and never insert an edited value here.
+            if (!numericReview && NumericReview.requiresReview(value.value)) {
+                numericReview = true
+                this.root.dataset.numericReview = 'true'
+                this.warning.textContent = [this.warning.textContent, this.messages.numericReview]
+                    .filter(Boolean)
+                    .join(' ')
+                if (!restore.parentNode) tools.append(restore)
+            }
             renderNumberSuggestions()
         })
         tools.append(
             copy,
             this.action('again', () => this.actions.again(this.options.language), 'quiet'),
         )
-        if (text !== raw || hasDifferentRecognition || numericReview)
-            tools.append(
-                this.action(
-                    'restore',
-                    () => {
-                        value.value = restoreTarget
-                        value.dispatchEvent(new Event('input', { bubbles: true }))
-                        value.focus()
-                    },
-                    'quiet',
-                ),
-            )
+        if (text !== raw || hasDifferentRecognition || numericReview) tools.append(restore)
         const renderNumberSuggestions = () => {
             suggestions.replaceChildren()
             if (!numericReview) {

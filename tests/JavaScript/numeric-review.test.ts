@@ -113,3 +113,22 @@ it.each(['العقد رقم.', 'كود الدخول', 'أحد عشر', 'عندن
         expect(NumericReview.requiresReview(text)).toBe(true)
     },
 )
+
+it.each(['رقم الموبايل', 'رقم التلفون', 'رقم التليفون', 'رقم الحوالة', 'رقم الآيبان', 'رقم المعاملة'])(
+    'requires review when a phone or payment identifier is missing after %s',
+    (text) => expect(NumericReview.analyze(text).hasIdentifier).toBe(true),
+)
+
+it.each(['المبلغ بالجنيه السوداني', 'قيمة الحوالة', 'مبلغ التحويل', 'المبلغ بالريال القطري'])(
+    'flags an amount cue even if no digits were recognized in %s',
+    (text) => expect(NumericReview.analyze(text).hasAmount).toBe(true),
+)
+
+it.each(['الجنيه السوداني عملة', 'الموبايل مغلق', 'هذه حوالة بنكية', 'تمت المعاملة'])(
+    'does not flag ordinary phrases such as %s',
+    (text) => expect(NumericReview.requiresReview(text)).toBe(false),
+)
+
+it('requests review for a colloquial fraction without assigning it a value', () => {
+    expect(NumericReview.requiresReview('تلتين جنيه')).toBe(true)
+})

@@ -1,0 +1,40 @@
+import { expect, test } from '@playwright/test'
+
+test('switches from Sudanese to Gulf Arabic without fetching a second model', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (request) => {
+        if (new URL(request.url()).pathname.endsWith('/ar.tzf.gz')) requests.push(request.url())
+    })
+    await page.goto('/voice-input')
+    const field = page.locator('[id="form.field_report"]')
+    const button = field.locator('xpath=ancestor::*[@data-voice-input][1]').locator('[data-voice-trigger]')
+    const action = (name: string) => page.locator(`[data-voice-action="${name}"]`)
+    const original = await field.inputValue()
+    for (const [locale, label] of [
+        ['ar-SD', 'العربية السودانية'],
+        ['ar-Gulf', 'العربية الخليجية'],
+    ]) {
+        await button.click()
+        const picker = page.locator('.fvi-dialog select')
+        await expect(picker.locator('option')).toHaveText([
+            'العربية',
+            'العربية الخليجية',
+            'العربية السودانية',
+        ])
+        await picker.selectOption(locale)
+        await action('startNow').click()
+        await expect(action('stop')).toBeVisible()
+        await expect(page.locator('.fvi-language')).toHaveText(label)
+        await expect(page.locator('.fvi-partial')).toHaveText(/الم|الما|المي/u)
+        await page.waitForTimeout(1500)
+        await action('stop').click()
+        const review = page.locator('.fvi-transcript')
+        await expect(review).toHaveValue(/الم[اي]+س/u)
+        await review.fill(locale === 'ar-SD' ? 'رقم الحوالة صفر صفر اتنين تمانية' : 'العدد ثلاثطاش ألف')
+        await action('replaceNumber').click()
+        await expect(review).toHaveValue(locale === 'ar-SD' ? 'رقم الحوالة 0028' : 'العدد 13000')
+        await action('cancel').click()
+        await expect(field).toHaveValue(original)
+    }
+    expect(requests).toHaveLength(1)
+})

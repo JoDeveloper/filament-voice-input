@@ -126,6 +126,7 @@ final class VoiceInputDemo extends Page
                                     ->voiceReviewBeforeInsert(),
                                 Textarea::make('field_report')
                                     ->label('تقرير زيارة ميدانية')
+                                    ->voiceLanguages(['ar', 'ar-Gulf', 'ar-SD'])
                                     ->rows(4)
                                     ->voiceInput()
                                     ->voiceShowTimer()

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.2-alpha.1 · Private development
+
+- Offer general, Gulf and Sudanese Arabic in the demo's dialect picker. Preserve Arabic region selection when a locale includes a script or Unicode numbering preference.
+- Shorten Gulf speech hints. Add Gulf and Sudanese number forms, preserve leading zeros after phone and transfer labels and recognize separate digits joined by Arabic waw.
+- Offer conversion for numbers typed during review. Preserve the original reading and require explicit insertion. Check Arabic-Indic and Persian identifiers using the same conservative second pass.
+- Add mobile touch checks and a paired benchmark option. See [real-voice results and device limits](docs/preview-0.1.2.md).
+
 ## 0.1.1 · 2026-12-28
 
 First stable release on the private GitHub repository. This release includes both 0.1.1 previews and keeps the runtime from alpha.2 unchanged.

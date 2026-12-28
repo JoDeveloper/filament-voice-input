@@ -43,6 +43,10 @@ The package manifest should be at
 available when deploying from a path repository. The ZIP excludes dependencies
 and model weights. Prepare those separately for a disconnected server.
 
+### Private preview
+
+The v0.1.2 preview is available from the local build only. To run this working tree, follow the [demo instructions](../examples/demo/README.md). To try the verified archive in a separate application, copy both `filament-voice-input-0.1.2-alpha.1.zip` and its `.zip.sha256` file from the local `release/` folder. Follow the ZIP steps above, substituting `0.1.2-alpha.1` for `0.1.1` in both filenames, the path repository version and the Composer requirement. Keep production pinned to the stable tag while evaluating the preview.
+
 ## Engine assets and model
 
 `voice-input:install` copies the generated files in `dist/` to

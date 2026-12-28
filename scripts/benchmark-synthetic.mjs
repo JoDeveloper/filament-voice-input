@@ -8,6 +8,8 @@
  * --gulf uses the Gulf regression fixture and a single ar-Gulf decoder locale.
  * --previous PATH runs the candidate and an extracted previous tree on the
  * exact same PCM in alternating order. The previous tree is read only.
+ * --match-locales uses the same decoder tag and each build's own number
+ * parser. Omit for historical builds that predate Gulf routing and parsing.
  */
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -22,10 +24,12 @@ import { spokenNumbers } from '../resources/js/arabic/SpokenNumbers.ts'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const gulf = process.argv.includes('--gulf')
 const paired = process.argv.includes('--paired')
+const matched = process.argv.includes('--match-locales')
 const previousArg = process.argv.indexOf('--previous')
 if (previousArg >= 0 && (!process.argv[previousArg + 1] || process.argv[previousArg + 1].startsWith('--')))
     throw new Error('--previous requires the path to an extracted prior source tree')
 const previousRoot = previousArg >= 0 ? resolve(process.argv[previousArg + 1]) : null
+if (matched && !previousRoot) throw new Error('--match-locales requires --previous PATH')
 const sourceManifest = gulf ? 'tests/Fixtures/gulf-evaluation.json' : 'tests/Fixtures/arabic-benchmark.json'
 const source = JSON.parse(await readFile(resolve(root, sourceManifest), 'utf8'))
 const sentences = gulf
@@ -163,8 +167,8 @@ function numericValue(value) {
     return [...digits, ...words].join(' ')
 }
 
-function semanticNumbers(value) {
-    return spokenNumbers(String(value))
+function semanticNumbers(value, parse = spokenNumbers) {
+    return parse(String(value))
         .map((item) => item.digits)
         .join(' ')
 }
@@ -318,6 +322,12 @@ const oldRuntimeModule = previousRoot
     ? await import(pathToFileURL(resolve(previousRoot, 'resources/js/engines/TinyAsrRuntime.ts')).href)
     : null
 
+const previousNumbers = matched
+    ? (await import(pathToFileURL(resolve(previousRoot, 'resources/js/arabic/SpokenNumbers.ts')).href))
+          .spokenNumbers
+    : spokenNumbers
+if (typeof previousNumbers !== 'function') throw new Error('Missing previous number parser')
+
 try {
     const [modelGzip, vadGzip] = await Promise.all([
         readFile(resolve(assets, 'ar.tzf.gz')),
@@ -355,7 +365,8 @@ try {
                     if (portable) portableResult = recognize(portable, input, sentence.locale)
                 }
                 const runPrevious = () => {
-                    if (previous) previousResult = recognize(previous, input, 'ar')
+                    if (previous)
+                        previousResult = recognize(previous, input, matched ? sentence.locale : 'ar')
                 }
                 if (candidateFirst) {
                     runCandidate()
@@ -415,7 +426,7 @@ try {
                     row.previous_duration_seconds = previousResult.duration_seconds
                     row.previous_scores = scores(sentence.text, previousResult.transcript)
                     row.previous_numeric_semantic_observed = expectedSemantic
-                        ? semanticNumbers(previousResult.transcript) || null
+                        ? semanticNumbers(previousResult.transcript, previousNumbers) || null
                         : null
                     row.previous_numeric_semantic_exact = expectedSemantic
                         ? row.previous_numeric_semantic_observed === expectedSemantic
@@ -589,6 +600,8 @@ const report = {
 }
 if (previousRoot) {
     report.comparison = {
+        previous_language: matched ? report.requested_language : 'ar',
+        previous_number_parser: matched ? 'previous' : 'candidate',
         previous_source: `extracted tree ${basename(previousRoot)}`,
         candidate: { summaries, groups: groupedSummary() },
         previous: {

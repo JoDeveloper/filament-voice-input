@@ -66,32 +66,57 @@ function addWords(kind: ItemKind, value: number, words: readonly string[], optio
 
 addWords('unit', 0, ['صفر'])
 addWords('unit', 1, ['واحد', 'واحدة'])
-addWords('unit', 2, ['اثنان', 'اثنين', 'اثنا', 'اثني', 'اثنتان', 'اثنتين', 'ثنتان', 'ثنتين'])
-addWords('unit', 3, ['ثلاثة', 'ثلاثه', 'ثلاث'])
+addWords('unit', 2, [
+    'اثنان',
+    'اثنين',
+    'اثنا',
+    'اثني',
+    'اثنتان',
+    'اثنتين',
+    'ثنتان',
+    'ثنتين',
+    // Common Sudanese and Egyptian-style spoken forms.
+    'اتنين',
+])
+addWords('unit', 3, ['ثلاثة', 'ثلاثه', 'ثلاث', 'تلاتة', 'تلاته', 'تلات'])
 addWords('unit', 4, ['أربعة', 'اربعة', 'أربعه', 'اربعه', 'أربع', 'اربع'])
 addWords('unit', 5, ['خمسة', 'خمسه', 'خمس'])
 addWords('unit', 6, ['ستة', 'سته', 'ست'])
 addWords('unit', 7, ['سبعة', 'سبعه', 'سبع'])
-addWords('unit', 8, ['ثمانية', 'ثمانيه', 'ثمان', 'ثماني'])
+addWords('unit', 8, ['ثمانية', 'ثمانيه', 'ثمان', 'ثماني', 'تمانية', 'تمانيه', 'تمان'])
 addWords('unit', 9, ['تسعة', 'تسعه', 'تسع'])
 
 addWords('teen', 10, ['عشر', 'عشرة', 'عشره'])
 addWords('teen', 11, ['حدعش', 'حداشر', 'احدعش', 'احدعشر', 'حدعشر'])
-addWords('teen', 12, ['اثنعش', 'اثناعش', 'اثنعشر', 'اثناشر', 'ثنعش', 'ثنتعش', 'اثناعشر'])
+addWords('teen', 12, [
+    'اثنعش',
+    'اثناعش',
+    'اثنعشر',
+    'اثناشر',
+    'ثنعش',
+    'ثنتعش',
+    'اثناعشر',
+    'اتناشر',
+    'اثنطعش',
+    'اثنطاش',
+])
 for (const [i, stem] of ['ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع'].entries()) {
     addWords(
         'teen',
         13 + i,
-        ['طعش', 'تعش', 'عش', 'تاشر', 'عشر'].map((end) => stem + end),
+        ['طعش', 'طاش', 'تعش', 'عش', 'تاشر', 'عشر'].map((end) => stem + end),
     )
 }
+addWords('teen', 13, ['تلتاشر', 'تلاتاشر'])
+addWords('teen', 16, ['ستاشر'])
+addWords('teen', 18, ['تمنتاشر', 'تمانتاشر', 'ثمنطعش', 'ثمنطاش'])
 addWords('tens', 20, ['عشرون', 'عشرين'])
-addWords('tens', 30, ['ثلاثون', 'ثلاثين'])
+addWords('tens', 30, ['ثلاثون', 'ثلاثين', 'تلاتون', 'تلاتين'])
 addWords('tens', 40, ['أربعون', 'اربعون', 'أربعين', 'اربعين'])
 addWords('tens', 50, ['خمسون', 'خمسين'])
 addWords('tens', 60, ['ستون', 'ستين'])
 addWords('tens', 70, ['سبعون', 'سبعين'])
-addWords('tens', 80, ['ثمانون', 'ثمانين'])
+addWords('tens', 80, ['ثمانون', 'ثمانين', 'تمانون', 'تمانين'])
 addWords('tens', 90, ['تسعون', 'تسعين'])
 
 addWords('hundred-multiplier', 100, ['مئة', 'مائه', 'مئه', 'مية', 'ميه'])
@@ -113,6 +138,8 @@ for (const [i, stem] of ['ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ث
         ['مية', 'مئة', 'مائة'].map((end) => stem + end),
     )
 }
+addWords('hundred-direct', 300, ['تلاتمية', 'تلاتميه', 'تلاتمائة'])
+addWords('hundred-direct', 800, ['تمنمية', 'تمنميه', 'تمنمائة'])
 
 const digitValue = (value: string) => value.replace(/[٠-٩۰-۹]/gu, (c) => String(c.charCodeAt(0) & 15))
 const connector = item('connector', 0)
@@ -198,7 +225,7 @@ function cardinal(tokens: Token[]): string | null {
 // Decode a sequence as individual digits only with a clear serial-number
 // cue. Other adjacent unit words stay separate, e.g. an enumeration.
 const SERIAL =
-    /(?:^|\s)(?:و?رقم|الرقم|الجوال|الهاتف|رمز|كود)(?:\s+(?:الطلب|المعاملة|التذكرة|البلاغ|التواصل|الملف|الجوال|الهوية|العقد|الهاتف|التحقق|السري|الدخول|الفاتورة|الحساب|المرجع|الشحنة))?(?:\s+هو)?\s*[:،]?\s*$/u
+    /(?:^|\s)(?:و?رقم|الرقم|الجوال|الهاتف|رمز|كود)(?:\s+(?:الطلب|المعاملة|التذكرة|البلاغ|التواصل|الملف|الجوال|الهوية|العقد|الهاتف|التحقق|السري|الدخول|الفاتورة|الحساب|المرجع|الشحنة|الحوالة|الموبايل|التلفون|التليفون))?(?:\s+هو)?\s*[:،]?\s*$/u
 const PROTECTED =
     /(?:https?:\/\/|ftp:\/\/|www\.)[^\s<>"]+|[^\s@]+@[^\s@]+|[0-9٠-٩۰-۹]+(?:[ \t]*[.:/٫٬,،\-–—_][ \t]*[0-9٠-٩۰-۹]+)+(?:[ \t]+(?:آلاف|ألف|الف|مليون|مليار))?/giu
 
@@ -247,7 +274,15 @@ export function spokenNumbers(text: string): SpokenNumberMatch[] {
         const end = start + raw.length
         const previous = run.at(-1)
         if (previous && !/^[ \t]+$/u.test(visible.slice(previous.end, start))) flush()
-        const blocked = /[\p{L}\p{N}_#/@\-–—]/u.test((visible[start - 1] ?? '') + (visible[end] ?? ''))
+        // TinyASR often attaches the conjunction to a digit run ("6 و9").
+        // Keep the waw outside the span so replacing a value preserves it.
+        const afterWaw =
+            DIGIT_RUN_RE.test(raw) &&
+            visible[start - 1] === 'و' &&
+            (start === 1 || /\s/u.test(visible[start - 2]))
+        if (afterWaw) flush()
+        const before = afterWaw ? '' : (visible[start - 1] ?? '')
+        const blocked = /[\p{L}\p{N}_#/@\-–—]/u.test(before + (visible[end] ?? ''))
         let entry = blocked ? undefined : tokenItem(raw)
         if (
             !blocked &&

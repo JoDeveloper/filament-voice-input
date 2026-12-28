@@ -1,5 +1,9 @@
 # تجربة الإدخال الصوتي
 
+في حقل **تقرير زيارة ميدانية** اضغط الميكروفون واختر العربية أو العربية الخليجية أو العربية السودانية. جرّب «رقم الحوالة صفر صفر اتنين تمانية» وتأكّد من بقاء الصفرين في الاقتراح قبل إدراجه.
+
+Use the **تقرير زيارة ميدانية** field to test the dialect picker. Each recording lets you choose general, Gulf or Sudanese Arabic. The other fields keep their existing settings.
+
 This Laravel 13 / Filament 5 application consumes the package via a relative Composer path repository. Use PHP 8.4 with SQLite, intl and the usual Laravel extensions. The demo generates a local app key and runs without a permanent database. It has no authentication and uses local debugging settings. Bind it to loopback only.
 
 From the package root, run the following.

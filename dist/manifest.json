@@ -42,13 +42,13 @@
     },
     "js": {
       "file": "voice-input.js",
-      "bytes": 84742,
-      "sha256": "679b19c6339f7860b8230f495ec6cc0c83b9185aaf944ee22925b3e44b5fa633"
+      "bytes": 85949,
+      "sha256": "bf7069488b3efb3f67296ed3e881b6b3537cc51c1cfd18d5cfb5628fbe1c3289"
     },
     "worker": {
       "file": "tinyasr-worker.js",
-      "bytes": 5944,
-      "sha256": "f7dac1403b06ebc29c83e53c63682ffd5289f492d7fcbd86c0bcd64120baad14"
+      "bytes": 6045,
+      "sha256": "edc533a5586f57039de798761618a4fff22d342e67993c56ac92733dc848fce3"
     },
     "worklet": {
       "file": "capture-worklet.js",

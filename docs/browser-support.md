@@ -9,7 +9,9 @@ The test machine was an Apple M4 running macOS 27.4. Results describe specific t
 | Playwright Firefox 162.0.1 | Passed | Arabic recognition, review and insertion using a Web Audio stream in an isolated test profile. |
 | Chrome and Edge branded builds | Unverified | Test device selection, capture permission, policy, cache and worker behavior separately. |
 | Safari on macOS and iOS | Unverified | WebKit coverage does not establish Safari permission, interruption, Web Audio resumption or storage behavior. |
-| Android, iPadOS and physical phones | Unverified | The 390 × 844 dark-mode screenshot is Chromium viewport emulation. |
+| Huawei TLR-LX9, Android 12 | Partial | Physical phone using Huawei Browser over USB loopback. The real model, worker, recorded speech, Arabic labels, conversion and restore passed. Microphone capture and hardware interruptions were outside this test. |
+| Pixel 7 and iPhone 13 browser profiles | Emulation passed | Touch, RTL, local recognition, dialect choice, number review, insertion and undo. See [the preview report](preview-0.1.2.md). |
+| Physical iPhones and iPads | Unverified | Test Safari and microphone permissions on hardware before deployment. |
 
 ## What to check
 

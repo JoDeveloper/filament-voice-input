@@ -6,6 +6,8 @@ import type { InsertMode, VoiceConfig, VoiceOptions } from '../../resources/js/t
 const messageKeys = [
     'language',
     'arabic',
+    'sudaneseArabic',
+    'gulfArabic',
     'privacy',
     'preparing',
     'downloading',
@@ -212,6 +214,24 @@ describe('VoiceDialog public API', () => {
         expect(actions.again).toHaveBeenCalledWith('en')
     })
 
+    it('labels Sudanese and Gulf choices without changing the language passed to the engine', () => {
+        const { root, actions, dialog } = createDialog({
+            language: 'ar-SD',
+            languages: ['ar', 'ar-Gulf', 'ar-SD', 'custom'],
+        })
+        expect(root.querySelector('.fvi-language')?.textContent).toBe('sudaneseArabic')
+        dialog.choose()
+        const select = root.querySelector<HTMLSelectElement>('select')!
+        expect([...select.options].map((option) => option.text)).toEqual([
+            'sudaneseArabic',
+            'arabic',
+            'gulfArabic',
+            'custom',
+        ])
+        root.querySelector<HTMLButtonElement>('[data-voice-action="startNow"]')!.click()
+        expect(actions.again).toHaveBeenCalledWith('ar-SD')
+    })
+
     it('prepares and reports actual model progress', () => {
         const { dialog, root } = createDialog()
         dialog.preparing()
@@ -384,4 +404,19 @@ describe('VoiceDialog public API', () => {
         expect(document.querySelector('.fvi-dialog')).toBeNull()
         expect(HTMLDialogElement.prototype.close as ReturnType<typeof vi.fn>).toHaveBeenCalled()
     })
+})
+
+it('offers number review when a user adds a number to an initially nonnumeric transcript', () => {
+    const { dialog, root, actions } = createDialog()
+    dialog.review('الرقم معروف', 'الرقم معروف', false, false, false)
+    const value = root.querySelector<HTMLTextAreaElement>('.fvi-transcript')!
+    value.value = 'رقم الحوالة صفر صفر اتنين تمانية'
+    value.dispatchEvent(new Event('input'))
+    expect(root.dataset.numericReview).toBe('true')
+    expect(root.querySelector('.fvi-warning')?.textContent).toContain('numericReview')
+    root.querySelector<HTMLButtonElement>('[data-voice-action="replaceNumber"]')!.click()
+    expect(value.value).toBe('رقم الحوالة 0028')
+    expect(actions.insert).not.toHaveBeenCalled()
+    root.querySelector<HTMLButtonElement>('[data-voice-action="restore"]')!.click()
+    expect(value.value).toBe('الرقم معروف')
 })

@@ -4,6 +4,8 @@
 
 Add Arabic dictation to a Filament `TextInput` or `Textarea` with `->voiceInput()`. Users can pause, review the transcript, check spoken numbers and insert the text into the form. TinyASR runs in the browser. Audio stays on the device.
 
+**Private v0.1.2 preview** · The installation commands below use the latest stable tag. To try the dialect picker in this checkout, open the [local demo](examples/demo/README.md) or [install the preview ZIP](docs/installation.md#private-preview).
+
 | Dictate in a Filament form | Review before inserting |
 | --- | --- |
 | [![Arabic dictation with a live transcript](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Editable Arabic transcript in the review dialog](docs/screenshots/review.png)](docs/screenshots/review.png) |
@@ -50,6 +52,8 @@ $panel->plugin(
 ```
 
 Use `ar` for general Arabic. The regional codes `ar-SA`, `ar-KW`, `ar-AE`, `ar-BH`, `ar-OM` and `ar-QA` select a shared Gulf Arabic profile using the same model.
+
+For Sudanese Arabic, use `->voiceLanguage('ar-SD')`. To let the user choose before each recording, add `->voiceLanguages(['ar', 'ar-Gulf', 'ar-SD'])`. All three share one model download. See [dialect selection and number review](docs/arabic.md).
 
 ### 3. Enable a field
 

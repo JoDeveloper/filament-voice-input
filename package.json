@@ -11,6 +11,7 @@
     "verify": "node scripts/verify-assets.mjs",
     "test": "vitest run tests/JavaScript",
     "browser": "playwright test",
+    "browser:mobile": "node scripts/test-mobile.mjs",
     "stress": "playwright test --config=playwright.stress.config.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.browser.json && tsc -p tsconfig.tests.json",
     "lint": "eslint resources/js tests/JavaScript tests/Browser tests/Stress playwright*.config.ts",

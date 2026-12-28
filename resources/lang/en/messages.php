@@ -66,6 +66,8 @@ return [
     'local' => 'Audio is processed on your device',
     'language' => 'Dictation language',
     'arabic' => 'Arabic',
+    'gulfArabic' => 'Gulf Arabic',
+    'sudaneseArabic' => 'Sudanese Arabic',
     'restore' => 'Original transcript',
     'startNow' => 'Start dictation',
     'unit' => 'MiB',

@@ -31,6 +31,7 @@ export declare class VoiceDialog {
     constructor(config: VoiceConfig, options: VoiceOptions, actions: Actions);
     private action;
     private screen;
+    private languageLabel;
     choose(): void;
     preparing(): void;
     progressValue(loaded: number, total: number): void;

@@ -108,6 +108,7 @@ def browser_engines(source, demo, port):
             else:
                 raise ValueError("The isolated demo server did not start.")
             run("node", "scripts/test-browser-engines.mjs", "chromium", "webkit", "firefox", cwd=source, **env)
+            run("node", "scripts/test-mobile.mjs", cwd=source, **env)
         finally:
             server.terminate()
 

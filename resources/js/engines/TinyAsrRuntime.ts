@@ -12,7 +12,7 @@ export type RecognitionEvent =
 
 const RATE = 16_000
 const GULF_WORDS =
-    'أبغى أبي ودي نبي نبغى عطني خلونا خلنا تكفى وش شنو شلون وين ليش متى الحين توه توني بكرة باكر عقب هالشي زين واجد وايد خلاص أبشر تقدر ممكن عندكم'
+    'وش شنو شلون وين ليش الحين بكرة باكر زين واجد وايد خلاص أبشر تكفى ودي أبغى عندكم خلونا خلنا'
 
 /** Keep only recent PCM. Times on committed words are absolute, in seconds. */
 export class IdentifierWindow {
@@ -43,7 +43,7 @@ export class IdentifierWindow {
             if (!/^(?:و?رقم|بالرقم|الرقم)$/u.test(label)) continue
             let index = i
             if (
-                /^(?:الطلب|المعاملة|المرجع|الشحنة|التذكرة|الملف|العقد|الفاتورة|البلاغ|الهوية|الحساب)$/u.test(
+                /^(?:الطلب|المعاملة|المرجع|الشحنة|التذكرة|الملف|العقد|الفاتورة|البلاغ|الهوية|الحساب|الحوالة|الجوال|الهاتف|الموبايل|التلفون|التليفون)$/u.test(
                     words[index].text,
                 )
             )
@@ -61,7 +61,7 @@ export class IdentifierWindow {
         next: Word | undefined,
         decode: (audio: Float32Array) => string,
     ) {
-        const match = /^([0-9]{3,12})([.،؟!]?)$/u.exec(word.text)
+        const match = /^([0-9]{3,12}|[٠-٩]{3,12}|[۰-۹]{3,12})([.،؟!]?)$/u.exec(word.text)
         if (
             !match ||
             word.join ||
@@ -99,9 +99,12 @@ export class IdentifierWindow {
             const heard = decode(audio).replace(/[.،؟!]$/u, '')
             // Accept a digit string or individual digits. Never concatenate
             // groups such as two distinct two-digit numbers.
-            if (!/^(?:[0-9]+|[0-9](?:،? [0-9])+)$/u.test(heard)) return
+            if (!/^(?:[0-9٠-٩۰-۹]+|[0-9٠-٩۰-۹](?:،? [0-9٠-٩۰-۹])+)$/u.test(heard)) return
             const alternative = heard.replace(/[، ]/gu, '')
             if (alternative.length !== digits.length + 1) return
+            // Reject a second reading that switches numeral systems, even
+            // when just the additional digit uses a different script.
+            if (!/^(?:[0-9]+|[٠-٩]+|[۰-۹]+)$/u.test(alternative)) return
             // Only a single internal omission qualifies. Keep both readings
             // for explicit comparison in review, even with auto-insert on.
             for (let i = 1; i < digits.length; i++) {

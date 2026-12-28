@@ -21,6 +21,19 @@ describe('spokenNumbers', () => {
         ])
     })
 
+    it('supports conservative Sudanese colloquial forms', () => {
+        expect(spokenNumbers('السعر تلاتمية وخمسة وعشرين جنيه')).toEqual([
+            { start: 6, end: 26, raw: 'تلاتمية وخمسة وعشرين', digits: '325' },
+        ])
+        expect(spokenNumbers('العدد اتنين وتلتاشر وتمانية')).toEqual([
+            { start: 6, end: 11, raw: 'اتنين', digits: '2' },
+            { start: 12, end: 19, raw: 'وتلتاشر', digits: '13' },
+            { start: 20, end: 27, raw: 'وتمانية', digits: '8' },
+        ])
+        expect(spokenNumbers('اتناشر ألف، واتنين').map(({ digits }) => digits)).toEqual(['12000', '2'])
+        expect(spokenNumbers('تمنمية جنيه')).toEqual([{ start: 0, end: 6, raw: 'تمنمية', digits: '800' }])
+    })
+
     it('recognizes digit runs while preserving leading zeroes', () => {
         expect(spokenNumbers('الرمز ٠٠١٢٣٤ ثم 150 ألف')).toEqual([
             { start: 6, end: 12, raw: '٠٠١٢٣٤', digits: '001234' },
@@ -73,6 +86,11 @@ it.each([
     ['مئتين وثلاثة وعشرين', '223'],
     ['مليون وثلاثمية وخمسين ألف وسبعة', '1350007'],
     ['مليارين وميتين ألف', '2000200000'],
+    ['تلاتين جنيه', '30'],
+    ['تمانية ألف', '8000'],
+    ['اربعتاشر يوم', '14'],
+    ['تمنتاشر يوم', '18'],
+    ['تسعتاشر يوم', '19'],
     ['مائة و خمسة و عشرون', '125'],
     ['العدد مئة وخمسون ألف ريال', '150000'],
     ['القيمة 150 ألف ريال', '150000'],
@@ -110,4 +128,48 @@ it.each([
     ['مئتي ألف وخمسة وعشرين', '200025'],
 ])('keeps the full value when a number is in a longer phrase %s', (text, expected) => {
     expect(spokenNumbers(text).map((t) => t.digits)).toEqual([expected])
+})
+
+it.each([
+    ['اتنين@example.com', []],
+    ['KPI-تلاتة', []],
+    ['الوقت 12:30 وتمانية', [{ raw: 'وتمانية', digits: '8' }]],
+    ['السعر 12.75 ألف وتلاتمية', [{ raw: 'وتلاتمية', digits: '300' }]],
+])('keeps Sudanese number-looking fragments protected: %s', (text, expected) => {
+    expect(spokenNumbers(text).map(({ raw, digits }) => ({ raw, digits }))).toEqual(expected)
+})
+
+it.each([
+    ['رقم الموبايل صفر تسعة تلاتة اتنين', '0932'],
+    ['رقم الحوالة هو صفر صفر اتنين تمانية', '0028'],
+    ['رقم الجوال صفر خمسة ثنتين ثمان', '0528'],
+    ['رقم التلفون صفر تمانية ستة سبعة', '0867'],
+    ['رقم المعاملة هو صفر سبعه اثنين اثنين', '0722'],
+    ['اثنطعش ألف وخمسمية', '12500'],
+    ['ثلاثطاش ألف', '13000'],
+    ['أربعطاش', '14'],
+    ['ستاشر', '16'],
+    ['ثمنطعش', '18'],
+    ['تسعطاش', '19'],
+])('parses the full dialect number in %s', (text, digits) => {
+    expect(spokenNumbers(text).map((match) => match.digits)).toEqual([digits])
+})
+
+it('never interprets the colloquial fraction two thirds as thirty', () => {
+    expect(spokenNumbers('باقي تلتين المبلغ')).toEqual([])
+    expect(spokenNumbers('تلتين جنيه')).toEqual([])
+})
+
+it.each([
+    ['بين 6 و9', ['6', '9']],
+    ['المجموع ١٠ و٠٠۷', ['10', '007']],
+    ['الأول 4 آلاف و5 آلاف', ['4000', '5000']],
+    ['مبلغ و9 آلاف', ['9000']],
+    ['موعد 6:45 و9:30', []],
+    ['الموعد و27/6', []],
+    ['سجل ABCو9 والمرجع ID-و9', []],
+    ['اسم و9ABC', []],
+    ['رابط https://example.test/و9', []],
+] as const)('keeps separate values and protects structured input in %s', (text, digits) => {
+    expect(spokenNumbers(text).map((match) => match.digits)).toEqual(digits)
 })

@@ -1,5 +1,7 @@
 # Filament Voice Input · 0.1.1
 
+This page records the stable build. See the [private 0.1.2 preview report](preview-0.1.2.md) for the latest voice and mobile tests.
+
 [Private GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1) · [Installation and upgrades](installation.md)
 
 See the [current measurements](recognition.md), [review controls](arabic.md) and [earlier performance study](performance.md). Keep manual review enabled for official records.

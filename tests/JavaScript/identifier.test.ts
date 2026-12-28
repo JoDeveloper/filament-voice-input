@@ -107,3 +107,30 @@ it('accepts isolated serial digits after a labelled noun phrase, leaving the fol
     })
     expect(result[2]).toMatchObject({ text: '00531', originalText: '0531' })
 })
+
+it.each([
+    ['الحوالة', '٠٧٤٢.', '٠ ٠ ٧ ٤ ٢.', '٠٠٧٤٢.'],
+    ['التلفون', '۰۷۴۲', '۰۰۷۴۲', '۰۰۷۴۲'],
+    ['الجوال', '0742', '0، 0، 7، 4، 2', '00742'],
+    ['الموبايل', '0742', '00742', '00742'],
+])(
+    'compares a second local reading of رقم %s while preserving its numeral system',
+    (noun, first, heard, second) => {
+        const win = new IdentifierWindow()
+        win.append(audio(6))
+        const input = [{ text: 'رقم', end: 0.3 }, ...words(first, noun)]
+        win.inspect(input, () => heard)
+        expect(input[2]).toMatchObject({ originalText: first, text: second })
+    },
+)
+
+it.each(['٠0٧٤٢', '۰۰۷۴۲', '٠٠ ٧٤٢', '٠٠٧٤٢ ريال', '٠٧٤٢٣'])(
+    'ignores mixed scripts, groups, units and terminal changes in a second reading of ٠٧٤٢: %s',
+    (alternative) => {
+        const win = new IdentifierWindow()
+        win.append(audio(6))
+        const input = words('٠٧٤٢')
+        win.inspect(input, () => alternative)
+        expect(input).toEqual(words('٠٧٤٢'))
+    },
+)

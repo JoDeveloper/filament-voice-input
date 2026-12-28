@@ -109,6 +109,22 @@ describe('ModelManager', () => {
         expect(manager.resolve('ar-Gulf')).toMatchObject({ id: 'ar', language: 'ar-Gulf' })
     })
 
+    it('keeps Sudanese and Gulf region selection for Arabic script and numbering variants', async () => {
+        const value = await manifest()
+        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value })
+        expect(manager.resolve('ar-SD').language).toBe('ar')
+        value.models.ar.languages.push('ar-SD')
+        for (const tag of ['ar-SD', 'AR_sd', 'ar-Arab-SD', 'ar-SD-u-nu-arab', 'ar_Arab_SD_u_nu_latn'])
+            expect(manager.resolve(tag)).toMatchObject({ id: 'ar', language: 'ar-SD' })
+        expect(manager.resolve('ar-SA-u-nu-latn').language).toBe('ar-Gulf')
+        expect(manager.resolve('ar-Arab-SA').language).toBe('ar-Gulf')
+        expect(manager.resolve('ar-Arab-SS').language).toBe('ar')
+        expect(manager.resolve('ar-SDanything').language).toBe('ar')
+        value.models.ar.languages.push('ar-SA', 'ar-Arab-SD')
+        expect(manager.resolve('ar-SA-u-nu-latn').language).toBe('ar-SA')
+        expect(manager.resolve('ar-Arab-SD').language).toBe('ar-Arab-SD')
+    })
+
     it('reports missing without downloading', async () => {
         const value = await manifest()
         Object.defineProperty(globalThis, 'caches', { configurable: true, value: new MemoryCaches() })
