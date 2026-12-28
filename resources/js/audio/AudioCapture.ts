@@ -72,6 +72,8 @@ export class AudioCapture {
     private overflowNotified = false
     private discarding = false
     private generation = 0
+    private abortSignal?: AbortSignal
+    private abortHandler?: () => void
 
     get status(): AudioCaptureState {
         return this.state
@@ -93,6 +95,8 @@ export class AudioCapture {
         const abortHandler = () => {
             if (generation === this.generation && !this.isIdle()) void this.cancel()
         }
+        this.abortSignal = options.signal
+        this.abortHandler = abortHandler
         options.signal.addEventListener('abort', abortHandler, { once: true })
 
         try {
@@ -160,8 +164,6 @@ export class AudioCapture {
                 }
             }
             throw captureError
-        } finally {
-            options.signal.removeEventListener('abort', abortHandler)
         }
     }
 
@@ -219,6 +221,10 @@ export class AudioCapture {
         await this.teardown()
         this.state = 'idle'
         this.options = undefined
+        if (this.abortSignal && this.abortHandler)
+            this.abortSignal.removeEventListener('abort', this.abortHandler)
+        this.abortSignal = undefined
+        this.abortHandler = undefined
         this.generation++
         this.vad = undefined
         this.silenceNotified = false
@@ -320,6 +326,7 @@ export class AudioCapture {
                 const captureError = this.toCaptureError(error)
                 this.queue = []
                 this.notifyError(captureError)
+                void this.cancel()
                 break
             }
         }

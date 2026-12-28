@@ -1,0 +1,514 @@
+{
+  "browser": "161.0.8219.4",
+  "rounds": 6,
+  "assetDelay": 0,
+  "unit": "ms",
+  "rows": [
+    {
+      "round": 0,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 719.6,
+      "listening": 974.4,
+      "firstPartial": 1547.2,
+      "stopToReview": 249.6,
+      "workerInit": 452.8,
+      "mountToListening": 1120.4,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 0,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 615.6,
+      "listening": 671.5,
+      "firstPartial": 1191.8,
+      "stopToReview": 189.2,
+      "workerInit": 419.5,
+      "mountToListening": 776.9,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 0,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 532.5,
+      "listening": 582.2,
+      "firstPartial": 1109.7,
+      "stopToReview": 246,
+      "workerInit": 466.6,
+      "mountToListening": 2503.8,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 0,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 13.9,
+      "listening": 111.7,
+      "firstPartial": 683.9,
+      "stopToReview": 188.2,
+      "workerInit": 425.5,
+      "mountToListening": 2036.6,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 1,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 662.8,
+      "listening": 714.8,
+      "firstPartial": 1235.8,
+      "stopToReview": 186.1,
+      "workerInit": 469.7,
+      "mountToListening": 818.9,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 1,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 676.1,
+      "listening": 729.4,
+      "firstPartial": 1261.8,
+      "stopToReview": 248.8,
+      "workerInit": 466.8,
+      "mountToListening": 832.1,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 1,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 18.6,
+      "listening": 74.8,
+      "firstPartial": 597.5,
+      "stopToReview": 186.5,
+      "workerInit": 461.2,
+      "mountToListening": 2008.3,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 1,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 508.5,
+      "listening": 559.7,
+      "firstPartial": 1087.3,
+      "stopToReview": 273.9,
+      "workerInit": 437.6,
+      "mountToListening": 2486.6,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 2,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 685.5,
+      "listening": 752.6,
+      "firstPartial": 1289.3,
+      "stopToReview": 246.3,
+      "workerInit": 470.9,
+      "mountToListening": 859.1,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 2,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 651,
+      "listening": 711.5,
+      "firstPartial": 1232.2,
+      "stopToReview": 188.1,
+      "workerInit": 443.8,
+      "mountToListening": 824,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 2,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 523.4,
+      "listening": 575.6,
+      "firstPartial": 1111.3,
+      "stopToReview": 249.2,
+      "workerInit": 458.1,
+      "mountToListening": 2498.4,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 2,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 20.9,
+      "listening": 90.8,
+      "firstPartial": 613.5,
+      "stopToReview": 189.9,
+      "workerInit": 463.9,
+      "mountToListening": 2020.9,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 3,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 650.8,
+      "listening": 718.2,
+      "firstPartial": 1237.2,
+      "stopToReview": 193.6,
+      "workerInit": 458.6,
+      "mountToListening": 826.4,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 3,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 677.2,
+      "listening": 731.8,
+      "firstPartial": 1261.4,
+      "stopToReview": 245.6,
+      "workerInit": 449.9,
+      "mountToListening": 842.3,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 3,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 20.3,
+      "listening": 73.1,
+      "firstPartial": 592,
+      "stopToReview": 188.9,
+      "workerInit": 463.1,
+      "mountToListening": 2003.5,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 3,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 548.4,
+      "listening": 610.7,
+      "firstPartial": 1143,
+      "stopToReview": 245.8,
+      "workerInit": 478.2,
+      "mountToListening": 2539.2,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 4,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 649.7,
+      "listening": 703,
+      "firstPartial": 1242.7,
+      "stopToReview": 246.4,
+      "workerInit": 436.9,
+      "mountToListening": 811.7,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 4,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 684.2,
+      "listening": 738.3,
+      "firstPartial": 1258.6,
+      "stopToReview": 188,
+      "workerInit": 465.8,
+      "mountToListening": 850,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 4,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 531.3,
+      "listening": 581.5,
+      "firstPartial": 1114.4,
+      "stopToReview": 248.1,
+      "workerInit": 462.1,
+      "mountToListening": 2503.3,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 4,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 19.7,
+      "listening": 81.3,
+      "firstPartial": 600.5,
+      "stopToReview": 186.5,
+      "workerInit": 457.2,
+      "mountToListening": 2017.1,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 5,
+      "mode": "lazy",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 633.8,
+      "listening": 686.6,
+      "firstPartial": 1206.2,
+      "stopToReview": 187.6,
+      "workerInit": 438.2,
+      "mountToListening": 793.1,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 5,
+      "mode": "lazy",
+      "build": "0.1.0",
+      "modelReady": 644.9,
+      "listening": 700.4,
+      "firstPartial": 1230.9,
+      "stopToReview": 244.3,
+      "workerInit": 428.6,
+      "mountToListening": 808.7,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    },
+    {
+      "round": 5,
+      "mode": "preload",
+      "build": "0.1.1-alpha.1",
+      "modelReady": 21,
+      "listening": 73.8,
+      "firstPartial": 635.5,
+      "stopToReview": 189.6,
+      "workerInit": 447.1,
+      "mountToListening": 2003.6,
+      "workers": 1,
+      "binary": "tinyasr-relaxed.wasm"
+    },
+    {
+      "round": 5,
+      "mode": "preload",
+      "build": "0.1.0",
+      "modelReady": 529.4,
+      "listening": 578.8,
+      "firstPartial": 1124,
+      "stopToReview": 251.1,
+      "workerInit": 456.9,
+      "mountToListening": 2506,
+      "workers": 1,
+      "binary": "tinyasr.wasm"
+    }
+  ],
+  "pairedDecodes": [
+    {
+      "id": "msa-01",
+      "scenario": "clean",
+      "duration_seconds": 4.862,
+      "reference_latency_ms": 2544,
+      "latency_ms": 2087,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-01",
+      "scenario": "moderate_noise",
+      "duration_seconds": 4.862,
+      "reference_latency_ms": 2722,
+      "latency_ms": 2193,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-02",
+      "scenario": "clean",
+      "duration_seconds": 5.621,
+      "reference_latency_ms": 3278,
+      "latency_ms": 2500,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-02",
+      "scenario": "moderate_noise",
+      "duration_seconds": 5.621,
+      "reference_latency_ms": 3146,
+      "latency_ms": 2501,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-03",
+      "scenario": "clean",
+      "duration_seconds": 5.756,
+      "reference_latency_ms": 3192,
+      "latency_ms": 2591,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-03",
+      "scenario": "moderate_noise",
+      "duration_seconds": 5.756,
+      "reference_latency_ms": 3451,
+      "latency_ms": 2767,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-04",
+      "scenario": "clean",
+      "duration_seconds": 5.621,
+      "reference_latency_ms": 3133,
+      "latency_ms": 2507,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-04",
+      "scenario": "moderate_noise",
+      "duration_seconds": 5.621,
+      "reference_latency_ms": 3148,
+      "latency_ms": 2506,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-05",
+      "scenario": "clean",
+      "duration_seconds": 5.603,
+      "reference_latency_ms": 3140,
+      "latency_ms": 2544,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-05",
+      "scenario": "moderate_noise",
+      "duration_seconds": 5.603,
+      "reference_latency_ms": 3270,
+      "latency_ms": 2522,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-06",
+      "scenario": "clean",
+      "duration_seconds": 6.36,
+      "reference_latency_ms": 3645,
+      "latency_ms": 3070,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-06",
+      "scenario": "moderate_noise",
+      "duration_seconds": 6.36,
+      "reference_latency_ms": 3902,
+      "latency_ms": 3138,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-07",
+      "scenario": "clean",
+      "duration_seconds": 8.507,
+      "reference_latency_ms": 5081,
+      "latency_ms": 4378,
+      "identical_transcript": true
+    },
+    {
+      "id": "msa-07",
+      "scenario": "moderate_noise",
+      "duration_seconds": 8.507,
+      "reference_latency_ms": 5078,
+      "latency_ms": 4383,
+      "identical_transcript": true
+    },
+    {
+      "id": "saudi-01",
+      "scenario": "clean",
+      "duration_seconds": 4.84,
+      "reference_latency_ms": 2686,
+      "latency_ms": 2021,
+      "identical_transcript": true
+    },
+    {
+      "id": "saudi-01",
+      "scenario": "moderate_noise",
+      "duration_seconds": 4.84,
+      "reference_latency_ms": 2723,
+      "latency_ms": 2011,
+      "identical_transcript": true
+    },
+    {
+      "id": "saudi-02",
+      "scenario": "clean",
+      "duration_seconds": 4.47,
+      "reference_latency_ms": 2393,
+      "latency_ms": 1799,
+      "identical_transcript": true
+    },
+    {
+      "id": "saudi-02",
+      "scenario": "moderate_noise",
+      "duration_seconds": 4.47,
+      "reference_latency_ms": 2175,
+      "latency_ms": 1648,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-01",
+      "scenario": "clean",
+      "duration_seconds": 4.572,
+      "reference_latency_ms": 2439,
+      "latency_ms": 1980,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-01",
+      "scenario": "moderate_noise",
+      "duration_seconds": 4.572,
+      "reference_latency_ms": 2667,
+      "latency_ms": 2016,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-02",
+      "scenario": "clean",
+      "duration_seconds": 5.849,
+      "reference_latency_ms": 4024,
+      "latency_ms": 2817,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-02",
+      "scenario": "moderate_noise",
+      "duration_seconds": 5.849,
+      "reference_latency_ms": 3464,
+      "latency_ms": 2903,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-03",
+      "scenario": "clean",
+      "duration_seconds": 4.894,
+      "reference_latency_ms": 2721,
+      "latency_ms": 2273,
+      "identical_transcript": true
+    },
+    {
+      "id": "mixed-03",
+      "scenario": "moderate_noise",
+      "duration_seconds": 4.894,
+      "reference_latency_ms": 2709,
+      "latency_ms": 2204,
+      "identical_transcript": true
+    }
+  ]
+}

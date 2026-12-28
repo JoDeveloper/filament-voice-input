@@ -1,2 +1,2 @@
-export { adapt, isEligibleTextField, isSensitiveField } from './FieldAdapter';
-export type { FieldAdapter, InsertMode } from './FieldAdapter';
+export { adapt, captureFieldIdentity, fieldIdentityKey, isEligibleTextField, isSameFieldIdentity, isSensitiveField, } from './FieldAdapter';
+export type { FieldAdapter, FieldIdentity, InsertMode } from './FieldAdapter';

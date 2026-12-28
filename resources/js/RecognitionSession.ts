@@ -10,7 +10,7 @@ interface SessionHooks {
     level(rms: number): void
     time(seconds: number): void
     error(error: unknown): void
-    final(text: string): void
+    final(text: string, originalText?: string): void
 }
 
 /** A single recording. Its controller also invalidates stale decoding callbacks. */
@@ -73,10 +73,20 @@ export class RecognitionSession {
                 onLevel: hooks.level,
                 onAudio: async (samples) => {
                     if (signal.aborted) return
-                    const count = Math.min(samples.length, options.maxDuration * 16000 - this.samples)
-                    if (count <= 0) return
+                    const maximumSamples = Math.max(0, Math.floor(options.maxDuration * 16000))
+                    const remaining = maximumSamples - this.samples
+                    const count = Math.min(samples.length, Math.max(0, remaining))
+                    if (count <= 0) {
+                        this.reachedLimit = true
+                        void this.stop()
+                        return
+                    }
                     this.samples += count
                     await engine.acceptAudio(count === samples.length ? samples : samples.slice(0, count))
+                    if (this.samples >= maximumSamples || count < samples.length) {
+                        this.reachedLimit = true
+                        void this.stop()
+                    }
                 },
             })
             signal.throwIfAborted()
@@ -91,6 +101,7 @@ export class RecognitionSession {
                     void this.stop()
                 }
             }, 200)
+            if (this.reachedLimit) void this.stop()
         } catch (error) {
             await this.fail(error)
         }
@@ -117,11 +128,12 @@ export class RecognitionSession {
         try {
             await this.capture.stop()
             this.controller.signal.throwIfAborted()
-            const { text } = await this.engine.stop()
+            const { text, originalText } = await this.engine.stop()
             this.controller.signal.throwIfAborted()
             if (!text.trim()) throw new Error('noSpeech')
             this.transition('done')
-            this.hooks.final(text)
+            if (originalText === undefined) this.hooks.final(text)
+            else this.hooks.final(text, originalText)
         } catch (error) {
             await this.fail(error)
         }

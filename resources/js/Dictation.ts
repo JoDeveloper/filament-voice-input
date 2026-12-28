@@ -1,11 +1,17 @@
 import { AudioCapture } from './audio/AudioCapture'
+import {
+    captureFieldIdentity,
+    isSameFieldIdentity,
+    type FieldAdapter,
+    type FieldIdentity,
+} from './adapters/FieldAdapter'
 import { ArabicTextProcessor } from './arabic/ArabicTextProcessor'
+import { NumericReview } from './arabic/NumericReview'
 import { BrowserCompatibility } from './BrowserCompatibility'
 import { RecognitionSession } from './RecognitionSession'
-import { emit, extensions } from './extensions'
+import { defaultEngine, emit, extensions } from './extensions'
 import { VoiceDialog } from './ui/VoiceDialog'
 import { errorCode, notify } from './ui/elements'
-import type { FieldAdapter } from './adapters/FieldAdapter'
 import type { ModelManager } from './models/ModelManager'
 import type { InsertMode, SpeechEngine, VoiceConfig, VoiceOptions } from './types'
 
@@ -14,9 +20,10 @@ export class Dictation {
     private dialog?: VoiceDialog
     private engine?: SpeechEngine
     private engineName?: string
+    private preparing?: Promise<void>
     private field?: FieldAdapter
     private options?: VoiceOptions
-    private identity?: string
+    private identity?: FieldIdentity
     private idle?: number
     private safety?: number
     private committed = false
@@ -32,26 +39,50 @@ export class Dictation {
         await this.release()
     }
 
-    private async release() {
+    /** Prepare the built-in model only. A user action still owns session and microphone startup. */
+    async preload(options: VoiceOptions, signal: AbortSignal) {
+        if (this.field || this.engine || this.closing || signal.aborted) return
+        const engine = defaultEngine(this.models)
+        this.engine = engine
+        this.engineName = options.engine
+        this.preparing = engine
+            .initialize({
+                signal,
+                cache: true,
+                onProgress: (loaded, total) => {
+                    if (this.engine === engine && this.field && this.dialog) {
+                        this.dialog.progressValue(loaded, total)
+                        emit(this.field.element, 'model-progress', { loaded, total })
+                    }
+                },
+                onPartial: () => {},
+            })
+            .then(() => {
+                if (this.engine === engine && !signal.aborted) return engine.loadModel(options.language)
+            })
+        try {
+            await this.preparing
+            if (this.engine === engine && !this.field)
+                this.idle = window.setTimeout(() => void this.release(), options.idleTimeout * 1000)
+        } catch (error) {
+            if (this.engine === engine) await this.release()
+            throw error
+        } finally {
+            if (this.engine === engine) this.preparing = undefined
+        }
+    }
+
+    private detachEngine() {
         clearTimeout(this.idle)
         const engine = this.engine
         this.engine = undefined
         this.engineName = undefined
-        await engine?.dispose()
+        this.preparing = undefined
+        return engine
     }
 
-    private key(element: HTMLElement) {
-        return JSON.stringify([
-            element.id,
-            element.getAttribute('name'),
-            element.closest('[wire\\:key]')?.getAttribute('wire:key'),
-            element.closest('[wire\\:id]')?.getAttribute('wire:id'),
-            ...element
-                .getAttributeNames()
-                .filter((a) => a.startsWith('wire:model'))
-                .map((a) => element.getAttribute(a)),
-            element.closest('[data-voice-input]')?.getAttribute('data-voice-input'),
-        ])
+    private async release() {
+        await this.detachEngine()?.dispose()
     }
 
     private valid() {
@@ -62,7 +93,8 @@ export class Dictation {
             !el.closest('[hidden],[inert],[aria-hidden="true"]') &&
             getComputedStyle(el).visibility === 'visible' &&
             this.field?.valid() &&
-            this.key(el) === this.identity
+            !!this.identity &&
+            isSameFieldIdentity(el, this.identity)
         )
     }
 
@@ -76,7 +108,7 @@ export class Dictation {
         }
         clearTimeout(this.idle)
         this.field = field
-        this.identity = this.key(field.element)
+        this.identity = captureFieldIdentity(field.element)
         this.options = options
         this.committed = false
         this.dialog = new VoiceDialog(this.config, options, {
@@ -96,7 +128,7 @@ export class Dictation {
         })
         this.safety = window.setInterval(() => {
             if (this.valid()) return
-            if (this.session) void this.close()
+            if (this.session || this.preparing) void this.close()
             else this.dialog?.warn('invalidField')
         }, 250)
         if (options.languages.length > 1) this.dialog.choose()
@@ -110,7 +142,9 @@ export class Dictation {
         try {
             dialog.preparing()
             if (this.engine && this.engineName !== options.engine) await this.release()
+            if (this.preparing) await this.preparing
             if (dialog !== this.dialog) return
+            if (!this.valid()) return void this.close()
             const create = extensions.engines.get(options.engine)
             if (!create) throw new Error('unsupported')
             this.engine ??= create(this.models)
@@ -145,14 +179,24 @@ export class Dictation {
                 error: (error) => {
                     if (this.session === session) this.fail(error)
                 },
-                final: (raw) => {
+                final: (raw, originalText) => {
                     if (this.session !== session) return
                     let text = ArabicTextProcessor.process(raw, options)
                     for (const processor of extensions.processors) text = processor(text, options)
+                    const numericReview =
+                        originalText !== undefined || NumericReview.requiresReview(raw, text)
                     this.session = undefined
                     emit(element, 'completed', { length: text.length })
-                    dialog.review(text, raw, field.hasSelection, session.reachedLimit)
-                    if (!options.reviewBeforeInsert && navigator.onLine) this.insert(text, options.insertMode)
+                    dialog.review(
+                        text,
+                        raw,
+                        field.hasSelection,
+                        session.reachedLimit,
+                        numericReview,
+                        originalText,
+                    )
+                    if (!options.reviewBeforeInsert && navigator.onLine && !numericReview)
+                        this.insert(text, options.insertMode)
                 },
             })
             let paused = false
@@ -197,11 +241,20 @@ export class Dictation {
         try {
             this.committed = true
             const strategy = extensions.strategies.get(mode)
+            const originalIdentity = this.identity
             const undo = strategy ? strategy(field, text, mode) : field.insert(text, mode)
+            // Public strategies may keep their own editor or DOM references.
+            // Guard every undo callback with the original field identity so a
+            // Livewire rebind cannot undo into a replacement field with the
+            // same value.
+            const guardedUndo = () => {
+                if (!originalIdentity || !isSameFieldIdentity(field.element, originalIdentity)) return
+                undo()
+            }
             emit(field.element, 'inserted', { mode, length: text.length })
             void this.close(false)
             field.element.focus({ preventScroll: true })
-            notify(messages.inserted, undo, messages.undo)
+            notify(messages.inserted, guardedUndo, messages.undo)
         } catch (error) {
             this.committed = false
             dialog.warn(errorCode(error, messages))
@@ -209,6 +262,10 @@ export class Dictation {
     }
 
     interrupt() {
+        if (this.preparing && this.field) {
+            void this.close()
+            return
+        }
         if (!this.session) return
         const session = this.session
         this.session = undefined
@@ -229,12 +286,16 @@ export class Dictation {
         this.options = undefined
         try {
             if (cancelled) emit(field.element, 'cancelled')
-            if (session) await session.cancel()
-            if (options?.privacyMode || !options?.idleTimeout || session) await this.release()
-            else
-                this.idle = window.setTimeout(() => {
-                    void this.release()
-                }, options.idleTimeout * 1000)
+            if (session) {
+                // Cancellation stops tracks synchronously. Detach this engine before
+                // the worker acknowledges shutdown so a new click owns a fresh one.
+                const previous = this.detachEngine()
+                return session.cancel().finally(() => previous?.dispose())
+            }
+            if (this.preparing || options?.privacyMode || !options?.idleTimeout) return this.release()
+            this.idle = window.setTimeout(() => {
+                void this.release()
+            }, options.idleTimeout * 1000)
         } finally {
             this.closing = false
         }

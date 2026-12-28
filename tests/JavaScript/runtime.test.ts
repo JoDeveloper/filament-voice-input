@@ -1,0 +1,275 @@
+import { gunzipSync } from 'node:zlib'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { IdentifierWindow, TinyAsrRuntime } from '../../resources/js/engines/TinyAsrRuntime'
+import { TranscriptManager } from '../../resources/js/engines/TranscriptManager'
+import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
+
+const root = process.cwd()
+const asset = (name: string) => readFileSync(resolve(root, '.work/tinyasr-assets', name))
+const fixture = readFileSync(resolve(root, 'tests/Fixtures/audio/arabic_cc0_almais_16khz.wav'))
+
+function fixtureSamples(bytes: Buffer): Float32Array {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 12
+    let dataOffset = -1
+    let dataLength = 0
+    let channels = 0
+    let rate = 0
+    while (offset + 8 <= view.byteLength) {
+        const kind = view.getUint32(offset, false)
+        const size = view.getUint32(offset + 4, true)
+        offset += 8
+        if (kind === 0x666d7420 && size >= 16) {
+            expect(view.getUint16(offset, true)).toBe(1)
+            channels = view.getUint16(offset + 2, true)
+            rate = view.getUint32(offset + 4, true)
+            expect(view.getUint16(offset + 14, true)).toBe(16)
+        }
+        if (kind === 0x64617461) {
+            dataOffset = offset
+            dataLength = size
+            break
+        }
+        offset += size + (size & 1)
+    }
+    expect([channels, rate, dataOffset]).toEqual([1, 16000, expect.any(Number)])
+    const samples = new Float32Array(Math.floor(dataLength / 2))
+    for (let index = 0; index < samples.length; index++)
+        samples[index] = view.getInt16(dataOffset + index * 2, true) / 32768
+    return samples
+}
+
+function createRuntime(): TinyAsrRuntime {
+    return new TinyAsrRuntime(
+        new Uint8Array(asset('tinyasr.wasm')),
+        new Uint8Array(gunzipSync(asset('ar.tzf.gz'))),
+        new Uint8Array(gunzipSync(asset('silero_vad.onnx.gz'))),
+    )
+}
+
+function textFromEvents(events: ReturnType<TinyAsrRuntime['push']>): string {
+    const words = events.flatMap((event) =>
+        event.type === 'commit' || event.type === 'replace' ? event.words : [],
+    )
+    return words.map((word, index) => (index && !word.join ? ' ' : '') + word.text).join('')
+}
+
+describe('TinyAsrRuntime against pinned Arabic assets', { timeout: 45000 }, () => {
+    it('loads the ABI, streams 640-sample chunks and produces a final Arabic event', () => {
+        const runtime = createRuntime()
+        const initialMemory = runtime.memoryBytes
+        const samples = fixtureSamples(fixture)
+        const events = [] as ReturnType<TinyAsrRuntime['push']>
+        runtime.start('ar')
+        for (let offset = 0; offset < samples.length; offset += 640) {
+            events.push(...runtime.push(samples.slice(offset, Math.min(offset + 640, samples.length))))
+        }
+        events.push(...runtime.finish())
+        expect(runtime.memoryBytes).toBeGreaterThanOrEqual(initialMemory)
+        expect(events.length).toBeGreaterThan(0)
+        expect(events.some((event) => event.type === 'commit' || event.type === 'replace')).toBe(true)
+        expect(textFromEvents(events)).toMatch(/\p{Script=Arabic}/u)
+        runtime.dispose()
+    })
+
+    it('can isolate a second decode on the actual Gulf ABI and return to Arabic', () => {
+        const runtime = createRuntime()
+        const samples = fixtureSamples(fixture)
+        const inspect = vi
+            .spyOn(IdentifierWindow.prototype, 'inspect')
+            .mockImplementationOnce((_, decode) => {
+                expect(decode(samples)).toMatch(/الميس/)
+            })
+        try {
+            runtime.start('ar-Gulf')
+            const events = [...runtime.push(samples), ...runtime.finish()]
+            expect(textFromEvents(events)).toMatch(/الميس/)
+            expect(inspect).toHaveBeenCalled()
+            runtime.start('ar')
+            expect(textFromEvents([...runtime.push(samples), ...runtime.finish()])).toMatch(/الميس/)
+        } finally {
+            inspect.mockRestore()
+            runtime.dispose()
+        }
+    })
+
+    it('supports reset, cancel, finish and disposal without stale sessions', () => {
+        const runtime = createRuntime()
+        runtime.start('ar')
+        runtime.push(fixtureSamples(fixture).slice(0, 640))
+        runtime.cancel()
+        expect(() => runtime.start('ar')).not.toThrow()
+        runtime.cancel()
+        runtime.start('ar')
+        runtime.finish()
+        expect(() => runtime.start('ar')).not.toThrow()
+        runtime.dispose()
+        expect(() => runtime.start('ar')).toThrow()
+    })
+
+    it('rejects an invalid language and a second session while preserving the model', () => {
+        const runtime = createRuntime()
+        expect(() => runtime.start('ar-SA')).toThrow()
+        expect(() => runtime.start('ar')).not.toThrow()
+        expect(() => runtime.start('ar')).toThrow()
+        runtime.cancel()
+        expect(() => runtime.start('ar')).not.toThrow()
+        runtime.dispose()
+    })
+})
+
+describe('TranscriptManager state', () => {
+    it('exposes provisional text and committed words independently', () => {
+        const manager = new TranscriptManager()
+        manager.apply({
+            type: 'partial',
+            open: [{ text: 'ألف' }],
+            tail: [{ text: 'باء' }],
+        })
+        expect(manager.provisionalText).toBe('ألف باء')
+        expect(manager.committedText).toBe('')
+        expect(manager.committedWords).toHaveLength(0)
+        manager.apply({ type: 'commit', words: [{ text: 'ألف' }] })
+        expect(manager.provisionalText).toBe('')
+        expect(manager.committedWords).toEqual([{ text: 'ألف' }])
+        manager.apply({ type: 'replace', words: [{ text: 'جيم' }] })
+        expect(manager.committedWords).toEqual([{ text: 'جيم' }])
+    })
+})
+
+describe('TinyAsrWorker message boundary', { timeout: 45000 }, () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('accepts init, start, audio, stop, cancel and dispose through a stub scope', async () => {
+        const messages: Array<Record<string, unknown>> = []
+        vi.stubGlobal('postMessage', (message: Record<string, unknown>) => messages.push(message))
+        vi.stubGlobal('onmessage', undefined)
+        await import('../../resources/js/workers/TinyAsrWorker')
+        const handler = (
+            globalThis as unknown as {
+                onmessage: (event: MessageEvent) => Promise<void>
+            }
+        ).onmessage
+        const wasm = new Uint8Array(asset('tinyasr.wasm')).buffer
+        const model = new Uint8Array(asset('ar.tzf.gz')).buffer
+        const vad = new Uint8Array(asset('silero_vad.onnx.gz')).buffer
+        await handler({
+            data: { type: 'init', requestId: 1, wasm, model, vad },
+        } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'ready', requestId: 1 })
+        await handler({
+            data: { type: 'start', requestId: 2, language: 'ar' },
+        } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'started', requestId: 2 })
+        const samples = fixtureSamples(fixture)
+        const pcm = samples.buffer.slice(samples.byteOffset, samples.byteOffset + samples.byteLength)
+        await handler({
+            data: { type: 'audio', requestId: 3, samples: pcm },
+        } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'events', requestId: 3 })
+        await handler({ data: { type: 'stop', requestId: 4 } } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'stopped', requestId: 4 })
+        await handler({
+            data: { type: 'start', requestId: 5, language: 'ar' },
+        } as MessageEvent)
+        await handler({ data: { type: 'cancel', requestId: 6 } } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'cancelled', requestId: 6 })
+        await handler({ data: { type: 'dispose', requestId: 7 } } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({ type: 'disposed', requestId: 7 })
+        await handler({ data: { type: 'start', requestId: 8, language: 'ar' } } as MessageEvent)
+        expect(messages.at(-1)).toMatchObject({
+            type: 'error',
+            requestId: 8,
+            error: { code: 'processingFailed', message: 'modelMissing' },
+        })
+    })
+})
+
+describe('TinyAsrEngine worker post and terminate contract', () => {
+    class ControlledWorker {
+        static instances: ControlledWorker[] = []
+        onmessage: ((event: MessageEvent) => void) | null = null
+        onerror: ((event: ErrorEvent) => void) | null = null
+        onmessageerror: ((event: MessageEvent) => void) | null = null
+        messages: Array<{ type: string; requestId: number }> = []
+        terminated = false
+        constructor() {
+            ControlledWorker.instances.push(this)
+        }
+        postMessage(message: { type: string; requestId: number }) {
+            this.messages.push(message)
+            const events =
+                message.type === 'audio'
+                    ? [{ type: 'partial', open: [{ text: 'اختبار' }], tail: [] }]
+                    : message.type === 'stop'
+                      ? [{ type: 'commit', words: [{ text: 'اختبار' }] }]
+                      : []
+            const replyType = (
+                {
+                    init: 'ready',
+                    start: 'started',
+                    audio: 'events',
+                    stop: 'stopped',
+                    cancel: 'cancelled',
+                    dispose: 'disposed',
+                } as Record<string, string>
+            )[message.type]
+            queueMicrotask(() =>
+                this.onmessage?.({
+                    data: { type: replyType, requestId: message.requestId, events },
+                } as MessageEvent),
+            )
+        }
+        terminate() {
+            this.terminated = true
+        }
+    }
+
+    it('posts lifecycle commands, preserves audio ownership and terminates', async () => {
+        vi.stubGlobal('Worker', ControlledWorker)
+        vi.stubGlobal('URL', {
+            createObjectURL: vi.fn(() => 'blob:test'),
+            revokeObjectURL: vi.fn(),
+        })
+        vi.stubGlobal(
+            'Blob',
+            class {
+                constructor(public parts: unknown[]) {}
+            },
+        )
+        const manager = {
+            resolve: () => ({ id: 'ar', language: 'ar', model: { version: 'test' } }),
+            load: async () => ({
+                wasm: new ArrayBuffer(1),
+                worker: new ArrayBuffer(1),
+                worklet: new ArrayBuffer(1),
+                model: new ArrayBuffer(1),
+                vad: new ArrayBuffer(1),
+            }),
+        }
+        const engine = new TinyAsrEngine(manager)
+        await engine.initialize({
+            signal: new AbortController().signal,
+            cache: true,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+        await engine.loadModel('ar-SA')
+        await engine.start()
+        const input = new Float32Array([1, 2])
+        await engine.acceptAudio(input)
+        expect([...input]).toEqual([1, 2])
+        expect(ControlledWorker.instances[0].messages.map((message) => message.type)).toEqual([
+            'init',
+            'start',
+            'audio',
+        ])
+        expect((await engine.stop()).text).toBe('اختبار')
+        await engine.dispose()
+        expect(ControlledWorker.instances[0].terminated).toBe(true)
+    })
+})

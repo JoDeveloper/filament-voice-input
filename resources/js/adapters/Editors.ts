@@ -1,5 +1,5 @@
 import type { FieldAdapter, InsertMode } from './FieldAdapter'
-import { isSensitiveField } from './FieldAdapter'
+import { captureFieldIdentity, isSameFieldIdentity, isSensitiveField, type FieldIdentity } from './FieldAdapter'
 
 /**
  * The small, public part of a Tiptap `Editor` used by this adapter.
@@ -118,12 +118,14 @@ class TiptapFieldAdapter implements FieldAdapter {
     private readonly initialFingerprint: string
     private readonly initialFrom: number
     private readonly initialTo: number
+    private readonly identity: FieldIdentity
     private insertedFingerprint: string | null = null
 
     constructor(
         readonly element: HTMLElement,
         private readonly editor: TiptapEditorLike,
     ) {
+        this.identity = captureFieldIdentity(element)
         this.initialText = editor.getText({ blockSeparator: '\n' })
         this.initialFingerprint = fingerprint(editor)
         this.initialFrom = editor.state.selection.from
@@ -140,7 +142,7 @@ class TiptapFieldAdapter implements FieldAdapter {
 
     valid(): boolean {
         return (
-            this.element.isConnected !== false &&
+            isSameFieldIdentity(this.element, this.identity) &&
             !isSensitiveField(this.element) &&
             this.editor.isDestroyed !== true &&
             this.editor.isEditable !== false
@@ -217,12 +219,14 @@ class CodeMirrorFieldAdapter implements FieldAdapter {
     private readonly initialValue: string
     private readonly initialFrom: CodeMirrorPosition
     private readonly initialTo: CodeMirrorPosition
+    private readonly identity: FieldIdentity
     private insertedValue: string | null = null
 
     constructor(
         readonly element: HTMLElement,
         private readonly editor: CodeMirrorEditorLike,
     ) {
+        this.identity = captureFieldIdentity(element)
         this.initialValue = editor.getValue()
         const selection = codeMirrorSelection(editor, this.initialValue)
         this.initialFrom = selection.from
@@ -238,7 +242,7 @@ class CodeMirrorFieldAdapter implements FieldAdapter {
 
     valid(): boolean {
         return (
-            this.element.isConnected !== false &&
+            isSameFieldIdentity(this.element, this.identity) &&
             !isSensitiveField(this.element) &&
             this.editor.getOption?.('readOnly') !== true &&
             this.editor.getOption?.('readOnly') !== 'nocursor'

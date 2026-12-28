@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
-ZIP = OUT / "filament-voice-input-0.1.0-rc.1.zip"
+ZIP = OUT / "filament-voice-input-0.1.1-alpha.2.zip"
 
 
 def source_files():
@@ -19,33 +19,34 @@ def source_files():
         source = ROOT / name
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"Expected regular source file: {name}")
-        forbidden = {"vendor", "node_modules", ".work", ".git", "release", "test-results", ".env"}
+        forbidden = {"vendor", "node_modules", ".work", ".git", "release", "test-results",
+                     ".env", ".idea", ".vscode", "__pycache__", "playwright-report"}
         if (forbidden.intersection(path.parts)
                 or path.suffix in {".key", ".log", ".sqlite", ".pem"}
                 or name.endswith((".tzf.gz", ".onnx.gz"))
                 or (path.name.startswith(".env") and path.name != ".env.example")
-                or path.name == "auth.json"):
+                or path.name in {"auth.json", ".npmrc", ".netrc"}):
             raise ValueError(f"Check distribution exclusions for {name}")
         yield path, source
 
 
-def main():
-    OUT.mkdir(exist_ok=True)
-    with ZipFile(ZIP, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
+def build_archive(output=ZIP):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for path, source in source_files():
             info = ZipInfo(f"filament-voice-input/{path}", (2026, 12, 27, 0, 0, 0))
             info.create_system = 3
             info.external_attr = (0o100755 if source.stat().st_mode & 0o111 else 0o100644) << 16
             archive.writestr(info, source.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
-    with ZipFile(ZIP) as archive:
+    with ZipFile(output) as archive:
         bad_file = archive.testzip()
         if bad_file:
             raise ValueError(f"CRC mismatch for {bad_file}")
         print(f"Checked {len(archive.namelist())} files")
-    checksum = sha256(ZIP.read_bytes()).hexdigest()
-    ZIP.with_suffix(".zip.sha256").write_text(f"{checksum}  {ZIP.name}\n")
-    print(f"{ZIP} {checksum}")
+    checksum = sha256(output.read_bytes()).hexdigest()
+    output.with_suffix(".zip.sha256").write_text(f"{checksum}  {output.name}\n")
+    print(f"{output} {checksum}")
 
 
 if __name__ == "__main__":
-    main()
+    build_archive()

@@ -9,7 +9,7 @@ interface SessionHooks {
     level(rms: number): void;
     time(seconds: number): void;
     error(error: unknown): void;
-    final(text: string): void;
+    final(text: string, originalText?: string): void;
 }
 /** A single recording. Its controller also invalidates stale decoding callbacks. */
 export declare class RecognitionSession {

@@ -41,7 +41,8 @@ export declare class VoiceDialog {
     preview(text: string): void;
     level(rms: number): void;
     warn(key: string): void;
-    review(text: string, raw: string, selected: boolean, limit: boolean): void;
+    private formatNumber;
+    review(text: string, raw: string, selected: boolean, limit: boolean, numericReview?: boolean, originalRecognition?: string): void;
     error(code: string): void;
     close(): void;
 }

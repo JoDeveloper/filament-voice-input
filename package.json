@@ -11,8 +11,9 @@
     "verify": "node scripts/verify-assets.mjs",
     "test": "vitest run tests/JavaScript",
     "browser": "playwright test",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint resources/js tests/JavaScript",
+    "stress": "playwright test --config=playwright.stress.config.ts",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.browser.json && tsc -p tsconfig.tests.json",
+    "lint": "eslint resources/js tests/JavaScript tests/Browser tests/Stress playwright*.config.ts",
     "types": "tsc --declaration --emitDeclarationOnly --outDir types"
   },
   "devDependencies": {

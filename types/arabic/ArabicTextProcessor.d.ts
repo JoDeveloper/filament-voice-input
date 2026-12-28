@@ -1,11 +1,4 @@
-/**
- * Conservative, local Arabic post-processing.
- *
- * TinyASR returns plain Unicode text. This processor deliberately does not
- * remove diacritics, rewrite names, or infer punctuation from pauses. Every
- * transformation is opt-in or limited to whitespace and Unicode NFC so that
- * financial values and proper nouns remain intact.
- */
+/** Conservative, local Arabic post-processing. */
 export interface VoiceDictionary {
     [recognized: string]: string;
 }

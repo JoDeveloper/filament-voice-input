@@ -62,6 +62,7 @@ export class VoiceModelError extends Error {
 
 type RuntimeAssetName = 'wasm' | 'worker' | 'worklet' | 'js' | 'css'
 type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>
+type ProgressCallback = NonNullable<LoadOptions['onProgress']>
 
 interface CacheMarker {
     version: string
@@ -72,8 +73,37 @@ interface CacheMarker {
 }
 
 const EMPTY = new ArrayBuffer(0)
+
+// A module containing i8x16.relaxed_swizzle. Probe support without compiling
+// either model runtime on the UI thread.
+function supportsRelaxedSimd(): boolean {
+    try {
+        return WebAssembly.validate(
+            new Uint8Array([
+                0, 97, 115, 109, 1, 0, 0, 0, 1, 6, 1, 96, 1, 123, 1, 123, 3, 2, 1, 0, 10, 11, 1, 9, 0, 32, 0,
+                32, 0, 253, 128, 2, 11,
+            ]),
+        )
+    } catch {
+        return false
+    }
+}
+
 const SHA256 = /^[0-9a-f]{64}$/i
 const SAFE_FILE = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/
+
+interface InflightSubscriber {
+    onProgress?: ProgressCallback
+    aborted: boolean
+}
+
+interface InflightOperation {
+    key: string
+    controller: AbortController
+    operation: Promise<LoadedAssets>
+    subscribers: Set<InflightSubscriber>
+    settled: boolean
+}
 
 /**
  * Downloads and verifies one TinyASR model at a time per tab. Cache Storage is
@@ -81,7 +111,7 @@ const SAFE_FILE = /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9._/-]+$/
  * Model files remain compressed because TinyASR's worker owns decompression.
  */
 export class ModelManager {
-    private readonly inflight = new Map<string, Promise<LoadedAssets>>()
+    private readonly inflight = new Map<string, InflightOperation>()
     private readonly root: string
     private readonly cachePrefix: string
 
@@ -100,6 +130,14 @@ export class ModelManager {
             if (hit) return { id, language: hit, model }
         }
 
+        // Exact locale entries win. The pinned Arabic bundle also exposes
+        // one shared Gulf decoder for the six GCC regional tags.
+        if (/^ar-(?:arab-)?(?:sa|kw|ae|qa|bh|om)$/u.test(wanted)) {
+            for (const [id, model] of models) {
+                const hit = model.languages.find((item) => item.toLowerCase() === 'ar-gulf')
+                if (hit) return { id, language: hit, model }
+            }
+        }
         const base = wanted.split('-')[0]
         for (const [id, model] of models) {
             const hit =
@@ -111,19 +149,120 @@ export class ModelManager {
         throw new VoiceModelError('unsupported', `No installed model supports “${language}”.`)
     }
 
-    async load(language: string = this.config.language ?? 'ar', options: LoadOptions = {}): Promise<LoadedAssets> {
+    async load(
+        language: string = this.config.language ?? 'ar',
+        options: LoadOptions = {},
+    ): Promise<LoadedAssets> {
         const resolved = this.resolve(language)
-        const key = `${resolved.id}@${resolved.model.version}`
-        const existing = this.inflight.get(key)
-        if (existing) return structuredClone(await this.withAbort(existing, options.signal))
-
-        const operation = this.loadResolved(resolved, options)
-        this.inflight.set(key, operation)
-        try {
-            return await this.withAbort(operation, options.signal)
-        } finally {
-            if (this.inflight.get(key) === operation) this.inflight.delete(key)
+        this.throwIfAborted(options.signal)
+        const useCache = options.cache !== false
+        const force = useCache && options.force === true
+        const key = `${resolved.id}@${resolved.model.version}|cache=${useCache ? '1' : '0'}|force=${force ? '1' : '0'}`
+        let entry = this.inflight.get(key)
+        if (!entry) {
+            const controller = new AbortController()
+            entry = {
+                key,
+                controller,
+                operation: Promise.resolve({
+                    wasm: EMPTY,
+                    worker: EMPTY,
+                    worklet: EMPTY,
+                    model: EMPTY,
+                    vad: EMPTY,
+                }),
+                subscribers: new Set(),
+                settled: false,
+            }
+            this.inflight.set(key, entry)
+            entry.operation = this.loadResolved(resolved, {
+                ...options,
+                cache: useCache,
+                force,
+                signal: controller.signal,
+                onProgress: (loaded, total, file) => this.notifyProgress(entry!, loaded, total, file),
+            })
+            void entry.operation.then(
+                () => this.finishInflight(entry!),
+                () => this.finishInflight(entry!),
+            )
         }
+
+        return this.subscribeInflight(entry, options.signal, options.onProgress)
+    }
+
+    private notifyProgress(entry: InflightOperation, loaded: number, total: number, file?: string): void {
+        for (const subscriber of entry.subscribers) {
+            if (subscriber.aborted || !subscriber.onProgress) continue
+            try {
+                subscriber.onProgress(loaded, total, file)
+            } catch {
+                // A progress renderer must not cancel a verified download.
+            }
+        }
+    }
+
+    private finishInflight(entry: InflightOperation): void {
+        entry.settled = true
+        if (this.inflight.get(entry.key) === entry) this.inflight.delete(entry.key)
+    }
+
+    private subscribeInflight(
+        entry: InflightOperation,
+        signal: AbortSignal | undefined,
+        onProgress: ProgressCallback | undefined,
+    ): Promise<LoadedAssets> {
+        this.throwIfAborted(signal)
+        const subscriber: InflightSubscriber = { onProgress, aborted: false }
+        entry.subscribers.add(subscriber)
+
+        return new Promise<LoadedAssets>((resolve, reject) => {
+            let cleaned = false
+            const cleanup = () => {
+                if (cleaned) return
+                cleaned = true
+                signal?.removeEventListener('abort', abort)
+                entry.subscribers.delete(subscriber)
+            }
+            const abort = () => {
+                if (subscriber.aborted) return
+                subscriber.aborted = true
+                cleanup()
+                reject(new VoiceModelError('aborted', 'Model loading was cancelled.'))
+                if (!entry.settled && entry.subscribers.size === 0) {
+                    entry.controller.abort()
+                    if (this.inflight.get(entry.key) === entry) this.inflight.delete(entry.key)
+                }
+            }
+
+            signal?.addEventListener('abort', abort, { once: true })
+            if (signal?.aborted) {
+                abort()
+                return
+            }
+            entry.operation.then(
+                (value) => {
+                    if (subscriber.aborted) return
+                    const soleSubscriber =
+                        Array.from(entry.subscribers).filter((candidate) => !candidate.aborted).length === 1
+                    cleanup()
+                    if (soleSubscriber) {
+                        resolve(value)
+                        return
+                    }
+                    try {
+                        resolve(structuredClone(value))
+                    } catch (error) {
+                        reject(error)
+                    }
+                },
+                (error) => {
+                    if (subscriber.aborted) return
+                    cleanup()
+                    reject(error)
+                },
+            )
+        })
     }
 
     async check(language: string = this.config.language ?? 'ar'): Promise<ModelCheck> {
@@ -135,11 +274,20 @@ export class ModelManager {
                 return { status: 'unsupported', bytes: 0 }
             throw error
         }
-        if (!this.cacheAvailable()) return { status: 'unsupported', bytes: 0, version: resolved.model.version }
+        if (!this.cacheAvailable())
+            return { status: 'unsupported', bytes: 0, version: resolved.model.version }
 
-        const cache = await this.openCache(resolved)
+        let cache: Cache
+        try {
+            cache = await this.openCache(resolved)
+        } catch (error) {
+            const failure = this.cacheStorageError(error)
+            if (failure.code === 'unsupported' || failure.code === 'storage')
+                return { status: 'unsupported', bytes: 0, version: resolved.model.version }
+            throw failure
+        }
         const marker = await this.readMarker(cache, resolved)
-        const keys = this.entries(resolved)
+        const keys = this.entries(resolved, marker)
         if (!marker) {
             if (await this.hasAnyEntry(cache, keys))
                 return {
@@ -178,43 +326,98 @@ export class ModelManager {
         const resolved = this.resolve(language)
         if (!this.cacheAvailable()) return
         const cacheName = this.cacheName(resolved)
-        await caches.delete(cacheName)
-        await this.deleteMatchingCaches(`${cacheName}-pending-`)
+        try {
+            await caches.delete(cacheName)
+            await this.deleteMatchingCaches(`${cacheName}-pending-`)
+        } catch {
+            // Cache removal is best effort when browser storage is unavailable.
+        }
     }
 
     async clear(): Promise<void> {
         if (!this.cacheAvailable()) return
-        const names = await caches.keys()
-        await Promise.all(
-            names.filter((name) => name.startsWith(`${this.cachePrefix}-`)).map((name) => caches.delete(name)),
-        )
+        try {
+            const names = await caches.keys()
+            await Promise.all(
+                names
+                    .filter((name) => name.startsWith(`${this.cachePrefix}-`))
+                    .map((name) => caches.delete(name)),
+            )
+        } catch {
+            // Cache removal is best effort when browser storage is unavailable.
+        }
     }
 
     private async loadResolved(resolved: ResolvedModel, options: LoadOptions): Promise<LoadedAssets> {
         const useCache = options.cache !== false
-        if (useCache && !options.force && this.cacheAvailable()) {
-            const cached = await this.readCached(resolved)
-            if (cached) {
-                const total = this.entries(resolved).reduce((sum, entry) => sum + entry.descriptor.bytes, 0)
-                options.onProgress?.(total, total)
-                return cached
+        const cache =
+            useCache && !options.force && this.cacheAvailable() ? await this.openCache(resolved) : null
+        const marker = cache ? await this.readMarker(cache, resolved) : null
+        const descriptors = this.entries(resolved, marker)
+        const total = descriptors.reduce((sum, entry) => sum + entry.descriptor.bytes, 0)
+        // Reuse unchanged assets across runtime updates. A complete marker
+        // establishes ownership, but only freshly checked bytes are reused.
+        const downloaded = new Map<string, ArrayBuffer>()
+        if (
+            cache &&
+            marker &&
+            marker.version === resolved.model.version &&
+            marker.modelId === resolved.id &&
+            marker.files.length === descriptors.length &&
+            descriptors.every(
+                ({ key }) => marker.files.includes(key) && SHA256.test(String(marker.digests[key])),
+            )
+        ) {
+            for (const { key, url, descriptor } of descriptors) {
+                this.throwIfAborted(options.signal)
+                if (marker.digests[key].toLowerCase() !== descriptor.sha256.toLowerCase()) continue
+                const response = await cache.match(url)
+                if (!response) continue
+                const bytes = await response.arrayBuffer()
+                if (
+                    bytes.byteLength === descriptor.bytes &&
+                    (await sha256(bytes)) === descriptor.sha256.toLowerCase()
+                )
+                    downloaded.set(key, bytes)
             }
         }
-
-        const descriptors = this.entries(resolved)
-        const total = descriptors.reduce((sum, entry) => sum + entry.descriptor.bytes, 0)
-        let loaded = 0
-        const downloaded = new Map<string, ArrayBuffer>()
-        for (const entry of descriptors) {
-            const bytes = await this.download(entry.url, entry.descriptor, options.signal, (part) =>
-                options.onProgress?.(loaded + part, total, entry.key),
+        const complete = downloaded.size === descriptors.length
+        let loaded = [...downloaded.values()].reduce((sum, data) => sum + data.byteLength, 0)
+        if (loaded) options.onProgress?.(loaded, total)
+        // One bounded set of five files. Only the shared operation may cancel
+        // them. Each subscriber still owns its own cancellation signal.
+        const transfers = new AbortController()
+        const cancel = () => transfers.abort()
+        this.throwIfAborted(options.signal)
+        options.signal?.addEventListener('abort', cancel, { once: true })
+        try {
+            await Promise.all(
+                descriptors
+                    .filter((entry) => !downloaded.has(entry.key))
+                    .map(async (entry) => {
+                        let previous = 0
+                        const bytes = await this.download(
+                            entry.url,
+                            entry.descriptor,
+                            transfers.signal,
+                            (part) => {
+                                loaded += part - previous
+                                previous = part
+                                options.onProgress?.(loaded, total, entry.key)
+                            },
+                        )
+                        downloaded.set(entry.key, bytes)
+                    }),
             )
-            downloaded.set(entry.key, bytes)
-            loaded += bytes.byteLength
-            options.onProgress?.(loaded, total, entry.key)
+        } catch (error) {
+            cancel()
+            throw error
+        } finally {
+            options.signal?.removeEventListener('abort', cancel)
         }
         this.throwIfAborted(options.signal)
-        if (useCache && this.cacheAvailable()) await this.storeAtomically(resolved, descriptors, downloaded)
+        if (!complete && useCache && this.cacheAvailable())
+            await this.storeAtomically(resolved, descriptors, downloaded)
         return {
             wasm: downloaded.get('wasm') ?? EMPTY,
             worker: downloaded.get('worker') ?? EMPTY,
@@ -224,13 +427,28 @@ export class ModelManager {
         }
     }
 
-    private entries(resolved: ResolvedModel): Array<{ key: string; url: string; descriptor: AssetDescriptor }> {
+    private entries(
+        resolved: ResolvedModel,
+        marker?: CacheMarker | null,
+    ): Array<{ key: string; url: string; descriptor: AssetDescriptor }> {
         const entries: Array<{ key: string; url: string; descriptor: AssetDescriptor }> = []
         const runtime = this.config.manifest.assets ?? {}
         const addRuntime = (key: RuntimeAssetName) => {
-            const descriptor = runtime[key]
+            // A valid portable cache stays available after a browser upgrade.
+            // A fresh install or explicit refresh can opt into the faster binary.
+            const descriptor =
+                key === 'wasm' &&
+                runtime.wasmRelaxed &&
+                marker?.digests.wasm !== runtime.wasm?.sha256 &&
+                supportsRelaxedSimd()
+                    ? runtime.wasmRelaxed
+                    : runtime[key]
             if (!descriptor) throw new VoiceModelError('manifest', 'Required runtime asset missing.')
-            entries.push({ key, url: this.assetUrl(descriptor.file), descriptor: this.safeDescriptor(descriptor) })
+            entries.push({
+                key,
+                url: this.assetUrl(descriptor.file),
+                descriptor: this.safeDescriptor(descriptor),
+            })
         }
         addRuntime('wasm')
         addRuntime('worker')
@@ -246,39 +464,6 @@ export class ModelManager {
             descriptor: this.safeDescriptor(resolved.model.vad),
         })
         return entries
-    }
-
-    private async readCached(resolved: ResolvedModel): Promise<LoadedAssets | null> {
-        const cache = await this.openCache(resolved)
-        const marker = await this.readMarker(cache, resolved)
-        const entries = this.entries(resolved)
-        if (
-            !marker ||
-            marker.version !== resolved.model.version ||
-            marker.modelId !== resolved.id ||
-            !marker.complete ||
-            !this.markerMatches(marker, entries)
-        )
-            return null
-        const buffers = new Map<string, ArrayBuffer>()
-        for (const entry of entries) {
-            const response = await cache.match(entry.url)
-            if (!response) return null
-            const data = await response.arrayBuffer()
-            if (
-                data.byteLength !== entry.descriptor.bytes ||
-                (await sha256(data)) !== entry.descriptor.sha256.toLowerCase()
-            )
-                return null
-            buffers.set(entry.key, data)
-        }
-        return {
-            wasm: buffers.get('wasm') ?? EMPTY,
-            worker: buffers.get('worker') ?? EMPTY,
-            worklet: buffers.get('worklet') ?? EMPTY,
-            model: buffers.get('model') ?? EMPTY,
-            vad: buffers.get('vad') ?? EMPTY,
-        }
     }
 
     private async download(
@@ -310,13 +495,17 @@ export class ModelManager {
             signal?.removeEventListener('abort', cancel)
             if (error instanceof VoiceModelError) throw error
             if (signal?.aborted) throw new VoiceModelError('aborted', 'Model download was cancelled.', error)
-            if (timedOut) throw new VoiceModelError('timeout', `Timed out downloading ${descriptor.file}.`, error)
+            if (timedOut)
+                throw new VoiceModelError('timeout', `Timed out downloading ${descriptor.file}.`, error)
             throw new VoiceModelError('network', `Could not download ${descriptor.file}.`, error)
         }
         if (!response.ok) {
             clearTimeout(timeout)
             signal?.removeEventListener('abort', cancel)
-            throw new VoiceModelError('network', `Could not download ${descriptor.file} (${response.status}).`)
+            throw new VoiceModelError(
+                'network',
+                `Could not download ${descriptor.file} (${response.status}).`,
+            )
         }
 
         const reader = response.body?.getReader()
@@ -352,7 +541,8 @@ export class ModelManager {
         } catch (error) {
             if (error instanceof VoiceModelError) throw error
             if (signal?.aborted) throw new VoiceModelError('aborted', 'Model download was cancelled.', error)
-            if (timedOut) throw new VoiceModelError('timeout', `Timed out downloading ${descriptor.file}.`, error)
+            if (timedOut)
+                throw new VoiceModelError('timeout', `Timed out downloading ${descriptor.file}.`, error)
             throw new VoiceModelError('network', `Could not download ${descriptor.file}.`, error)
         } finally {
             reader.releaseLock()
@@ -387,8 +577,20 @@ export class ModelManager {
                 throw new VoiceModelError('storage', 'Insufficient storage for a verified copy.')
             }
         }
+        let existingCacheNames: string[] = []
+        try {
+            existingCacheNames = await caches.keys()
+        } catch {
+            // Cache enumeration is advisory. Installation can continue without cleanup.
+        }
         const pendingName = `${finalName}-pending-${randomToken()}`
-        const pending = await caches.open(pendingName)
+        let pending: Cache
+        try {
+            pending = await caches.open(pendingName)
+        } catch (error) {
+            throw this.cacheStorageError(error)
+        }
+        let promoted = false
         try {
             for (const entry of entries) {
                 const data = buffers.get(entry.key)
@@ -398,6 +600,7 @@ export class ModelManager {
                     new Response(data.slice(0), {
                         headers: {
                             'content-type': 'application/octet-stream',
+                            'content-length': String(data.byteLength),
                             'x-voice-sha256': entry.descriptor.sha256,
                         },
                     }),
@@ -425,17 +628,31 @@ export class ModelManager {
             // A previously absent marker is only created after the complete promotion.
             for (const entry of entries) {
                 const response = await pending.match(entry.url)
-                if (response) await final.put(entry.url, response)
+                if (!response) throw new VoiceModelError('storage', 'Staged model asset was evicted.')
+                await final.put(entry.url, response)
             }
             const markerResponse = await pending.match(this.markerUrl(resolved))
-            if (markerResponse) await final.put(this.markerUrl(resolved), markerResponse)
+            if (!markerResponse) throw new VoiceModelError('storage', 'Staged model marker was evicted.')
+            await final.put(this.markerUrl(resolved), markerResponse)
+            promoted = true
+        } catch (error) {
+            throw this.cacheStorageError(error)
         } finally {
-            await caches.delete(pendingName)
+            try {
+                await caches.delete(pendingName)
+            } catch {
+                // A failed cleanup must not hide the original install result.
+            }
         }
+        if (promoted) await this.pruneOlderCaches(resolved, existingCacheNames)
     }
 
     private async openCache(resolved: ResolvedModel): Promise<Cache> {
-        return caches.open(this.cacheName(resolved))
+        try {
+            return await caches.open(this.cacheName(resolved))
+        } catch (error) {
+            throw this.cacheStorageError(error)
+        }
     }
 
     private cacheName(resolved: ResolvedModel): string {
@@ -499,8 +716,22 @@ export class ModelManager {
         return typeof caches !== 'undefined' && typeof caches.open === 'function'
     }
 
+    private cacheStorageError(error: unknown): VoiceModelError {
+        if (error instanceof VoiceModelError) return error
+        const name =
+            typeof error === 'object' && error !== null && 'name' in error
+                ? String((error as { name?: unknown }).name)
+                : ''
+        if (name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED')
+            return new VoiceModelError('storage', 'Insufficient storage for a verified copy.', error)
+        return new VoiceModelError('unsupported', 'Cache Storage is unavailable.', error)
+    }
+
     private async readMarker(cache: Cache, resolved: ResolvedModel): Promise<CacheMarker | null> {
-        const response = await cache.match(this.markerUrl(resolved))
+        return this.parseMarker(await cache.match(this.markerUrl(resolved)))
+    }
+
+    private async parseMarker(response: Response | undefined): Promise<CacheMarker | null> {
         if (!response) return null
         try {
             const marker = (await response.json()) as CacheMarker
@@ -509,7 +740,8 @@ export class ModelManager {
                 marker.complete === true &&
                 typeof marker.version === 'string' &&
                 typeof marker.modelId === 'string' &&
-                !!marker.digests
+                !!marker.digests &&
+                typeof marker.digests === 'object'
                 ? marker
                 : null
         } catch {
@@ -547,7 +779,8 @@ export class ModelManager {
         const names = await caches.keys()
         const prefix = `${this.cachePrefix}-${encodeURIComponent(resolved.id)}-`
         return names.some(
-            (name) => name.startsWith(prefix) && !name.includes('-pending-') && name !== this.cacheName(resolved),
+            (name) =>
+                name.startsWith(prefix) && !name.includes('-pending-') && name !== this.cacheName(resolved),
         )
     }
 
@@ -556,27 +789,50 @@ export class ModelManager {
         await Promise.all(names.filter((name) => name.startsWith(prefix)).map((name) => caches.delete(name)))
     }
 
-    private throwIfAborted(signal?: AbortSignal): void {
-        if (signal?.aborted) throw new VoiceModelError('aborted', 'Model loading was cancelled.')
+    /** Remove only complete, older caches owned by this model namespace. */
+    private async pruneOlderCaches(resolved: ResolvedModel, candidates: string[]): Promise<void> {
+        const current = this.cacheName(resolved)
+        const prefix = `${this.cachePrefix}-`
+        let names: string[]
+        try {
+            names = (await caches.keys()).filter((name) => candidates.includes(name))
+        } catch {
+            return
+        }
+        const markerPrefix = `${this.root}__voice_input_cache_marker__/`
+        await Promise.all(
+            names
+                .filter((name) => name.startsWith(prefix) && name !== current && !name.includes('-pending-'))
+                .map(async (name) => {
+                    try {
+                        const cache = await caches.open(name)
+                        if (typeof cache.keys !== 'function') return
+                        // Multiple applications on one origin can share a revision cache.
+                        // Retain the entire cache if any other root still owns a marker.
+                        const markers = (await cache.keys())
+                            .map((request) => (typeof request === 'string' ? request : request.url))
+                            .filter((url) => url.includes('/__voice_input_cache_marker__/'))
+                        if (markers.length !== 1 || !markers[0].startsWith(markerPrefix)) return
+                        const marker = await this.parseMarker(await cache.match(markers[0]))
+                        if (
+                            !marker?.complete ||
+                            marker.modelId !== resolved.id ||
+                            marker.version === resolved.model.version
+                        )
+                            return
+                        const suffix =
+                            encodeURIComponent(marker.modelId) + '-' + encodeURIComponent(marker.version)
+                        if (name === prefix + suffix) await caches.delete(name)
+                    } catch {
+                        // Cache cleanup is best effort. A verified new cache is usable
+                        // even when a browser refuses to enumerate or delete an old one.
+                    }
+                }),
+        )
     }
 
-    private async withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
-        if (!signal) return promise
-        this.throwIfAborted(signal)
-        return new Promise<T>((resolve, reject) => {
-            const abort = () => reject(new VoiceModelError('aborted', 'Model loading was cancelled.'))
-            signal.addEventListener('abort', abort, { once: true })
-            promise.then(
-                (value) => {
-                    signal.removeEventListener('abort', abort)
-                    resolve(value)
-                },
-                (error) => {
-                    signal.removeEventListener('abort', abort)
-                    reject(error)
-                },
-            )
-        })
+    private throwIfAborted(signal?: AbortSignal): void {
+        if (signal?.aborted) throw new VoiceModelError('aborted', 'Model loading was cancelled.')
     }
 }
 

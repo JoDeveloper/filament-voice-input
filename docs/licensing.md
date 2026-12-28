@@ -59,6 +59,7 @@ bytes before activating them.
 | Arabic recognizer | `models/ar.tzf.gz` | 31,288,207 | `5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4` |
 | Silero VAD | `models/silero_vad.onnx.gz` | 1,936,861 | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | TinyASR single-thread WASM | `web/tinyasr.wasm` | 885,977 | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
+| TinyASR relaxed SIMD with the [local GPL patch](../third_party/tinyasr-streaming.patch) | `dist/tinyasr-relaxed.wasm` | 875,145 | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
 
 The compressed Arabic file expands to 47,732,701 bytes and the compressed VAD
 file expands to 2,204,103 bytes. These figures are recorded to make storage

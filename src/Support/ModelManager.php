@@ -114,6 +114,14 @@ final class ModelManager
     {
         $targetDirectory = $this->paths->modelRoot($id, $version);
         $this->assertModelDirectory($id, $targetDirectory);
+
+        return $this->withModelLock($targetDirectory, fn (): array => $this->installFilesLocked($id, $version, $files, $force, $targetDirectory));
+    }
+
+    /** @return array{model: string, vad: string, version: string, id: string} */
+    private function installFilesLocked(string $id, string $version, array $files, bool $force, string $targetDirectory): array
+    {
+        $this->assertModelDirectory($id, $targetDirectory);
         $targetExists = $this->pathExists($targetDirectory);
         if ($targetExists && is_link($targetDirectory)) {
             throw new RuntimeException("Refusing to replace symlinked model directory [{$targetDirectory}].");
@@ -141,7 +149,6 @@ final class ModelManager
         }
 
         $backup = null;
-        $activated = false;
 
         try {
             $result = [];
@@ -176,16 +183,19 @@ final class ModelManager
                 }
                 throw new RuntimeException("Unable to activate model directory [{$targetDirectory}].");
             }
-            $activated = true;
 
+            // Keep the old tree. It may contain application-managed files,
+            // and server-side cleanup is intentionally explicit.
             if ($backup !== null && $this->pathExists($backup)) {
-                // Keep the old tree if it contains a symlink or another entry
-                // that cannot be safely removed. It is never followed.
                 try {
+                    // A same-version backup with exactly the two package-owned
+                    // files can be removed. Unknown entries or links remain
+                    // untouched for an administrator to review.
+                    $this->assertModelDirectory($id, $backup);
                     $this->removeDirectory($backup);
                 } catch (\Throwable) {
-                    // The new verified tree is active. A retained backup is
-                    // safer than deleting data outside this package's tree.
+                    // Preserve a backup when its contents are not safe to
+                    // classify as package-owned.
                 }
             }
 
@@ -198,7 +208,7 @@ final class ModelManager
                     // Preserve the original activation error.
                 }
             }
-            if (! $activated && $backup !== null && $this->pathExists($backup) && ! $this->pathExists($targetDirectory)) {
+            if ($backup !== null && $this->pathExists($backup) && ! $this->pathExists($targetDirectory)) {
                 @rename($backup, $targetDirectory);
             }
             throw $exception;
@@ -240,9 +250,18 @@ final class ModelManager
         }
 
         $this->assertModelDirectory($id, $directory);
-        $this->removeDirectory($directory);
 
-        return true;
+        return $this->withModelLock($directory, function () use ($id, $directory): bool {
+            // Re-check after acquiring the lock in case an install completed
+            // while this command was waiting.
+            if (! is_dir($directory)) {
+                return false;
+            }
+            $this->assertModelDirectory($id, $directory);
+            $this->removeDirectory($directory);
+
+            return true;
+        });
     }
 
     private function fetch(string $url, int $retries): string
@@ -272,6 +291,7 @@ final class ModelManager
 
     private function assertModelDirectory(string $id, string $directory): void
     {
+        $this->paths->assertWritableAssetPath();
         foreach ([$directory, dirname($directory), dirname($directory, 2)] as $path) {
             if (is_link($path)) {
                 throw new RuntimeException("Refusing to modify a symlinked model path [{$path}].");
@@ -318,5 +338,40 @@ final class ModelManager
     private function pathExists(string $path): bool
     {
         return file_exists($path) || is_link($path);
+    }
+
+    /** @template T of mixed
+     * @param  Closure(): T  $operation
+     * @return T
+     */
+    private function withModelLock(string $directory, Closure $operation): mixed
+    {
+        $lockDirectory = dirname($directory);
+        if (is_link($lockDirectory)) {
+            throw new RuntimeException("Refusing to lock inside a symlinked model path [{$lockDirectory}].");
+        }
+        if (! is_dir($lockDirectory) && ! mkdir($lockDirectory, 0755, true) && ! is_dir($lockDirectory)) {
+            throw new RuntimeException("Unable to create model lock directory [{$lockDirectory}].");
+        }
+
+        $lockPath = $lockDirectory.'/.'.basename($directory).'.lock';
+        if (is_link($lockPath)) {
+            throw new RuntimeException("Refusing to use symlinked model lock [{$lockPath}].");
+        }
+        $lock = fopen($lockPath, 'c');
+        if ($lock === false) {
+            throw new RuntimeException("Unable to open model lock [{$lockPath}].");
+        }
+        if (! flock($lock, LOCK_EX)) {
+            fclose($lock);
+            throw new RuntimeException("Unable to acquire model lock [{$lockPath}].");
+        }
+
+        try {
+            return $operation();
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
     }
 }

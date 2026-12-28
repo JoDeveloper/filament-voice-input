@@ -1,11 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-declare global {
-    interface Window {
-        FilamentVoiceInput?: { attach: (element: HTMLElement) => (() => void) | void }
-    }
-}
-
 const voiceTrigger = (field: Locator) =>
     field
         .locator('xpath=ancestor::*[@data-voice-input][1]')

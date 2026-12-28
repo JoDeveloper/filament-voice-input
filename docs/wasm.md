@@ -13,6 +13,19 @@ upstream GPL-3.0-or-later license. The package does not bundle trained model
 files. Model downloads are pinned in `resources/models.json` and verified by
 SHA-256 before browser use.
 
+The package also has an optional relaxed-SIMD sibling at
+`dist/tinyasr-relaxed.wasm`. It is built from the same pinned source revision
+with the [streaming patch](../third_party/tinyasr-streaming.patch) and `+simd128,+relaxed-simd`, is 875,145 bytes, and has this SHA-256:
+
+```
+c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447
+```
+
+The regular `tinyasr.wasm` remains the portable fallback. The browser worker
+may use the relaxed artifact only after `WebAssembly.validate()` accepts it.
+Feature detection keeps browsers without relaxed-SIMD support on the regular
+artifact and does not change the recognition engine or model selection.
+
 ## Rebuilding
 
 The reproducible build helper uses the upstream `web/wasm` Cargo project and
@@ -31,6 +44,18 @@ scripts/build-wasm.sh
 The output is written to `.work/tinyasr-build/tinyasr.wasm` by default. Set
 `TINYASR_WASM_OUTPUT` to choose another output path. The script validates the
 checkout before compiling and never overwrites `dist/tinyasr.wasm`.
+
+Build the optional relaxed sibling in its own directory with:
+
+```sh
+TINYASR_WASM_VARIANT=relaxed scripts/build-wasm.sh
+```
+
+This writes `.work/tinyasr-build-relaxed/tinyasr.wasm` when
+`TINYASR_BUILD_DIR` is unset. The standard build continues to use
+`.work/tinyasr-build`, so an opt-in relaxed build cannot replace its portable
+fallback. To compare an explicitly built relaxed artifact with the shipped
+file, use `TINYASR_COMPARE_SHIPPED=1` with the same variant.
 
 The release build uses `CARGO_PROFILE_RELEASE_TRIM_PATHS=all`,
 `-C target-feature=+simd128`, LTO, one code-generation unit and aborting panic
@@ -51,6 +76,15 @@ record both hashes without replacing either file:
 ```sh
 TINYASR_COMPARE_SHIPPED=1 scripts/build-wasm.sh
 ```
+
+The 2026-12-28 relaxed build applies the included patch with `patch` to a temporary source tree. On an active stream with a previous full hypothesis, it waits up to 1.28 seconds between scheduled full-context revisions instead of scheduling them every 320 ms. Compute time can increase both intervals. The first revision, the 320 ms streaming pass, pause triggers, and final full-context pass remain. Live revisions use greedy decoding. Final passes use the configured beam width.
+
+For the relaxed variant, the target flag is
+`-C target-feature=+simd128,+relaxed-simd`. Two clean builds produced the
+relaxed checksum recorded above, and the result matched the shipped relaxed
+artifact in release verification. Relaxed SIMD can have implementation-defined
+floating-point behavior on supported runtimes, so retain the regular fallback
+and verify representative transcripts before enabling it by default.
 
 ## Runtime smoke verification
 

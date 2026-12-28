@@ -6,7 +6,7 @@ The test machine was an Apple M4 running macOS 27.4. Results describe specific t
 | --- | --- | --- |
 | Playwright Chromium 161.0.8219.4 | Passed | Real Filament demo with file-backed microphone, streaming, review, insertion, cache, disconnected recognition and permissions policy. Also passed isolated package CSP with injected Web Audio. |
 | Playwright WebKit 27.2 | Passed | Real demo with a Web Audio media stream substituted for microphone input. The actual worklet, worker, WASM, review and insertion ran. |
-| Firefox | Blocked | Playwright could not open its temporary profile on this host. Retry on an independent runner with a working Firefox profile. |
+| Playwright Firefox 162.0.1 | Passed | Arabic recognition, review and insertion using a Web Audio stream in an isolated test profile. |
 | Chrome and Edge branded builds | Unverified | Test device selection, capture permission, policy, cache and worker behavior separately. |
 | Safari on macOS and iOS | Unverified | WebKit coverage does not establish Safari permission, interruption, Web Audio resumption or storage behavior. |
 | Android, iPadOS and physical phones | Unverified | The 390 × 844 dark-mode screenshot is Chromium viewport emulation. |
@@ -20,5 +20,7 @@ The runtime needs a secure context, microphone access, AudioContext and AudioWor
 3. Exercise cancellation, review edits, insertion at an RTL selection, undo, keyboard-only use, screen readers, zoom, light and dark modes, and narrow layouts.
 4. Download and verify the cache. Reload while online, disconnect the network with the page open and repeat. Copy or edit before reconnecting. Confirm reconnect never triggers a submission.
 5. Try a storage quota failure, backgrounding, device loss, long recordings and aggressive tab eviction on real mobile hardware. Log only timings and error codes.
+
+Use `composer verify -- --engines` to install and test all three browser engines locally. The runner gives Firefox a dedicated home under `.work/firefox-test-home` on macOS to avoid interference from the user's personal profile.
 
 After installing Playwright browsers and starting the demo on port 8137, run `node scripts/test-browser-engines.mjs chromium webkit firefox`. The script replaces microphone capture with the public recording to isolate recognition. Use `npm run browser` for the Chromium device pipeline. See [tests](../CONTRIBUTING.md).

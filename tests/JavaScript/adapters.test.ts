@@ -99,4 +99,35 @@ describe('FieldAdapter', () => {
         undo?.()
         expect(element.value).toBe('قديم جديد يدوي')
     })
+
+    it('does not undo when Livewire changes field identity while preserving the value', () => {
+        const element = input({ name: 'notes', 'wire:key': 'notes-a', 'wire:model.live': 'data.notes' }, 'قديم')
+        const undo = adapt(element)?.insert('جديد', 'append')
+        expect(element.value).toBe('قديم جديد')
+
+        // A re-bound Livewire field can retain the same value. Metadata is the
+        // identity boundary, so the previous voice action must not roll it back.
+        element.setAttribute('wire:key', 'notes-b')
+        undo?.()
+        expect(element.value).toBe('قديم جديد')
+
+        const replacement = element.cloneNode(true) as HTMLInputElement
+        element.replaceWith(replacement)
+        undo?.()
+        expect(replacement.value).toBe('قديم جديد')
+    })
+
+    it('includes ancestor Livewire identity metadata in the undo guard', () => {
+        const wrapper = document.createElement('div')
+        wrapper.setAttribute('wire:key', 'notes-a')
+        const element = document.createElement('input')
+        element.name = 'notes'
+        element.value = 'قديم'
+        wrapper.append(element)
+        document.body.append(wrapper)
+        const undo = adapt(element)?.insert('جديد', 'append')
+        wrapper.setAttribute('wire:key', 'notes-b')
+        undo?.()
+        expect(element.value).toBe('قديم جديد')
+    })
 })

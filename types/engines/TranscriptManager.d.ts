@@ -18,6 +18,7 @@ export declare class TranscriptManager {
     get text(): string;
     /** Final output after stop. Provisional hypotheses are never committed. */
     get finalText(): string;
+    get originalText(): string | undefined;
     get committedWords(): readonly Word[];
     static wordsToText(words: readonly Word[]): string;
 }

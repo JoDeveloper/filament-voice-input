@@ -1,4 +1,4 @@
-import type { FieldAdapter } from './adapters/FieldAdapter';
+import { type FieldAdapter } from './adapters/FieldAdapter';
 import type { ModelManager } from './models/ModelManager';
 import type { VoiceConfig, VoiceOptions } from './types';
 export declare class Dictation {
@@ -8,6 +8,7 @@ export declare class Dictation {
     private dialog?;
     private engine?;
     private engineName?;
+    private preparing?;
     private field?;
     private options?;
     private identity?;
@@ -17,8 +18,10 @@ export declare class Dictation {
     private closing;
     constructor(config: VoiceConfig, models: ModelManager);
     reset(): Promise<void>;
+    /** Prepare the built-in model only. A user action still owns session and microphone startup. */
+    preload(options: VoiceOptions, signal: AbortSignal): Promise<void>;
+    private detachEngine;
     private release;
-    private key;
     private valid;
     open(field: FieldAdapter, options: VoiceOptions): void;
     private record;

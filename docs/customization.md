@@ -33,7 +33,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `language`, `languages` | Default `ar`. With multiple choices the dialog asks first. Use only tested identifiers in [the registry](../resources/models.json). An unlisted Arabic locale resolves to the base Arabic bundle. |
 | `offline` | Cache and reuse verified resources. False uses the current session's local engine without persistent voice caching. |
 | `assets.base_url` | Absolute path on the application origin. Checksums, same-origin fetches and worker isolation are mandatory. |
-| `models.preload` | False. True starts asset preparation for eligible cache-enabled fields. The worker and microphone still wait for use. |
+| `models.preload` | False. True prepares verified assets for eligible offline fields. With the built-in engine, a positive idle timeout and privacy mode off, it also prepares one worker. Recording and microphone permission wait for an explicit action. |
 | `recording.max_duration`, `auto_stop_silence` | Seconds of active recording and optional sustained silence. Defaults are 180 and 0. A zero silence timeout disables automatic stopping. |
 | `recording.noise_suppression`, `echo_cancellation`, `auto_gain_control` | Optional microphone constraints, off by default. Device support varies. |
 | `transcription.arabic_normalization` | NFC, whitespace and punctuation spacing. Enabled by default. |

@@ -17,13 +17,17 @@ const text = ArabicTextProcessor.process(rawTranscript, {
 })
 ```
 
-The dictionary skips entries containing digits in a key or value. Each match is replaced once without cascading substitutions. The dictionary is applied locally, with longer phrases first and Unicode letter/number boundaries. It is post-processing, so it does not change TinyASR's acoustic model. Review the result before insertion when domain terminology is important.
+`numberStyle` is opt-in and accepts `western`, `arabic` (٠١٢٣٤٥٦٧٨٩) or `persian` (۰۱۲۳۴۵۶۷۸۹). It changes the glyphs of standalone numeric runs while preserving their value. URLs, email addresses, mixed-script identifiers, dates, times, decimals and money amounts remain byte-for-byte unchanged. The default is `normalizeNumbers: false`, so recognized digits are kept exactly as returned by TinyASR.
+
+The dictionary skips entries containing digits in a key or value. Each match is replaced once without cascading substitutions. Longer phrases are considered first and Unicode letter/number boundaries are enforced. Arabic keys are matched contextually, so an unvocalized entry such as `نخله` also matches `نَخْلَهُ`; harakat from the recognized text are carried onto the configured correction. Dictionary replacement remains an explicit application choice and never infers numeric values or silently rewrites an amount or identifier.
+
+Processing is local post-processing and does not change TinyASR's acoustic model. Review the result before insertion when domain terminology is important.
 
 ## Spoken punctuation
 
 Spoken punctuation is disabled by default. Enable `commands` only for a field where this behavior is expected. Supported commands are `فاصلة`, `نقطة`, `علامة استفهام`, `علامة تعجب`, `نقطتين`, `سطر جديد`, `فقرة جديدة`, `فتح قوس` and `إغلاق قوس`. The package defaults to the prefix `أمر`, so say `أمر فاصلة`. Configure `transcription.command_prefix` to change it. Processing remains in the browser.
 
-`autoPunctuation` also completes an unpunctuated multi-word phrase that ends in an Arabic word with a period. It does not infer punctuation from pauses. URL, time and decimal-like colon syntax is retained.
+`autoPunctuation` also completes an unpunctuated multi-word phrase that ends in an Arabic word with a period. It does not infer punctuation from pauses. Arabic punctuation is tightened before punctuation and gets one readable following space in prose. URL, email, time, date and decimal syntax is retained exactly.
 
 ## Field safety
 
@@ -38,3 +42,18 @@ The browser's numeric selection offsets are used for RTL fields. The original `s
 UI code can map these stable keys to translated messages:
 
 `invalidField`, `sensitive`, `noSpeech`, `changed`, `tooLong`.
+
+
+## Numeric review
+
+The browser checks both original and processed text. Digits, common number words, strong identifier cues and certain amount phrases require review even in automatic mode. A cue such as `رقم الهوية` can trigger review when the ID dropped out. A missed cue or an omitted value is still possible.
+
+For a clearly labelled identifier, a second pass may decode a short portion of recent audio without the preceding words. It considers only 3–12 Western digits from the recognizer, adequate word timing, and a sentence boundary or a limited set of following prepositions. It accepts only one additional internal digit supported by that audio. It tries at most two windows per recording. A mismatch opens review with the proposed text, the first reading, and a Restore control. An extra pass costs time when triggered. This is no substitute for confirming an ID.
+
+Review can show an explicit conversion such as `150 ألف` to `150000`. The parser handles common cardinal, dual and Gulf forms, plus individually spoken digits following a serial cue such as `رقم الطلب`. A number button updates the editable review only, in the configured digit style. Insertion remains a separate action. Dates, mixed identifiers, decimals and URLs are excluded from conversion. Ambiguous language still needs human review.
+
+## Gulf Arabic
+
+Use `->voiceLanguage('ar-SA')`, `ar-KW`, `ar-AE`, `ar-QA`, `ar-BH` or `ar-OM` for the shared `ar-Gulf` decoder. An exact model tag takes priority. If the Gulf tag is unavailable the normal Arabic fallback applies. Explicit `ar` remains general Arabic. Gulf mode adds a short, fixed list of everyday Gulf words to TinyASR's local context and searches four alternatives at final decoding. The trained model is unchanged. See [measurements and limits](recognition.md).
+
+![Arabic review comparing two acoustic readings](screenshots/identifier-review.png)

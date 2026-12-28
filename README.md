@@ -4,18 +4,23 @@
 
 Dictate Arabic into Filament forms, review the transcript, then insert it at the cursor or append it to existing text. The page runs TinyASR locally in a Web Worker. The browser requests the microphone only after a user action. No speech service, telemetry endpoint or audio upload is involved.
 
-**Release candidate v0.1.0-rc.1.** Test with your speakers and devices before deployment. Keep human review enabled for names, amounts and identifiers. Both numeric cases failed exact matching in the [synthetic evaluation](docs/benchmarks.md).
+**Private Arabic recognition preview v0.1.1-alpha.2.** Use `->voiceLanguage('ar-SA')` for Gulf speech or `->voiceLanguage('ar')` for general Arabic. Both use the same local model. See the [recognition results](docs/recognition.md) and [review behavior](docs/arabic.md).
+
+The review dialog checks both the original and the processed text. It shows the first reading when a local second pass proposes a different identifier. You can restore that reading or edit the result. Select a spoken number to convert it to digits, then confirm insertion separately. Check names, amounts and identifiers with the speaker. A completely omitted value can go undetected.
 
 ![Arabic review in the Filament 5 demo](docs/screenshots/review.png)
+
+The [performance report](docs/performance.md) explains startup timings, optional worker preload and the two WASM builds. The microphone always waits for an explicit action. Keep the private v0.1.0 archive available for rollback.
 
 ## Install in an application
 
 Use PHP 8.3 or newer, subject to the host framework requirements. The verified PHP combinations are Laravel 12 with Filament 4 / Livewire 3 or Filament 5 / Livewire 4, and Laravel 13 with Filament 5 / Livewire 4. The locked development environment uses PHP 8.4. See the [compatibility report](docs/compatibility.md). The browser needs HTTPS or loopback, WebAssembly SIMD, Workers, Web Audio, AudioWorklet, microphone permission, Web Crypto and gzip decompression. Cache Storage enables offline reuse.
 
-Install the [release candidate](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.0-rc.1) from your Laravel application root. The explicit RC version keeps the application's normal stability policy in place.
+This build is available locally and has no Packagist release. Place the extracted package in `packages/jodeveloper/filament-voice-input` under the Laravel application root. From the application root, register the [path repository](docs/installation.md) and install the local copy.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:0.1.0-rc.1'
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.1.1-alpha.2"}}}'
+composer require 'jodeveloper/filament-voice-input:0.1.1-alpha.2'
 php artisan voice-input:install --no-model
 php artisan voice-input:download ar
 php artisan voice-input:verify
@@ -24,7 +29,7 @@ php artisan voice-input:doctor
 
 Alternatively run `php artisan voice-input:install` and accept the model prompt. Use `--publish-config` on first setup to customize settings. For an air-gapped deployment use `php artisan voice-input:install --model-path=/srv/tinyasr-assets` with the two verified gzip files. No npm build is required in a consuming application.
 
-For a local checkout or air-gapped build, see [path repository installation](docs/installation.md).
+Package contributors can run `composer verify` for [local CI](CONTRIBUTING.md#local-verification). The full stability run uses `composer verify -- --full`.
 
 ## Add the plugin and choose fields
 

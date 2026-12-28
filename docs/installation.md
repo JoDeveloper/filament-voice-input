@@ -7,24 +7,20 @@ administrator and is never included in the Composer archive.
 
 ## Composer
 
-Select the release candidate explicitly in your Laravel application.
-
-```sh
-composer require 'jodeveloper/filament-voice-input:0.1.0-rc.1'
-php artisan voice-input:install --no-model --publish-config
-```
-
-During local development, extract or clone the source into the directory below and add a path repository to your application’s `composer.json`.
+The 0.1.1-alpha.2 Arabic recognition preview is private. Extract the local source ZIP so that the package's
+`composer.json` lives at `packages/jodeveloper/filament-voice-input/composer.json`
+in your application. Add this path repository to the application's `composer.json`
+or use the equivalent `composer config` command in the [README](../README.md).
 
 ```json
 {
   "repositories": [
-    { "type": "path", "url": "packages/jodeveloper/filament-voice-input", "options": { "symlink": true } }
+    { "type": "path", "url": "packages/jodeveloper/filament-voice-input", "options": { "versions": { "jodeveloper/filament-voice-input": "0.1.1-alpha.2" } } }
   ]
 }
 ```
 
-Then run `composer require 'jodeveloper/filament-voice-input:*@dev'` in the host
+Then run `composer require 'jodeveloper/filament-voice-input:0.1.1-alpha.2'` in the host
 application. The package provider is discovered through Composer metadata.
 
 ## Engine assets and model
@@ -92,6 +88,6 @@ Hosts can publish both config files with `php artisan vendor:publish --tag=voice
 
 1. Test each new package and model revision in a separate deployment directory. Review changes to the registry, dependency locks, notices and runtime ABI. Back up local overrides.
 2. Republish the built assets with `php artisan voice-input:install --no-model --force`. Keep `--publish-config` off to protect your edited configuration.
-3. Use `php artisan voice-input:models` and select the exact version in that build. For this candidate the command is `php artisan voice-input:update ar --model-version=39021c5372df3d311c9968583c60331e03ab097b`. Add `--model-path=/srv/tinyasr-assets` for a local update or `--force` to replace a damaged bundle. Laravel reserves `--version` for its own CLI.
+3. Use `php artisan voice-input:models` and select the exact version in that build. For this build the command is `php artisan voice-input:update ar --model-version=39021c5372df3d311c9968583c60331e03ab097b`. Add `--model-path=/srv/tinyasr-assets` for a local update or `--force` to replace a damaged bundle. Laravel reserves `--version` for its own CLI.
 4. Run `voice-input:verify` and `voice-input:doctor` before directing traffic to the release. Load and verify the new cache while connected. Retain the old release and versioned assets for rollback until the new ones pass acceptance. A failed activation attempts to restore the old directory. Deploy during a maintenance window when replacing a revision in place.
 5. For uninstall, use the diagnostics component to clear each browser's voice cache while it remains available. Run `php artisan voice-input:remove-model ar` and confirm. Use `--force` only for intentional unattended removal. Remove panel registration, macros in application schemas, diagnostics views and host extension scripts, then run `composer remove jodeveloper/filament-voice-input`. After review remove only the package-owned public assets and any unneeded overrides. Refresh the host caches. The package creates no database tables.

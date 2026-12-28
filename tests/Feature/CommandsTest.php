@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use JoDeveloper\FilamentVoiceInput\Support\ModelManager;
 use JoDeveloper\FilamentVoiceInput\Support\ModelRegistry;
 use JoDeveloper\FilamentVoiceInput\Support\VoiceInputPaths;
 
@@ -20,17 +21,22 @@ afterEach(function (): void {
 
 it('installs engine assets and the verified Arabic model from a local path', function (): void {
     $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $registry = new ModelRegistry;
+    $paths = new VoiceInputPaths;
+    $manager = new ModelManager($registry, $paths);
     expect(is_dir($source))->toBeTrue();
+    expect($registry->has('ar'))->toBeTrue()
+        ->and($registry->has('unknown'))->toBeFalse()
+        ->and($manager->isInstalled('ar-SA'))->toBeFalse();
 
     $this->artisan('voice-input:install', [
         '--model-path' => $source,
         '--force' => true,
     ])->assertExitCode(0);
 
-    $registry = new ModelRegistry;
     $version = $registry->get('ar')['version'];
-    $paths = new VoiceInputPaths;
-    expect(is_file($paths->modelFile('ar', $version, 'ar.tzf.gz')))->toBeTrue()
+    expect($manager->isInstalled('ar-SA'))->toBeTrue()
+        ->and(is_file($paths->modelFile('ar', $version, 'ar.tzf.gz')))->toBeTrue()
         ->and(is_file($paths->modelFile('ar', $version, 'silero_vad.onnx.gz')))->toBeTrue();
 });
 
@@ -74,6 +80,49 @@ it('requires an explicit pinned version for updates and removes a model safely',
     expect(is_dir((new VoiceInputPaths)->modelRoot('ar', $version)))->toBeFalse();
 });
 
+it('retains unrelated server model versions after a forced replacement', function (): void {
+    $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $this->artisan('voice-input:install', [
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    $paths = new VoiceInputPaths;
+    $version = (new ModelRegistry)->get('ar')['version'];
+    $oldVersion = 'old-server-version';
+    $oldDirectory = $paths->modelRoot('ar', $oldVersion);
+    File::ensureDirectoryExists($oldDirectory);
+    file_put_contents($oldDirectory.'/application-note.txt', 'retain this version');
+    $this->artisan('voice-input:update', [
+        '--model-version' => $version,
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    expect(is_file($oldDirectory.'/application-note.txt'))->toBeTrue()
+        ->and(file_get_contents($oldDirectory.'/application-note.txt'))->toBe('retain this version');
+});
+
+it('refuses to replace a model tree containing application-managed files', function (): void {
+    $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $this->artisan('voice-input:install', [
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    $paths = new VoiceInputPaths;
+    $version = (new ModelRegistry)->get('ar')['version'];
+    $custom = $paths->modelRoot('ar', $version).'/application-note.txt';
+    file_put_contents($custom, 'retain this file');
+
+    $this->artisan('voice-input:update', [
+        '--model-version' => $version,
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(1);
+    expect(file_get_contents($custom))->toBe('retain this file');
+});
+
 it('downloads both pinned files through the HTTP client and verifies them', function (): void {
     $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
     expect(is_file($source.'/ar.tzf.gz'))->toBeTrue()
@@ -115,6 +164,35 @@ it('does not follow a symlink when replacing an installed model', function (): v
     } finally {
         @unlink($paths->modelRoot('ar', $version));
         File::deleteDirectory($external);
+    }
+});
+
+it('rejects a symlinked model lock before modifying the installed model', function (): void {
+    $source = dirname(__DIR__, 2).'/.work/tinyasr-assets';
+    $this->artisan('voice-input:install', [
+        '--model-path' => $source,
+        '--force' => true,
+    ])->assertExitCode(0);
+
+    $paths = new VoiceInputPaths;
+    $version = (new ModelRegistry)->get('ar')['version'];
+    $target = $paths->modelRoot('ar', $version);
+    $lock = dirname($target).'/.'.basename($target).'.lock';
+    $external = sys_get_temp_dir().'/voice-input-lock-'.bin2hex(random_bytes(5));
+    file_put_contents($external, 'untouched');
+    unlink($lock);
+    symlink($external, $lock);
+
+    try {
+        $this->artisan('voice-input:update', [
+            '--model-version' => $version,
+            '--model-path' => $source,
+            '--force' => true,
+        ])->assertExitCode(1);
+        expect(file_get_contents($external))->toBe('untouched');
+    } finally {
+        @unlink($lock);
+        @unlink($external);
     }
 });
 

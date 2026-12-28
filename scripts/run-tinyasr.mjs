@@ -3,10 +3,11 @@
 /** Run the checked-in TinyAsrRuntime over one 16 kHz mono WAV. */
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { TinyAsrRuntime } from '../resources/js/engines/TinyAsrRuntime.ts'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = fileURLToPath(new URL('..', import.meta.url))
 const assets = process.env.TINYASR_ASSET_DIR
     ? resolve(process.env.TINYASR_ASSET_DIR)
     : resolve(root, '.work/tinyasr-assets')

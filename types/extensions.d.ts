@@ -12,6 +12,7 @@ export type AttachOptions = Partial<VoiceOptions> & {
 };
 /** Mount on a public editor root, a search input, or an unformatted plain-text control. */
 declare function attach(element: HTMLElement, options?: AttachOptions): () => void;
+export declare const defaultEngine: EngineFactory;
 export declare const extensions: {
     attach: typeof attach;
     editors: {

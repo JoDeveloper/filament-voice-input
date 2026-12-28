@@ -12,7 +12,9 @@ export interface Model {
 export interface Manifest {
     revision: string;
     models: Record<string, Model>;
-    assets: Record<'wasm' | 'worker' | 'worklet' | 'js' | 'css', Asset>;
+    assets: Record<'wasm' | 'worker' | 'worklet' | 'js' | 'css', Asset> & {
+        wasmRelaxed?: Asset;
+    };
 }
 export interface VoiceConfig {
     baseUrl: string;
@@ -30,7 +32,7 @@ export interface VoiceOptions {
     autoPunctuation: boolean;
     arabicNormalization: boolean;
     normalizeNumbers: boolean;
-    numberStyle: 'arabic' | 'western';
+    numberStyle: 'arabic' | 'western' | 'persian';
     commands: boolean;
     commandPrefix: string;
     dictionary: Record<string, string>;
@@ -67,6 +69,7 @@ export interface SpeechEngine {
     acceptAudio(samples: Float32Array): Promise<void>;
     stop(): Promise<{
         text: string;
+        originalText?: string;
     }>;
     cancel(): Promise<void>;
     dispose(): Promise<void>;

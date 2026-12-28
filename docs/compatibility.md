@@ -25,13 +25,13 @@ The package's current constraints are intentionally broad enough for Filament 4 
 
 Composer resolution proves dependency satisfiability. It does not prove that every browser feature or every Filament minor release renders identically. The package uses public form component methods and a version-neutral data attribute integration. The CI matrix exercises one combination for each supported Laravel and Filament pairing.
 
-## PHP minimum for the release candidate
+## PHP minimum for this release
 
 PHP 8.3 is the minimum for this release. With PHP 8.2.37 and the normal Composer advisory policy, the Laravel 12 / Filament 4 job could not resolve dependencies. Filament Actions requires OpenSpout ^4.23. The [OpenSpout advisory](https://github.com/openspout/openspout/security/advisories/GHSA-84qc-g7hh-cwgg) covers versions through 4.33.0, and [4.33.1](https://github.com/openspout/openspout/blob/v4.33.1/composer.json) requires PHP 8.3 or newer. The release matrix uses PHP 8.3 for both Laravel 12 jobs and PHP 8.4 for Laravel 13. Composer security blocking remains in effect.
 
 ## Package test execution
 
-The package suite was run on 27 December 2026 in isolated projects using the same source tree and generated model assets. Laravel 12 with Filament 4, Laravel 12 with Filament 5 and Laravel 13 with Filament 5 each passed 23 tests and 79 assertions on PHP 8.4.29. The passing cases covered provider and plugin registration, field macros, safe-field exclusions, configuration precedence, asset and model commands, checksum validation, and path traversal protection. The matrix in `.github/workflows/tests.yml` repeats these checks for Laravel 12 with Filament 4 and 5 and Laravel 13 with Filament 5.
+The package suite was run on 27 December 2026 in isolated projects using the same source tree and generated model assets. Laravel 12 with Filament 4, Laravel 12 with Filament 5 and Laravel 13 with Filament 5 each passed 49 tests and 249 assertions. Local CI uses PHP 8.3 for Laravel 12 and PHP 8.4 for Laravel 13. The passing cases covered provider and plugin registration, field macros, safe-field exclusions, configuration precedence, asset and model commands, checksum validation, and path traversal protection. Run `composer verify -- --matrix` to repeat these checks for Laravel 12 with Filament 4 and 5 and Laravel 13 with Filament 5.
 
 ## Filament 3 note
 

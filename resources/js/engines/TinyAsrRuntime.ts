@@ -1,11 +1,120 @@
 export interface Word {
     text: string
     join?: boolean
+    start?: number
+    end?: number
+    originalText?: string
 }
 export type RecognitionEvent =
     | { type: 'eou'; at: number; p: number }
     | { type: 'commit' | 'replace'; words: Word[] }
     | { type: 'partial'; open: Word[]; tail: Word[] }
+
+const RATE = 16_000
+const GULF_WORDS =
+    'أبغى أبي ودي نبي نبغى عطني خلونا خلنا تكفى وش شنو شلون وين ليش متى الحين توه توني بكرة باكر عقب هالشي زين واجد وايد خلاص أبشر تقدر ممكن عندكم'
+
+/** Keep only recent PCM. Times on committed words are absolute, in seconds. */
+export class IdentifierWindow {
+    private readonly ring = new Float32Array(12 * RATE)
+    private total = 0
+    private remaining = 2
+
+    append(samples: Float32Array) {
+        const ring = this.ring
+        this.total += samples.length
+        const tail = samples.subarray(Math.max(0, samples.length - ring.length))
+        const at = (this.total - tail.length) % ring.length
+        const n = Math.min(tail.length, ring.length - at)
+        ring.set(tail.subarray(0, n), at)
+        if (n < tail.length) ring.set(tail.subarray(n))
+    }
+
+    reset() {
+        this.ring.fill(0)
+        this.total = 0
+        this.remaining = 2
+    }
+
+    inspect(words: Word[], decode: (audio: Float32Array) => string) {
+        for (let i = 1; i < words.length && this.remaining; i++) {
+            // A second pass is justified only for an explicitly labelled ID.
+            const label = words[i - 1].text
+            if (!/^(?:و?رقم|بالرقم|الرقم)$/u.test(label)) continue
+            let index = i
+            if (
+                /^(?:الطلب|المعاملة|المرجع|الشحنة|التذكرة|الملف|العقد|الفاتورة|البلاغ|الهوية|الحساب)$/u.test(
+                    words[index].text,
+                )
+            )
+                index++
+            if (words[index]?.text === 'هو') index++
+            const next = words[index + 1]
+            if (next && !/^(?:في|من|على|إلى|الى|لدى|عند|بعد|قبل|ثم)$/u.test(next.text)) continue
+            if (index < words.length) this.inspectWord(words[index], words[index - 1], next, decode)
+        }
+    }
+
+    private inspectWord(
+        word: Word,
+        prefix: Word,
+        next: Word | undefined,
+        decode: (audio: Float32Array) => string,
+    ) {
+        const match = /^([0-9]{3,12})([.،؟!]?)$/u.exec(word.text)
+        if (
+            !match ||
+            word.join ||
+            word.start === undefined ||
+            word.end === undefined ||
+            prefix.end === undefined
+        )
+            return
+        const { start, end } = word
+        const digits = match[1]
+        if (!(
+            start >= prefix.end &&
+            prefix.end >= 0 &&
+            end <= this.total / RATE + 0.05 &&
+            end - start >= digits.length * 0.35 &&
+            end - start <= 8
+        ))
+            return
+
+        const first = Math.round(Math.max(prefix.end, start - 0.16) * RATE)
+        // Word boundaries are approximate. Split a gap at its midpoint to
+        // avoid feeding the next word to the isolated recognizer.
+        if (next && !(next.start !== undefined && next.start >= end)) return
+        const until = next?.start === undefined ? end + 0.9 : Math.min(end + 0.9, (end + next.start) / 2)
+        const last = Math.min(this.total, Math.round(until * RATE))
+        if (first < this.total - this.ring.length) return
+        this.remaining--
+        const pad = Math.round(RATE * 0.2)
+        const audio = new Float32Array(last - first + pad + Math.round(RATE * 0.3))
+        const at = first % this.ring.length
+        const n = Math.min(last - first, this.ring.length - at)
+        audio.set(this.ring.subarray(at, at + n), pad)
+        if (n < last - first) audio.set(this.ring.subarray(0, last - first - n), pad + n)
+        try {
+            const heard = decode(audio).replace(/[.،؟!]$/u, '')
+            // Accept a digit string or individual digits. Never concatenate
+            // groups such as two distinct two-digit numbers.
+            if (!/^(?:[0-9]+|[0-9](?:،? [0-9])+)$/u.test(heard)) return
+            const alternative = heard.replace(/[، ]/gu, '')
+            if (alternative.length !== digits.length + 1) return
+            // Only a single internal omission qualifies. Keep both readings
+            // for explicit comparison in review, even with auto-insert on.
+            for (let i = 1; i < digits.length; i++) {
+                if (alternative.slice(0, i) + alternative.slice(i + 1) !== digits) continue
+                word.originalText = word.text
+                word.text = alternative + match[2]
+                return
+            }
+        } finally {
+            audio.fill(0)
+        }
+    }
+}
 
 interface Exports {
     memory: WebAssembly.Memory
@@ -29,6 +138,18 @@ interface Exports {
         err: number,
         n: number,
     ): number
+    tinyasr_session_set_context(
+        session: number,
+        title: number,
+        description: number,
+        caption: number,
+        score: number,
+    ): void
+    tinyasr_file_new(model: number, lang: number, beam: number, err: number, n: number): number
+    tinyasr_file_push(file: number, ptr: number, count: number): void
+    tinyasr_file_finish(file: number): void
+    tinyasr_file_next(file: number): number
+    tinyasr_file_free(file: number): void
     tinyasr_session_push(session: number, samples: number, count: number): number
     tinyasr_session_finish(session: number): number
     tinyasr_session_free(session: number): void
@@ -40,6 +161,10 @@ export class TinyAsrRuntime {
     private readonly api: Exports
     private model = 0
     private session = 0
+    private readonly recent = new IdentifierWindow()
+    private language = ''
+    private readonly encoder = new TextEncoder()
+    private readonly decoder = new TextDecoder()
 
     constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array) {
         const module = new WebAssembly.Module(wasm)
@@ -74,31 +199,88 @@ export class TinyAsrRuntime {
 
     start(language: string) {
         if (!this.model || this.session || !/^[a-zA-Z0-9_-]+$/.test(language)) throw new Error('conflict')
-        this.session = this.withBytes(new TextEncoder().encode(language + '\0'), (l) =>
+        this.session = this.withBytes(this.encoder.encode(language + '\0'), (l) =>
             this.withBytes(new Uint8Array(512), (e) =>
-                this.api.tinyasr_session_new(this.model, l, this.api.tinyasr_clock(), 1, 0, e, 512),
+                this.api.tinyasr_session_new(
+                    this.model,
+                    l,
+                    this.api.tinyasr_clock(),
+                    language === 'ar-Gulf' ? 4 : 1,
+                    0,
+                    e,
+                    512,
+                ),
             ),
         )
         if (!this.session) throw new Error('language')
+        this.language = language
+        // The relaxed build reserves the larger search for final passes.
+        // Hints apply only to Gulf speech and never include form data.
+        if (language === 'ar-Gulf') {
+            try {
+                this.withBytes(this.encoder.encode(GULF_WORDS + '\0'), (p) =>
+                    this.api.tinyasr_session_set_context(this.session, 0, p, 0, 1.3),
+                )
+            } catch (error) {
+                this.cancel()
+                throw error
+            }
+        }
     }
 
-    private events(ptr: number): RecognitionEvent[] {
+    private read<T>(ptr: number): T {
         const view = new Uint8Array(this.api.memory.buffer)
         const end = view.indexOf(0, ptr)
         if (!ptr || end < ptr) throw new Error('processingFailed')
-        return JSON.parse(new TextDecoder().decode(view.subarray(ptr, end)))
+        return JSON.parse(this.decoder.decode(view.subarray(ptr, end)))
     }
 
-    push(samples: Float32Array) {
-        if (!this.session) throw new Error('conflict')
+    private withAudio<T>(samples: Float32Array, use: (ptr: number) => T): T {
         const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)
         return this.withBytes(bytes, (p) => {
             try {
-                return this.events(this.api.tinyasr_session_push(this.session, p, samples.length))
+                return use(p)
             } finally {
                 new Uint8Array(this.api.memory.buffer, p, bytes.length).fill(0)
             }
         })
+    }
+
+    private decodeIdentifier(samples: Float32Array): string {
+        const api = this.api
+        const file = this.withBytes(this.encoder.encode(this.language + '\0'), (p) =>
+            api.tinyasr_file_new(this.model, p, 4, 0, 0),
+        )
+        if (!file) return ''
+        try {
+            this.withAudio(samples, (p) => api.tinyasr_file_push(file, p, samples.length))
+            api.tinyasr_file_finish(file)
+            const ptr = api.tinyasr_file_next(file)
+            if (!ptr) return ''
+            const words = this.read<Word[]>(ptr)
+            return words.length <= 13 && !api.tinyasr_file_next(file)
+                ? words.map((w) => w.text).join(' ')
+                : ''
+        } finally {
+            api.tinyasr_file_free(file)
+        }
+    }
+
+    private events(ptr: number): RecognitionEvent[] {
+        const events = this.read<RecognitionEvent[]>(ptr)
+        for (const event of events) {
+            if (event.type === 'commit')
+                this.recent.inspect(event.words, (audio) => this.decodeIdentifier(audio))
+        }
+        return events
+    }
+
+    push(samples: Float32Array) {
+        if (!this.session) throw new Error('conflict')
+        if (this.language.startsWith('ar')) this.recent.append(samples)
+        return this.withAudio(samples, (p) =>
+            this.events(this.api.tinyasr_session_push(this.session, p, samples.length)),
+        )
     }
 
     finish() {
@@ -111,6 +293,8 @@ export class TinyAsrRuntime {
     }
 
     cancel() {
+        this.recent.reset()
+        this.language = ''
         if (this.session) this.api.tinyasr_session_free(this.session)
         this.session = 0
     }

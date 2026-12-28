@@ -6,12 +6,25 @@ import assert from 'node:assert/strict'
 const wav = (await readFile('tests/Fixtures/audio/arabic_cc0_almais_16khz.wav')).toString('base64')
 const base = process.env.DEMO_URL || 'http://127.0.0.1:8137'
 const browsers = { webkit, firefox, chromium }
+assert.ok(process.argv.length > 2, 'Pass at least one browser name: chromium, webkit or firefox')
 for (const name of process.argv.slice(2)) {
-    const browser = await browsers[name].launch()
+    const browser = await browsers[name].launch(
+        name === 'firefox' && process.env.VOICE_FIREFOX_HOME
+            ? { env: { ...process.env, CFFIXED_USER_HOME: process.env.VOICE_FIREFOX_HOME } }
+            : {},
+    )
     try {
         const page = await browser.newPage()
+        const errors = []
+        const external = []
+        page.on('request', (request) => {
+            const url = new URL(request.url())
+            if (['http:', 'https:'].includes(url.protocol) && url.origin !== new URL(base).origin) {
+                external.push(url.origin)
+            }
+        })
         page.setDefaultTimeout(15000)
-        page.on('pageerror', (error) => console.error(name, error.message.slice(0, 160)))
+        page.on('pageerror', (error) => errors.push(error.name))
         page.on('console', (message) => {
             if (message.type() === 'error') console.error(name, message.text().slice(0, 150))
         })
@@ -40,6 +53,7 @@ for (const name of process.argv.slice(2)) {
         if (name === 'chromium') {
             const minimal = await page.evaluate(() =>
                 [
+                    document.querySelector('link[href*="/voice-input.css"]').outerHTML,
                     document.querySelector('script[data-voice-config]').outerHTML,
                     document.querySelector('script[src*="/voice-input.js"]').outerHTML,
                     document.querySelector('[data-voice-input]').outerHTML,
@@ -61,23 +75,35 @@ for (const name of process.argv.slice(2)) {
         }
         await page.evaluate(install, wav)
         const start = page.locator('[data-voice-trigger]').first()
-        await start.click()
+        // Check keyboard use on the isolated CSP page. The full demo exercises
+        // pointer clicks and touch input separately in the Chromium suite.
+        const activate = async (button) => {
+            await button.waitFor({ state: 'visible' })
+            if (name === 'chromium') await button.press('Enter')
+            else await button.click()
+        }
+        await activate(start)
         const stop = page.locator('[data-voice-action=stop]')
         await stop.waitFor({ timeout: 9500 }).catch(async (e) => {
             console.error(
                 name,
-                await page.evaluate(() => ({ requested: window.fixtureRequested, ready: window.fixtureReady })),
+                await page.evaluate(() => ({
+                    requested: window.fixtureRequested,
+                    ready: window.fixtureReady,
+                })),
                 await page.locator('dialog,.fvi-toast').allInnerTexts(),
             )
             throw e
         })
         await page.waitForTimeout(2400)
-        await stop.click()
+        await activate(stop)
         const value = await page.locator('.fvi-transcript').inputValue()
-        assert.match(value, /\p{Script=Arabic}/u)
-        await page.locator('[data-voice-action=insert]').click()
+        assert.match(value, /الم[اي]+س/u)
+        await activate(page.locator('[data-voice-action=insert]'))
         assert.ok((await page.locator('[id="form.title"]').inputValue()).includes(value))
-        console.log(name, browser.version(), 'passed', value)
+        assert.deepEqual(errors, [], 'No uncaught page errors')
+        assert.deepEqual(external, [], 'No external HTTP requests')
+        console.log(name, browser.version(), 'passed')
     } catch (e) {
         console.error(name, e.message)
         process.exitCode = 1

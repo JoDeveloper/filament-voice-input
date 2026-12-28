@@ -234,6 +234,7 @@ test('explicit search binding, interruption on removal, sensitive fields and cle
         input.id = 'search-example'
         wrap.append(input)
         document.body.prepend(wrap)
+        if (!window.FilamentVoiceInput) throw new Error('Voice input extension API was not registered')
         window.detachSearch = window.FilamentVoiceInput.attach(input)
         input.addEventListener('input', () => input.setAttribute('data-search-value', input.value))
         const secret = document.createElement('input')
@@ -290,7 +291,7 @@ test('three consecutive recordings reuse the same worker and model', async ({ pa
             previous = stamp
             requestAnimationFrame(frame)
         }
-        Object.assign(window, { frames })
+        Object.assign(window, { voiceFrames: frames })
         requestAnimationFrame(frame)
     })
     const startWorkers = workers.length
@@ -299,14 +300,15 @@ test('three consecutive recordings reuse the same worker and model', async ({ pa
         await action(page, 'cancel').click()
         heapBytes.push(await heap())
     }
-    const frames = await page.evaluate(() => window.frames.slice(1).sort((a: number, b: number) => a - b))
+    const frames = await page.evaluate(() => window.voiceFrames.slice(1).sort((a: number, b: number) => a - b))
+    expect(frames.length).toBeGreaterThan(0)
     expect(downloads).toBe(1)
     expect(workers.length - startWorkers).toBe(1)
     const data = {
         browser: browser.version(),
         heapBytes,
         frames: frames.length,
-        maxFrameGapMs: Math.round(frames.at(-1)),
+        maxFrameGapMs: Math.round(frames[frames.length - 1]),
         p95FrameGapMs: Math.round(frames[Math.floor(0.95 * frames.length)]),
         recordings: [metrics.title, metrics.description, metrics.comments],
     }

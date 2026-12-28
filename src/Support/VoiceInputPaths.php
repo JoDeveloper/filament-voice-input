@@ -79,6 +79,17 @@ final class VoiceInputPaths
         return $this->publicDirectory().$baseUrl;
     }
 
+    public function assertWritableAssetPath(): void
+    {
+        $path = $this->publicDirectory();
+        foreach (explode('/', trim($this->baseUrl(), '/')) as $segment) {
+            $path .= '/'.$segment;
+            if (is_link($path)) {
+                throw new RuntimeException("Refusing to modify a symlinked asset path [{$path}].");
+            }
+        }
+    }
+
     public function modelRoot(string $id, string $version): string
     {
         $this->assertSafeSegment($id);

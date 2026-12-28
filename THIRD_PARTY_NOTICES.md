@@ -26,10 +26,16 @@ does not replace it with a permissive license.
 | Arabic model (installed separately) | `models/ar.tzf.gz` | GPL-3.0-or-later per the pinned GitHub README. The model card uses GPL-3.0. | `5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4` |
 | VAD model | `models/silero_vad.onnx.gz` | MIT, per TinyASR and Silero notices | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | Single-thread WASM | `web/tinyasr.wasm` | GPL-3.0-or-later | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
+| Relaxed-SIMD WASM (optional sibling) | `dist/tinyasr-relaxed.wasm` | GPL-3.0-or-later | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
 
 The checksums cover compressed model bytes as downloaded from the pinned raw
 GitHub URLs. A deployment must verify the bytes before activation. The package
 may host them locally, but local hosting does not alter the upstream license.
+
+The regular WASM file is the portable fallback. The relaxed-SIMD sibling is
+served only after browser feature detection accepts relaxed SIMD. Both files
+use the same pinned TinyASR source and model files. The package maintainers modified the relaxed variant on 2026-12-28. Its [GPL source patch](third_party/tinyasr-streaming.patch) changes live revision timing and reserves beam search for final passes. Distribute the patch along with the pinned archive and [build helper](scripts/build-wasm.sh). A
+runtime that cannot validate relaxed SIMD must continue with the regular file.
 
 The source ZIP and Composer package contain no trained model weights. The
 [TinyASR README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license)
@@ -82,7 +88,7 @@ legal-review questions.
 
 ## Included source, fonts and test recording
 
-The [bundled source archive](third_party/tinyasr-source.tar.gz) contains the unmodified TinyASR Rust crate, C headers, GPL text, README, web WASM crate and web build script. It was exported from the pin above using `git archive`. Its SHA-256 is `321034d3e75f1386c07bc94db9fdb506514820cc23d83467b587806708b94336`. It contains no model weights. [Rebuild instructions](docs/wasm.md) record both the independently compiled and upstream binary hashes.
+The [bundled source archive](third_party/tinyasr-source.tar.gz) contains the unmodified TinyASR Rust crate, C headers, GPL text, README, web WASM crate and web build script. It was exported from the pin above using `git archive`. Its SHA-256 is `321034d3e75f1386c07bc94db9fdb506514820cc23d83467b587806708b94336`. It contains no model weights. [Rebuild instructions](docs/wasm.md) record the portable and optional relaxed-SIMD build flags, checksums and fallback behavior.
 
 The demo includes the Arabic subset of IBM Plex Sans Arabic, weights 400, 600 and 700, via [Fontsource 5.2.9](https://www.npmjs.com/package/@fontsource/ibm-plex-sans-arabic/v/5.2.9). Copyright 2019 IBM Corp. Distributed under the [SIL Open Font License 1.1](examples/demo/public/arabic/OFL.txt). These fonts stay in the demo.
 

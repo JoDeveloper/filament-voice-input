@@ -8,7 +8,7 @@ audio, call a speech API, register analytics, or use a cloud fallback.
 
 ## What leaves the browser
 
-The package keeps audio and provisional transcripts in browser memory. A
+The package keeps audio and provisional transcripts in browser memory. For identifier checks the worker holds at most twelve seconds of recent 16 kHz mono PCM (750 KiB) in a rolling buffer. It clears this buffer on finish, cancellation or disposal and zeroes the temporary isolated samples after each check. The UI shows a differing first reading only during review. Gulf hints are fixed, local words. No contact list, field contents or previous recording is added to decoder context. A
 recognized transcript can reach Laravel once inserted into a bound field. With review disabled, insertion may be automatic. Using the copy button also places the text on the system clipboard, which may sync according to device policy. The resulting field update follows the host application's
 ordinary Livewire behavior. This package does not submit a form, invoke a
 business action, or persist a transcript on the user's behalf.

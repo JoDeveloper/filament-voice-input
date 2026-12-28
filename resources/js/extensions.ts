@@ -28,10 +28,12 @@ function attach(element: HTMLElement, options: AttachOptions = {}) {
     }
 }
 
+export const defaultEngine: EngineFactory = (manager) => new TinyAsrEngine(manager)
+
 export const extensions = {
     attach,
     editors: editorAdapters,
-    engines: new Map<string, EngineFactory>([['tinyasr', (manager) => new TinyAsrEngine(manager)]]),
+    engines: new Map<string, EngineFactory>([['tinyasr', defaultEngine]]),
     fields: new Map<string, FieldFactory>([
         ['tiptap', adaptTiptap],
         ['codemirror', adaptCodeMirror],

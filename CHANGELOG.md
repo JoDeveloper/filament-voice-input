@@ -1,6 +1,49 @@
 # Changes
 
-## [0.1.0-rc.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.0-rc.1) · 2026-12-27
+## 0.1.1-alpha.2 · Private Arabic recognition preview
+
+- Map GCC locale tags to the installed Gulf decoder and use a small local vocabulary for its final beam search. An exact locale in the manifest still wins.
+- Recheck eligible spoken IDs in an isolated audio window. Keep both readings for review and support explicit, reversible conversion of Arabic number words.
+- Reduce repeated full-context work in the accelerated Rust build while preserving streaming and final decoding. Reuse verified model bytes on worker and WASM updates.
+- Add Arabic number regression tests, browser disagreement tests and paired evaluation on clean and noisy Arabic. See [methods and results](docs/recognition.md).
+
+## 0.1.1-alpha.1 · Private performance preview
+
+- Use a feature probe to select a faster SIMD implementation on supported browsers. Retain the pinned portable binary and verified portable caches.
+- Download the five independent assets concurrently. Verify all five before installation and cancel related requests on failure.
+- When preload is explicitly enabled, prepare one reusable worker within the configured idle timeout. Privacy mode and a zero idle timeout retain asset-only preload.
+- Add paired real-browser and WASM benchmarks. See [measured performance and limitations](docs/performance.md).
+
+## 0.1.0 · First private stable build
+
+- Keep recognition local and retain the Arabic review safeguards from rc.3.
+- Refuse redirected publication paths, including parent directories. Report retained bytes after an interrupted cache installation.
+- Run strict TypeScript checks for unit tests, browser tests and production code. Test the actual AudioWorklet processor, TinyASR ABI and worker, dialog and dictation lifecycle directly.
+- Exercise the full release suite with `composer verify -- --full --parallel --upgrade-from release/filament-voice-input-0.1.0-rc.4.zip`.
+
+## 0.1.0-rc.4 · Private testing
+
+- Handle blocked browser storage and quota errors during model installation and cleanup.
+- Test field and panel configuration, all seven Artisan commands, editor and extension APIs, diagnostics privacy and offline asset management.
+- Exercise a separate Filament 4 app and a mirrored Filament 5 installation, including upgrade, rollback, model removal and recovery.
+
+## 0.1.0-rc.3 · Private testing
+
+- Require review of detected numbers before automatic insertion. Preserve identifiers, money, dates, links and domain terminology in Arabic and mixed-language text.
+- Allow a new recording as soon as the cancelled microphone track closes, even if the earlier worker is still shutting down.
+- Improve touch controls, narrow screens, landscape review, keyboard access and fallback to manual typing.
+- Check browser capabilities and exact keyboard shortcuts. Reduce page-wide rescans when unrelated elements change.
+- Add Firefox and WebKit recognition smoke tests to local CI, type-check browser tests and compare Arabic recognition against the synthetic baseline.
+
+## 0.1.0-rc.2 · Private testing
+
+- Bind Undo to the original field, Livewire component and row so a reused input cannot restore the previous record's value.
+- Discard failed recognition workers and reject late replies. A new recording reloads verified assets.
+- Give simultaneous model downloads independent cancellation and progress, and clean up stale browser model versions after a successful update.
+- Test interrupted capture, rapid cancellation, device loss and the 180-second recording limit.
+- Add isolated local CI with `composer verify` and an extended run with `composer verify -- --full`. The extended run includes 100 consecutive recordings, a three-minute capture, independent Rust builds and the PHP matrix.
+
+## 0.1.0-rc.1 · 2026-12-27 · Private testing
 
 - Set PHP 8.3 as the minimum to support patched OpenSpout releases required by the Filament dependency graph.
 - Added opt-in Filament macros, dedicated text controls, per-panel permissions and scoped resource defaults.

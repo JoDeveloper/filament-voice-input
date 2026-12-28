@@ -58,12 +58,14 @@ export declare class ModelManager {
     constructor(config: VoiceModelConfig);
     resolve(language?: string): ResolvedModel;
     load(language?: string, options?: LoadOptions): Promise<LoadedAssets>;
+    private notifyProgress;
+    private finishInflight;
+    private subscribeInflight;
     check(language?: string): Promise<ModelCheck>;
     remove(language?: string): Promise<void>;
     clear(): Promise<void>;
     private loadResolved;
     private entries;
-    private readCached;
     private download;
     private verify;
     private storeAtomically;
@@ -77,14 +79,17 @@ export declare class ModelManager {
     private assertOrigin;
     private safeDescriptor;
     private cacheAvailable;
+    private cacheStorageError;
     private readMarker;
+    private parseMarker;
     private hasAnyEntry;
     private cachedBytes;
     private markerMatches;
     private hasOlderCache;
     private deleteMatchingCaches;
+    /** Remove only complete, older caches owned by this model namespace. */
+    private pruneOlderCaches;
     private throwIfAborted;
-    private withAbort;
 }
 export declare function sha256(data: ArrayBuffer): Promise<string>;
 export {};

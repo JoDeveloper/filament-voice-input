@@ -1,6 +1,9 @@
 export interface Word {
     text: string;
     join?: boolean;
+    start?: number;
+    end?: number;
+    originalText?: string;
 }
 export type RecognitionEvent = {
     type: 'eou';
@@ -14,15 +17,32 @@ export type RecognitionEvent = {
     open: Word[];
     tail: Word[];
 };
+/** Keep only recent PCM. Times on committed words are absolute, in seconds. */
+export declare class IdentifierWindow {
+    private readonly ring;
+    private total;
+    private remaining;
+    append(samples: Float32Array): void;
+    reset(): void;
+    inspect(words: Word[], decode: (audio: Float32Array) => string): void;
+    private inspectWord;
+}
 /** Synchronous C ABI bridge. Run only in a dedicated worker or the offline benchmark. */
 export declare class TinyAsrRuntime {
     private readonly api;
     private model;
     private session;
+    private readonly recent;
+    private language;
+    private readonly encoder;
+    private readonly decoder;
     constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array);
     private withBytes;
     get memoryBytes(): number;
     start(language: string): void;
+    private read;
+    private withAudio;
+    private decodeIdentifier;
     private events;
     push(samples: Float32Array): RecognitionEvent[];
     finish(): RecognitionEvent[];

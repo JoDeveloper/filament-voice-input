@@ -1,0 +1,568 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const controls = vi.hoisted(() => ({
+    browserIssue: null as string | null,
+    numericReview: false,
+    notify: vi.fn(),
+    engines: [] as MockEngine[],
+    dialogs: [] as MockDialog[],
+    sessions: [] as MockSession[],
+}))
+
+type MockEngine = SpeechEngine
+
+type SessionHooks = {
+    state: (state: string) => void
+    progress: (loaded: number, total: number) => void
+    partial: (text: string) => void
+    level: (rms: number) => void
+    time: (seconds: number) => void
+    error: (error: unknown) => void
+    final: (text: string, originalText?: string) => void
+}
+
+type DialogActions = {
+    cancel: () => void
+    pause: () => void
+    resume: () => void
+    stop: () => void
+    again: (language: string) => void
+    insert: (text: string, mode: string) => void
+}
+
+type MockDialog = {
+    actions: DialogActions
+    preparing: ReturnType<typeof vi.fn>
+    ready: ReturnType<typeof vi.fn>
+    recording: ReturnType<typeof vi.fn>
+    processing: ReturnType<typeof vi.fn>
+    progressValue: ReturnType<typeof vi.fn>
+    level: ReturnType<typeof vi.fn>
+    time: ReturnType<typeof vi.fn>
+    preview: ReturnType<typeof vi.fn>
+    review: ReturnType<typeof vi.fn>
+    error: ReturnType<typeof vi.fn>
+    warn: ReturnType<typeof vi.fn>
+    close: () => void
+    choose: ReturnType<typeof vi.fn>
+}
+
+type MockSession = {
+    hooks: SessionHooks
+    reachedLimit: boolean
+    start: ReturnType<typeof vi.fn>
+    stop: ReturnType<typeof vi.fn>
+    pause: ReturnType<typeof vi.fn>
+    resume: ReturnType<typeof vi.fn>
+    cancel: ReturnType<typeof vi.fn>
+}
+
+vi.mock('../../resources/js/audio/AudioCapture', () => ({
+    AudioCapture: class {},
+}))
+
+vi.mock('../../resources/js/RecognitionSession', () => ({
+    RecognitionSession: class {
+        readonly hooks: SessionHooks
+        readonly reachedLimit = false
+        readonly start = vi.fn(async () => {})
+        readonly stop = vi.fn(async () => {})
+        readonly pause = vi.fn()
+        readonly resume = vi.fn()
+        readonly cancel = vi.fn(async () => {})
+
+        constructor(_engine: unknown, _capture: unknown, _options: unknown, hooks: SessionHooks) {
+            this.hooks = hooks
+            controls.sessions.push(this as unknown as MockSession)
+        }
+    },
+}))
+
+vi.mock('../../resources/js/ui/VoiceDialog', () => ({
+    VoiceDialog: class {
+        readonly actions: DialogActions
+        readonly preparing = vi.fn()
+        readonly ready = vi.fn()
+        readonly recording = vi.fn()
+        readonly processing = vi.fn()
+        readonly progressValue = vi.fn()
+        readonly level = vi.fn()
+        readonly time = vi.fn()
+        readonly preview = vi.fn()
+        readonly review = vi.fn()
+        readonly error = vi.fn()
+        readonly warn = vi.fn()
+        readonly close = vi.fn()
+        readonly choose = vi.fn()
+
+        constructor(_config: unknown, _options: unknown, actions: DialogActions) {
+            this.actions = actions
+            controls.dialogs.push(this as unknown as MockDialog)
+        }
+    },
+}))
+
+vi.mock('../../resources/js/BrowserCompatibility', () => ({
+    BrowserCompatibility: { issue: () => controls.browserIssue },
+}))
+
+vi.mock('../../resources/js/arabic/ArabicTextProcessor', () => ({
+    ArabicTextProcessor: { process: (text: string) => text.trim() },
+}))
+
+vi.mock('../../resources/js/arabic/NumericReview', () => ({
+    NumericReview: {
+        requiresReview: () => controls.numericReview,
+    },
+}))
+
+vi.mock('../../resources/js/ui/elements', async () => {
+    const actual = await vi.importActual<typeof import('../../resources/js/ui/elements')>(
+        '../../resources/js/ui/elements',
+    )
+    return { ...actual, notify: controls.notify }
+})
+
+import { Dictation } from '../../resources/js/Dictation'
+import { extensions } from '../../resources/js/extensions'
+import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
+import type { FieldAdapter } from '../../resources/js/adapters/FieldAdapter'
+import type { SpeechEngine, VoiceConfig, VoiceOptions } from '../../resources/js/types'
+
+import { options } from './voiceOptions'
+
+const testAsset = { file: 'test', bytes: 1, sha256: 'a'.repeat(64) }
+const testAssets = {
+    wasm: testAsset,
+    worker: testAsset,
+    worklet: testAsset,
+    js: testAsset,
+    css: testAsset,
+}
+
+function config(): VoiceConfig {
+    return {
+        baseUrl: '/',
+        locale: 'ar',
+        messages: {
+            conflict: 'conflict',
+            inserted: 'inserted',
+            undo: 'undo',
+            confirm: 'confirm',
+            processingFailed: 'processingFailed',
+            interrupted: 'interrupted',
+            denied: 'denied',
+        },
+        defaults: options(),
+        manifest: { revision: 'test', models: {}, assets: testAssets },
+    }
+}
+
+function field(): FieldAdapter {
+    const element = document.createElement('textarea')
+    element.name = 'notes'
+    document.body.append(element)
+    return {
+        element,
+        value: '',
+        hasSelection: false,
+        valid: vi.fn(() => true),
+        insert: vi.fn(() => vi.fn()),
+    }
+}
+
+function engine(): MockEngine {
+    const value: MockEngine = {
+        workletUrl: 'blob:worklet',
+        initialize: vi.fn(async () => {}),
+        loadModel: vi.fn(async () => {}),
+        start: vi.fn(async () => {}),
+        acceptAudio: vi.fn(async () => {}),
+        stop: vi.fn(async () => ({ text: '' })),
+        cancel: vi.fn(async () => {}),
+        dispose: vi.fn(async () => {}),
+    }
+    controls.engines.push(value)
+    return value
+}
+
+function setup() {
+    const testEngine = engine()
+    extensions.engines.set('test-engine', () => testEngine)
+    const dictation = new Dictation(config(), {} as never)
+    const target = field()
+    return { dictation, target, testEngine }
+}
+
+async function settle(): Promise<void> {
+    await Promise.resolve()
+    await Promise.resolve()
+}
+
+beforeEach(() => {
+    controls.browserIssue = null
+    controls.numericReview = false
+    controls.notify.mockReset()
+    controls.engines.length = 0
+    controls.dialogs.length = 0
+    controls.sessions.length = 0
+    document.body.replaceChildren()
+    Object.defineProperty(HTMLElement.prototype, 'getClientRects', {
+        configurable: true,
+        value: () => [{ width: 100, height: 20 }],
+    })
+    Object.defineProperty(window, 'isSecureContext', {
+        configurable: true,
+        value: true,
+    })
+    Object.defineProperty(navigator, 'onLine', {
+        configurable: true,
+        value: true,
+    })
+})
+
+afterEach(async () => {
+    extensions.engines.delete('test-engine')
+    for (const dialog of controls.dialogs) dialog.close()
+    document.body.replaceChildren()
+    vi.restoreAllMocks()
+})
+
+describe('Dictation lifecycle', () => {
+    it('opens a valid field, forwards session state, and reviews final text', async () => {
+        const { dictation, target } = setup()
+        const events: string[] = []
+        target.element.addEventListener('voice-input:model-loading', () => events.push('loading'))
+        target.element.addEventListener('voice-input:model-ready', () => events.push('ready'))
+        target.element.addEventListener('voice-input:started', () => events.push('started'))
+        target.element.addEventListener('voice-input:paused', () => events.push('paused'))
+        target.element.addEventListener('voice-input:resumed', () => events.push('resumed'))
+        target.element.addEventListener('voice-input:partial', () => events.push('partial'))
+        dictation.open(target, options())
+        await settle()
+
+        const dialog = controls.dialogs[0]
+        const session = controls.sessions[0]
+        session.hooks.state('preparing')
+        session.hooks.progress(4, 10)
+        session.hooks.state('ready')
+        session.hooks.state('listening')
+        session.hooks.state('paused')
+        session.hooks.state('listening')
+        session.hooks.partial('نص تجريبي')
+        session.hooks.level(0.2)
+        session.hooks.time(3)
+        session.hooks.final('  نص تجريبي  ')
+
+        expect(events).toEqual(['loading', 'ready', 'started', 'paused', 'resumed', 'partial'])
+        expect(dialog.progressValue).toHaveBeenCalledWith(4, 10)
+        expect(dialog.ready).toHaveBeenCalledOnce()
+        expect(dialog.preview).toHaveBeenCalledWith('نص تجريبي')
+        expect(dialog.review).toHaveBeenCalledWith(
+            'نص تجريبي',
+            '  نص تجريبي  ',
+            false,
+            false,
+            false,
+            undefined,
+        )
+    })
+
+    it('uses the dialog stop, pause, resume and retry actions', async () => {
+        const { dictation } = setup()
+        dictation.open(field(), options())
+        await settle()
+        const dialog = controls.dialogs[0]
+        const session = controls.sessions[0]
+
+        dialog.actions.pause()
+        dialog.actions.resume()
+        dialog.actions.stop()
+        session.hooks.error(new Error('failed'))
+        await settle()
+        dialog.actions.again('en')
+        await settle()
+
+        expect(session.pause).toHaveBeenCalledOnce()
+        expect(session.resume).toHaveBeenCalledOnce()
+        expect(session.stop).toHaveBeenCalledOnce()
+        expect(controls.sessions).toHaveLength(2)
+        expect((dictation as unknown as { options: VoiceOptions }).options?.language).toBe('en')
+    })
+
+    it('routes dialog cancellation through close', async () => {
+        const { dictation } = setup()
+        dictation.open(field(), options())
+        await settle()
+
+        const dialog = controls.dialogs[0]
+        dialog.actions.cancel()
+        await settle()
+
+        expect(dialog.close).toHaveBeenCalledOnce()
+    })
+
+    it('requires review for numeric speech and never auto-inserts it', async () => {
+        const { dictation, target } = setup()
+        controls.numericReview = true
+        dictation.open(target, options({ reviewBeforeInsert: false }))
+        await settle()
+        const dialog = controls.dialogs[0]
+        const session = controls.sessions[0]
+        session.hooks.final('المبلغ 20 ريال')
+
+        expect(dialog.review).toHaveBeenCalledWith(
+            'المبلغ 20 ريال',
+            'المبلغ 20 ريال',
+            false,
+            false,
+            true,
+            undefined,
+        )
+        expect(target.insert).not.toHaveBeenCalled()
+    })
+
+    it('inserts from review, emits completion, and disposes the engine', async () => {
+        const { dictation, target, testEngine } = setup()
+        const inserted = vi.fn()
+        target.element.addEventListener('voice-input:completed', inserted)
+        target.element.addEventListener('voice-input:inserted', inserted)
+        dictation.open(target, options())
+        await settle()
+        const dialog = controls.dialogs[0]
+        controls.sessions[0].hooks.final('نص')
+        dialog.actions.insert('نص معدل', 'append')
+        await settle()
+
+        expect(target.insert).toHaveBeenCalledWith('نص معدل', 'append')
+        expect(inserted).toHaveBeenCalledTimes(2)
+        expect(dialog.close).toHaveBeenCalledOnce()
+        expect(testEngine.dispose).toHaveBeenCalledOnce()
+    })
+
+    it('executes a guarded undo callback for the original field', async () => {
+        const { dictation, target } = setup()
+        const undo = vi.fn()
+        target.insert = vi.fn(() => undo)
+        dictation.open(target, options())
+        await settle()
+        controls.sessions[0].hooks.final('نص')
+        controls.dialogs[0].actions.insert('نص معدل', 'append')
+        await settle()
+
+        const guardedUndo = controls.notify.mock.calls.at(-1)?.[1] as (() => void) | undefined
+        guardedUndo?.()
+        expect(undo).toHaveBeenCalledOnce()
+    })
+
+    it('fails closed on permission errors and reports the field error', async () => {
+        const { dictation, target, testEngine } = setup()
+        const error = vi.fn()
+        target.element.addEventListener('voice-input:error', error)
+        dictation.open(target, options())
+        await settle()
+        controls.sessions[0].hooks.error(
+            Object.assign(new Error('permission denied'), {
+                name: 'permissionDenied',
+            }),
+        )
+        await settle()
+
+        expect(controls.dialogs[0].error).toHaveBeenCalledWith('denied')
+        expect(error).toHaveBeenCalledOnce()
+        expect(testEngine.dispose).toHaveBeenCalledOnce()
+    })
+
+    it('ignores stale callbacks after closing and reopening a field', async () => {
+        const { dictation, target } = setup()
+        dictation.open(target, options())
+        await settle()
+        const oldSession = controls.sessions[0]
+        const oldDialog = controls.dialogs[0]
+        await dictation.close()
+
+        dictation.open(target, options())
+        await settle()
+        const currentDialog = controls.dialogs[1]
+        oldSession.hooks.final('stale')
+        oldSession.hooks.error(new Error('stale'))
+
+        expect(oldDialog.review).not.toHaveBeenCalled()
+        expect(currentDialog.review).not.toHaveBeenCalled()
+    })
+
+    it('interrupts and disposes active recognition, and reset rejects while open', async () => {
+        const { dictation, testEngine } = setup()
+        dictation.open(field(), options())
+        await settle()
+        await expect(dictation.reset()).rejects.toThrow('conflict')
+        dictation.interrupt()
+        await settle()
+
+        expect(controls.sessions[0].cancel).toHaveBeenCalledOnce()
+        expect(controls.dialogs[0].error).toHaveBeenCalledWith('interrupted')
+        expect(testEngine.dispose).toHaveBeenCalledOnce()
+        await dictation.close()
+        await expect(dictation.reset()).resolves.toBeUndefined()
+    })
+
+    it('rejects a second open and refuses an invalid field without starting a session', async () => {
+        const first = setup()
+        first.dictation.open(first.target, options())
+        await settle()
+        const second = field()
+        first.dictation.open(second, options())
+        expect(controls.notify).toHaveBeenCalledWith('conflict')
+
+        const invalid = field()
+        invalid.valid = vi.fn(() => false)
+        const secondDictation = new Dictation(config(), {} as never)
+        extensions.engines.set('test-engine', () => engine())
+        secondDictation.open(invalid, options())
+        await settle()
+        expect(controls.sessions).toHaveLength(1)
+    })
+
+    it('reports browser compatibility failures before opening a dialog', () => {
+        controls.browserIssue = 'unsupported'
+        const { dictation, target } = setup()
+        const error = vi.fn()
+        target.element.addEventListener('voice-input:error', error)
+        dictation.open(target, options())
+
+        expect(error).toHaveBeenCalledOnce()
+        expect(controls.notify).toHaveBeenCalledWith(undefined)
+        expect(controls.dialogs).toHaveLength(0)
+        expect(controls.sessions).toHaveLength(0)
+    })
+
+    it('warns for an invalid field and releases an idle engine after cancel', async () => {
+        vi.useFakeTimers()
+        try {
+            const { dictation, target, testEngine } = setup()
+            dictation.open(target, options({ languages: ['ar', 'en'], idleTimeout: 1, privacyMode: false }))
+            await Promise.resolve()
+            target.valid = vi.fn(() => false)
+            vi.advanceTimersByTime(250)
+            expect(controls.dialogs[0].warn).toHaveBeenCalledWith('invalidField')
+
+            ;(dictation as unknown as { engine: MockEngine }).engine = testEngine
+            controls.dialogs[0].actions.cancel()
+            vi.advanceTimersByTime(1000)
+            await Promise.resolve()
+            expect(testEngine.dispose).toHaveBeenCalledOnce()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('preloads the shared TinyASR engine without opening a session or microphone', async () => {
+        const initialize = vi.spyOn(TinyAsrEngine.prototype, 'initialize').mockResolvedValue()
+        const loadModel = vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
+        const dispose = vi.spyOn(TinyAsrEngine.prototype, 'dispose').mockResolvedValue()
+        const dictation = new Dictation(config(), {} as never)
+        const preloadOptions = options({ engine: 'tinyasr', privacyMode: false, idleTimeout: 60 })
+
+        await dictation.preload(preloadOptions, new AbortController().signal)
+        expect(initialize).toHaveBeenCalledOnce()
+        expect(loadModel).toHaveBeenCalledWith('ar')
+        expect(controls.sessions).toHaveLength(0)
+        expect(controls.dialogs).toHaveLength(0)
+        expect(dispose).not.toHaveBeenCalled()
+
+        const target = field()
+        dictation.open(target, preloadOptions)
+        await settle()
+        expect(controls.sessions).toHaveLength(1)
+        await dictation.close()
+        expect(dispose).toHaveBeenCalledOnce()
+    })
+
+    it('disposes a stale warmup when reset runs before initialization finishes', async () => {
+        const gate = Promise.withResolvers<void>()
+        const initialize = vi.spyOn(TinyAsrEngine.prototype, 'initialize').mockReturnValue(gate.promise)
+        vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
+        const dispose = vi.spyOn(TinyAsrEngine.prototype, 'dispose').mockResolvedValue()
+        const dictation = new Dictation(config(), {} as never)
+        const warming = dictation.preload(
+            options({ engine: 'tinyasr', privacyMode: false, idleTimeout: 60 }),
+            new AbortController().signal,
+        )
+        await Promise.resolve()
+        expect(initialize).toHaveBeenCalledOnce()
+
+        await dictation.reset()
+        expect(dispose).toHaveBeenCalledOnce()
+        gate.resolve()
+        await expect(warming).resolves.toBeUndefined()
+        expect(controls.sessions).toHaveLength(0)
+    })
+
+    it('releases a failed warmup and permits a clean retry', async () => {
+        const initialize = vi
+            .spyOn(TinyAsrEngine.prototype, 'initialize')
+            .mockRejectedValueOnce(new Error('warmup failed'))
+            .mockResolvedValueOnce()
+        const loadModel = vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
+        const dispose = vi.spyOn(TinyAsrEngine.prototype, 'dispose').mockResolvedValue()
+        const dictation = new Dictation(config(), {} as never)
+        const warmOptions = options({ engine: 'tinyasr', privacyMode: false, idleTimeout: 60 })
+
+        await expect(dictation.preload(warmOptions, new AbortController().signal)).rejects.toThrow(
+            'warmup failed',
+        )
+        expect(dispose).toHaveBeenCalledOnce()
+        await dictation.preload(warmOptions, new AbortController().signal)
+        expect(initialize).toHaveBeenCalledTimes(2)
+        expect(loadModel).toHaveBeenCalledOnce()
+    })
+
+    it('expires an unused warmup engine after its idle timeout', async () => {
+        vi.useFakeTimers()
+        try {
+            const dispose = vi.spyOn(TinyAsrEngine.prototype, 'dispose').mockResolvedValue()
+            vi.spyOn(TinyAsrEngine.prototype, 'initialize').mockResolvedValue()
+            vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
+            const dictation = new Dictation(config(), {} as never)
+            await dictation.preload(
+                options({ engine: 'tinyasr', privacyMode: false, idleTimeout: 1 }),
+                new AbortController().signal,
+            )
+            expect(dispose).not.toHaveBeenCalled()
+
+            vi.advanceTimersByTime(1000)
+            await Promise.resolve()
+            expect(dispose).toHaveBeenCalledOnce()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+})
+
+it('shares pending preload progress and suppresses a late microphone start on interruption', async () => {
+    const gate = Promise.withResolvers<void>()
+    const init = vi.spyOn(TinyAsrEngine.prototype, 'initialize').mockResolvedValue()
+    vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockReturnValue(gate.promise)
+    const dispose = vi.spyOn(TinyAsrEngine.prototype, 'dispose').mockResolvedValue()
+    const dictation = new Dictation(config(), {} as never)
+    const opts = options({ engine: 'tinyasr', privacyMode: false, idleTimeout: 10 })
+    const warming = dictation.preload(opts, new AbortController().signal)
+    await settle()
+    const [hooks] = init.mock.calls[0]
+    hooks.onProgress(1, 5)
+    hooks.onPartial('unused')
+    const target = field()
+    const progress = vi.fn()
+    target.element.addEventListener('voice-input:model-progress', progress)
+    dictation.open(target, opts)
+    hooks.onProgress(2, 5)
+    expect(progress).toHaveBeenCalledOnce()
+    expect(controls.dialogs[0].progressValue).toHaveBeenCalledWith(2, 5)
+    dictation.interrupt()
+    gate.resolve()
+    await warming
+    await settle()
+    expect(controls.sessions).toHaveLength(0)
+    expect(dispose).toHaveBeenCalledOnce()
+})

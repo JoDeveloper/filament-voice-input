@@ -26,11 +26,11 @@ export declare class TinyAsrEngine implements SpeechEngine {
     private _workletUrl;
     private pending;
     private nextRequestId;
+    private workerGeneration;
     private initialized;
     private disposed;
     private active;
     private language;
-    private assets;
     private options;
     private loadAbort;
     private loadedModelKey;
@@ -45,6 +45,7 @@ export declare class TinyAsrEngine implements SpeechEngine {
     acceptAudio(samples: Float32Array): Promise<void>;
     stop(): Promise<{
         text: string;
+        originalText?: string;
     }>;
     cancel(): Promise<void>;
     dispose(): Promise<void>;

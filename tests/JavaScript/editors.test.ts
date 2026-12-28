@@ -10,6 +10,8 @@ import CodeMirror from 'codemirror'
 import {
     adaptCodeMirror,
     adaptTiptap,
+    editorAdapters,
+    getRegisteredEditor,
     registerCodeMirrorEditor,
     registerTiptapEditor,
     unregisterEditor,
@@ -228,6 +230,69 @@ describe('registered CodeMirror and EasyMDE adapters', () => {
         registerCodeMirrorEditor(staleNode, stale)
         staleNode.remove()
         expect(adaptCodeMirror(staleNode)).toBeNull()
+    })
+
+    it('guards editor undo when Livewire identity changes without changing content', () => {
+        const tiptapNode = element('tiptap-identity')
+        tiptapNode.setAttribute('wire:key', 'editor-a')
+        const tiptap = new FakeTiptap('قديم')
+        registerTiptapEditor(tiptapNode, tiptap)
+        const tiptapUndo = adaptTiptap(tiptapNode)?.insert('نص', 'append')
+        expect(tiptap.value).toBe('قديم نص')
+        tiptapNode.setAttribute('wire:key', 'editor-b')
+        tiptapUndo?.()
+        expect(tiptap.value).toBe('قديم نص')
+
+        const codeNode = element('codemirror-identity')
+        codeNode.setAttribute('wire:id', 'component-a')
+        const code = new FakeCodeMirror('قديم')
+        registerCodeMirrorEditor(codeNode, code)
+        const codeUndo = adaptCodeMirror(codeNode)?.insert('نص', 'append')
+        expect(code.value).toBe('قديم نص')
+        codeNode.setAttribute('wire:id', 'component-b')
+        codeUndo?.()
+        expect(code.value).toBe('قديم نص')
+    })
+
+    it('does not let a stale unregister callback remove a replacement editor', () => {
+        const node = element('replacement')
+        const first = new FakeCodeMirror('الأول')
+        const second = new FakeCodeMirror('الثاني')
+        const unregisterFirst = registerCodeMirrorEditor(node, first)
+        registerCodeMirrorEditor(node, second)
+
+        unregisterFirst()
+
+        expect(getRegisteredEditor(node)).toEqual({ kind: 'codemirror', editor: second })
+        expect(editorAdapters.codemirror(node)?.value).toBe('الثاني')
+        unregisterEditor(node, second)
+        expect(getRegisteredEditor(node)).toBeUndefined()
+    })
+
+    it('falls back to public cursor and line conversion methods when optional helpers are absent', () => {
+        const node = element('fallback')
+        const base = new FakeCodeMirror('قديم\nسطر')
+        const editor = {
+            getValue: () => base.getValue(),
+            getCursor: () => ({ line: 1, ch: 2 }),
+            replaceRange: base.replaceRange.bind(base),
+            undo: base.undo.bind(base),
+        }
+        registerCodeMirrorEditor(node, editor)
+
+        const adapter = adaptCodeMirror(node)
+        expect(adapter?.hasSelection).toBe(false)
+        adapter?.insert('جديد', 'cursor')
+        expect(base.value).toBe('قديم\nسطجديدر')
+    })
+
+    it('drops a registered editor once its host is disconnected', () => {
+        const node = document.createElement('div')
+        const editor = new FakeTiptap('قديم')
+        registerTiptapEditor(node, editor)
+
+        expect(getRegisteredEditor(node)).toBeUndefined()
+        expect(adaptTiptap(node)).toBeNull()
     })
 })
 

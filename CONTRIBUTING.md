@@ -4,6 +4,33 @@ Use PHP 8.4, Composer 2, Node 22.13 or newer, npm and the PHP extensions require
 
 ## Local verification
 
+From a Git checkout with the tools above, Git and Python 3.10 or newer, run the local checks without triggering GitHub Actions.
+
+```sh
+composer verify
+```
+
+The runner tests a fresh extraction in `.work/` with locked PHP and npm dependencies. It checks private-file exclusions, source provenance, both Composer manifests, dependency advisories, Pint, PHPStan, TypeScript, ESLint, Pest, Vitest, generated files, model hashes and an Arabic WASM decode. It installs the demo into the temporary copy, selects an available loopback port, runs PHPUnit and Chromium, then exercises five extra recordings. A failure exits nonzero. Browser failures leave Playwright evidence in `.work/verify-*-results`. Successful checks write a source ZIP and checksum in `release/`. The script includes nonignored working-tree additions, so review `git status --short` first. Nothing is pushed or tagged.
+
+The first run needs registry and Playwright downloads plus the pinned model files. Subsequent runs reuse verified model files from `.work/tinyasr-assets`. Audits and dependency resolution still need network access. The script ignores `DEMO_URL` and never points the tests at a running application.
+
+| Additional command | Extra checks |
+| --- | --- |
+| `composer verify -- --stress` | 100 consecutive recordings in one Chromium session and a 180-second recording in another. |
+| `composer verify -- --matrix` | PHP 8.3 with Laravel 12 and Filament 4 and 5, PHP 8.4 with Laravel 13 and Filament 5. Set `PHP83_BIN` and `PHP84_BIN` to select local executables. |
+| `composer verify -- --wasm` | Two independent Rust builds per variant, byte comparisons and Arabic smoke checks. Install the [pinned toolchain](docs/wasm.md) first. |
+| `composer verify -- --engines` | WebKit and Firefox with injected Web Audio, plus the Chromium CSP smoke test. |
+| `composer verify -- --host` | Fresh Filament 4 and 5 hosts, model removal and recovery, Laravel config and view caches. |
+| `composer verify -- --upgrade-from PATH_TO_ZIP` | Also upgrade, roll back and upgrade again in the Filament 5 app. Check every published asset, the host configuration and an unrelated public file at each step. |
+| `composer verify -- --full` | All extended checks. |
+| `composer verify -- --parallel` | Run independent extended checks concurrently when selected, then run browser scenarios with three workers. |
+
+For a private release, combine `--full` with `--upgrade-from` and a trusted earlier local build. Keep its matching `.zip.sha256` beside it. The earlier code is installed and executed. Without that option the host check starts from a fresh installation of the current version.
+
+For an already installed demo, run `npm run stress` for the 100-cycle test or `VOICE_STRESS_CYCLES=10 VOICE_STRESS_LONG=1 npm run stress` for a shorter loop plus a three-minute capture. The fake microphone loops the public CC0 recording. The test checks the Arabic transcript, worker reuse, track shutdown and page teardown. Browser heap and page task-time samples help spot changes between runs. They do not measure total process memory or device CPU use.
+
+## Running individual checks
+
 ```sh
 composer install
 npm ci
@@ -41,6 +68,6 @@ Playwright starts the demo or reuses a local server on port 8137. Set `DEMO_URL`
 
 ## Continuous integration and release
 
-The [PHP matrix](.github/workflows/tests.yml) resolves specific Filament, Livewire and Laravel lines without disabling Composer security policy. The [browser workflow](.github/workflows/frontend.yml) checks type declarations and built files for drift, tests the real demo and runs Chromium. The public workflows use standard Linux runners without artifact uploads or dependency caches. The [Rust workflow](.github/workflows/build-wasm.yml) compares two independent builds and decodes the public WAV. See [WASM instructions](docs/wasm.md). Run `actionlint .github/workflows/*.yml` and review the test logs before publishing.
+The [PHP matrix](.github/workflows/tests.yml) resolves specific Filament, Livewire and Laravel lines without disabling Composer security policy. The [browser workflow](.github/workflows/frontend.yml) checks type declarations and built files for drift, tests the real demo and runs Chromium. The workflows use standard Linux runners without artifact uploads or dependency caches. The [Rust workflow](.github/workflows/build-wasm.yml) compares two independent builds and decodes the public WAV. See [WASM instructions](docs/wasm.md). Run `actionlint .github/workflows/*.yml` and review the test logs before publishing.
 
 Use `python3 scripts/package.py` from a clean Git checkout after reviewing `git status --short`. The script includes tracked and non-ignored untracked files. Check the file list before sharing. It refuses common private artifacts. Inspect the ZIP and its checksum, install a fresh extraction, and follow the [publication checklist](docs/delivery.md). No workflow publishes the package.

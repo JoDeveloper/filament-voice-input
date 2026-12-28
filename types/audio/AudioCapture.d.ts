@@ -35,6 +35,8 @@ export declare class AudioCapture {
     private overflowNotified;
     private discarding;
     private generation;
+    private abortSignal?;
+    private abortHandler?;
     get status(): AudioCaptureState;
     get queuedChunks(): number;
     start(options: AudioCaptureOptions): Promise<void>;

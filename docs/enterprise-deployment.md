@@ -23,10 +23,9 @@ GPL-covered, approximately 30 MiB asset.
 
 ## Internal network installation
 
-For a staging deployment, use the following on the application host. For a local checkout, use the [path repository procedure](installation.md) instead of the first command.
+Install this private build with the [path repository procedure](installation.md). On the staging host, run the asset installation and verification commands.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:0.1.0-rc.1'
 php artisan voice-input:install --no-model --publish-config
 php artisan voice-input:download ar
 php artisan voice-input:verify

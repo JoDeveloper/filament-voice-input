@@ -12,8 +12,19 @@
     font:inherit;
     font-size:.875rem;
     line-height:1.6;
+    box-sizing:border-box;
 }
-.dark :is(.fvi-dialog,.fvi-toast,.fvi-mic) {
+.fvi-dialog *,
+.fvi-dialog *::before,
+.fvi-dialog *::after,
+.fvi-toast *,
+.fvi-toast *::before,
+.fvi-toast *::after,
+.fvi-mic,
+.fvi-mic::before,
+.fvi-mic::after {box-sizing:border-box}
+.dark :is(.fvi-dialog,.fvi-toast,.fvi-mic),
+[data-theme='dark'] :is(.fvi-dialog,.fvi-toast,.fvi-mic) {
     --fvi-fg:#fff;
     --fvi-muted:var(--gray-300,#cbd5e1);
     --fvi-bg:var(--gray-900,#111827);
@@ -30,10 +41,14 @@ button.fvi-mic {
     align-self:flex-start;
     width:2.25rem;
     height:2.25rem;
+    min-width:2.75rem;
+    min-height:2.75rem;
     margin-inline-end:.125rem;
     color:var(--fvi-icon,var(--fvi-accent));
     border-radius:var(--fvi-radius);
     cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
     transition:background-color .15s ease;
 }
 .dark button.fvi-mic {color:var(--fvi-icon-dark,var(--fvi-accent))}
@@ -52,10 +67,11 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
     border-radius:var(--radius-xl,.75rem);
     box-shadow:0 12px 32px rgb(0 0 0 / .16);
     width:min(28rem,calc(100vw - 1.5rem));
+    max-inline-size:calc(100vw - 1rem);
     max-width:none;
     overflow:auto;
     margin:auto;
-    max-height:calc(100dvh - 2rem);
+    max-height:calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overscroll-behavior:contain;
 }
 .fvi-dialog[open] {display:grid;gap:.875rem}
@@ -66,7 +82,9 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
 }
 .fvi-dialog:is([data-state=listening],[data-state=paused])::backdrop {background:rgb(8 16 28 / .15)}
 .fvi-heading,.fvi-controls,.fvi-tools,.fvi-toast {display:flex;align-items:center;flex-wrap:wrap;gap:.625rem}
+.fvi-heading {min-inline-size:0}
 .fvi-title {display:flex;align-items:center;gap:.625rem;font-size:1rem;font-weight:650;margin-inline-end:auto}
+.fvi-title {min-inline-size:0;overflow-wrap:anywhere}
 .fvi-dialog[data-state=listening] .fvi-title::before {
     content:"";
     width:.625rem;
@@ -81,6 +99,35 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
 .fvi-hint {margin-block-start:-.55rem}
 .fvi-notice,.fvi-warning {color:var(--fvi-danger);font-weight:500}
 .fvi-notice:empty,.fvi-warning:empty,.fvi-content:empty {display:none}
+.fvi-recognition-mismatch {
+    padding:.625rem .75rem;
+    border-inline-start:.25rem solid var(--fvi-danger);
+    background:color-mix(in srgb,var(--fvi-danger) 8%,transparent);
+    overflow-wrap:anywhere;
+}
+.fvi-recognition-reading {unicode-bidi:plaintext}
+.fvi-number-suggestions {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.fvi-number-suggestions[hidden] {display:none}
+.fvi-number-suggestion {
+    display:inline-flex;
+    align-items:center;
+    gap:.25rem;
+    min-height:2.25rem;
+    max-width:100%;
+    padding:.35rem .625rem;
+    color:var(--fvi-fg);
+    background:color-mix(in srgb,var(--fvi-accent) 8%,var(--fvi-bg));
+    border:1px solid color-mix(in srgb,var(--fvi-accent) 35%,var(--fvi-line));
+    border-radius:var(--fvi-radius);
+    cursor:pointer;
+    font:inherit;
+    text-align:start;
+    touch-action:manipulation;
+}
+.fvi-number-suggestion:hover,.fvi-number-suggestion:focus-visible {background:color-mix(in srgb,var(--fvi-accent) 16%,var(--fvi-bg))}
+.fvi-number-suggestion-raw {unicode-bidi:plaintext;overflow-wrap:anywhere}
+.fvi-number-suggestion-value {font-weight:650;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.fvi-number-suggestion-arrow {color:var(--fvi-muted)}
 .fvi-button {
     display:inline-flex;
     align-items:center;
@@ -90,8 +137,10 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
     font-weight:600;
     padding:.45rem .8rem;
     min-height:2.4rem;
+    min-width:2.75rem;
     line-height:1.5;
     cursor:pointer;
+    touch-action:manipulation;
     white-space:normal;
     transition:background-color .15s;
 }
@@ -116,6 +165,10 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
     width:100%;
     border:1px solid var(--fvi-line);
     border-radius:var(--fvi-radius);
+    min-height:8rem;
+    max-height:min(18rem,45dvh);
+    resize:vertical;
+    overflow:auto;
 }
 .fvi-toast {
     inset:auto 0 1rem;
@@ -123,14 +176,36 @@ button.fvi-mic:focus-visible {outline-offset:-3px}
     max-width:calc(100vw - 2rem);
     padding:.75rem 1rem;
     z-index:10000;
+    overflow-wrap:anywhere;
 }
 @media (pointer:coarse) {
     button.fvi-mic,.fvi-button {min-width:44px;min-height:44px}
 }
 @media (max-width:32rem) {
-    .fvi-dialog {padding:1rem}
-    .fvi-controls .fvi-button {flex:1 1 auto}
+    .fvi-dialog {padding:.875rem;width:calc(100vw - 1rem);max-inline-size:calc(100vw - 1rem)}
+    .fvi-dialog[data-state=review] {width:calc(100vw - 1rem)}
+    .fvi-heading,.fvi-controls {gap:.5rem}
+    .fvi-controls .fvi-button {flex:1 1 calc(50% - .5rem);min-width:0}
+    .fvi-controls .fvi-quiet {margin-inline-start:0}
+    .fvi-dialog .fvi-transcript {max-height:35dvh}
+    .fvi-toast {inset-inline:.5rem;bottom:max(.5rem,env(safe-area-inset-bottom));width:auto;max-width:none}
+}
+@media (max-height:32rem) and (orientation:landscape) {
+    .fvi-dialog {padding:.625rem;max-height:calc(100dvh - .5rem - env(safe-area-inset-bottom));gap:.5rem}
+    .fvi-dialog:is([data-state=listening],[data-state=paused],[data-state=processing]) {inset-block-end:max(.5rem,env(safe-area-inset-bottom))}
+    .fvi-wave {height:1.75rem}
+    .fvi-partial {max-height:3.5rem}
+    .fvi-dialog .fvi-transcript {min-height:5rem;max-height:28dvh}
+    .fvi-button {min-height:2.5rem;padding:.35rem .55rem}
+}
+@media (max-width:20rem) {
+    .fvi-dialog {padding:.625rem}
+    .fvi-dialog[data-state=review] {width:calc(100vw - .75rem)}
+    .fvi-title {font-size:.9375rem}
+    .fvi-language {max-width:40%;overflow-wrap:anywhere}
+    .fvi-controls .fvi-button {flex-basis:100%}
 }
 @media (prefers-reduced-motion:reduce) {
-    .fvi-wave i,.fvi-button,button.fvi-mic {transition:none}
+    .fvi-wave i,.fvi-button,button.fvi-mic {transition:none;animation:none}
+    .fvi-dialog,.fvi-toast {scroll-behavior:auto}
 }

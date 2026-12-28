@@ -53,6 +53,13 @@ export class TranscriptManager {
         return this.committedText
     }
 
+    get originalText(): string | undefined {
+        if (!this.committed.some((word) => word.originalText !== undefined)) return undefined
+        return TranscriptManager.wordsToText(
+            this.committed.map((word) => ({ ...word, text: word.originalText ?? word.text })),
+        )
+    }
+
     get committedWords(): readonly Word[] {
         return this.committed
     }

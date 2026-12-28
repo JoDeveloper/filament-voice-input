@@ -8,6 +8,47 @@ export interface FieldAdapter {
     insert(text: string, mode: InsertMode): () => void
 }
 
+/**
+ * Identity captured when a recording starts. The element reference is part of
+ * the identity because a Livewire morph may replace an element with another
+ * element that has the same value and attributes.
+ */
+export interface FieldIdentity {
+    readonly element: HTMLElement
+    readonly key: string
+}
+
+const IDENTITY_ATTRIBUTES = /^(?:id|name|wire:key|wire:id|data-state-path|data-voice-field-id|wire:model(?:\..*)?)$/u
+
+function identityAttributes(element: Element, depth: number): string[] {
+    return element
+        .getAttributeNames()
+        .filter((name) => IDENTITY_ATTRIBUTES.test(name))
+        .sort()
+        .map((name) => `${depth}:${name}=${element.getAttribute(name) ?? ''}`)
+}
+
+/** Return stable DOM metadata used to distinguish a re-bound Livewire field. */
+export function fieldIdentityKey(element: HTMLElement): string {
+    const values: string[] = []
+    let current: Element | null = element
+    let depth = 0
+    while (current && depth < 8) {
+        values.push(...identityAttributes(current, depth))
+        current = current.parentElement
+        depth += 1
+    }
+    return JSON.stringify(values)
+}
+
+export function captureFieldIdentity(element: HTMLElement): FieldIdentity {
+    return { element, key: fieldIdentityKey(element) }
+}
+
+export function isSameFieldIdentity(element: HTMLElement, identity: FieldIdentity): boolean {
+    return element === identity.element && element.isConnected !== false && fieldIdentityKey(element) === identity.key
+}
+
 const TEXT_INPUT_TYPES = new Set(['', 'text', 'search', 'email', 'url', 'tel'])
 const SENSITIVE_TYPE = new Set([
     'password',
@@ -203,8 +244,10 @@ function setContentSelection(element: HTMLElement, start: number, end: number): 
 class DomFieldAdapter implements FieldAdapter {
     readonly initialValue: string
     readonly initialSelection: { start: number; end: number; direction?: 'forward' | 'backward' | 'none' }
+    readonly identity: FieldIdentity
 
     constructor(readonly element: HTMLElement) {
+        this.identity = captureFieldIdentity(element)
         this.initialValue = controlValue(element)
         this.initialSelection = isTextControl(element) ? textSelection(element) : contentSelection(element)
     }
@@ -219,7 +262,7 @@ class DomFieldAdapter implements FieldAdapter {
     }
 
     valid(): boolean {
-        return this.element.isConnected !== false && isEligibleTextField(this.element)
+        return isSameFieldIdentity(this.element, this.identity) && isEligibleTextField(this.element)
     }
 
     insert(text: string, mode: InsertMode): () => void {

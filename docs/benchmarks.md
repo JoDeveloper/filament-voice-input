@@ -1,5 +1,7 @@
 # Arabic benchmark status
 
+See [the alpha.2 recognition report](recognition.md) for current results. The measurements below describe earlier builds.
+
 The repository includes a deterministic benchmark manifest at
 `tests/Fixtures/arabic-benchmark.json`.
 
@@ -109,6 +111,27 @@ The default asset directory is `.work/tinyasr-assets`. This benchmark requires
 the local `say` voice on macOS or an explicitly configured compatible local
 `SYNTHESIZER`. It does not download a voice, upload audio, or retain generated
 speech unless `KEEP_SYNTHETIC_AUDIO=1` is deliberately set.
+
+### Local regression check
+
+Run a fresh report in a private work directory, then compare its recognition
+metrics with the committed baseline:
+
+```sh
+mkdir -p .work/rc3
+SYNTHETIC_REPORT_PATH=.work/rc3/benchmarks.synthetic.json \
+  node --experimental-strip-types scripts/benchmark-synthetic.mjs
+node scripts/check-arabic-benchmark.mjs \
+  --current .work/rc3/benchmarks.synthetic.json
+```
+
+The checker reads JSON only. It never calls a network service or reads audio.
+It allows a two-percentage-point absolute WER/CER drift by default and fails
+if numeric or proper-noun exact-match counts drop, or if the scenario,
+normalization, noise seed, or denominator changes. Set `--max-wer` and
+`--max-cer` for a controlled machine with a tighter tolerance. The check is a
+synthetic local regression guard. It does not establish human-speaker quality,
+Saudi or Gulf dialect performance, or a production accuracy target.
 
 ## Pending measurements
 

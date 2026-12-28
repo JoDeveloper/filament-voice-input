@@ -18,7 +18,14 @@ final class AssetInstaller
             throw new RuntimeException("Package asset directory [{$sourceDirectory}] does not exist. Run npm run build first.");
         }
 
-        $targetDirectory = $this->paths->assetRoot();
+        $this->paths->assertWritableAssetPath();
+
+        return $this->copyDirectory($sourceDirectory, $this->paths->assetRoot(), $force);
+    }
+
+    /** @return array<int, string> */
+    private function copyDirectory(string $sourceDirectory, string $targetDirectory, bool $force): array
+    {
         if (! is_dir($targetDirectory) && ! mkdir($targetDirectory, 0755, true) && ! is_dir($targetDirectory)) {
             throw new RuntimeException("Unable to create public asset directory [{$targetDirectory}].");
         }
@@ -30,13 +37,13 @@ final class AssetInstaller
         }
 
         foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..' || $entry === 'models') {
+            if ($entry === '.' || $entry === '..' || ($entry === 'models' && $sourceDirectory === $this->paths->packageDist())) {
                 continue;
             }
 
             $source = $sourceDirectory.'/'.$entry;
             $target = $targetDirectory.'/'.$entry;
-            if (is_link($target)) {
+            if (is_link($source) || is_link($target)) {
                 throw new RuntimeException("Refusing to replace a symlinked asset [{$target}].");
             }
             if (is_dir($source)) {
@@ -54,29 +61,5 @@ final class AssetInstaller
         }
 
         return $published;
-    }
-
-    private function copyDirectory(string $source, string $target, bool $force): void
-    {
-        if (! is_dir($target) && ! mkdir($target, 0755, true) && ! is_dir($target)) {
-            throw new RuntimeException("Unable to create asset directory [{$target}].");
-        }
-
-        foreach (scandir($source) ?: [] as $entry) {
-            if ($entry === '.' || $entry === '..') {
-                continue;
-            }
-            $from = $source.'/'.$entry;
-            $to = $target.'/'.$entry;
-            if (is_dir($from)) {
-                $this->copyDirectory($from, $to, $force);
-            } elseif ($force || ! is_file($to) || hash_file('sha256', $from) === hash_file('sha256', $to)) {
-                if (! copy($from, $to)) {
-                    throw new RuntimeException("Unable to publish asset [{$entry}].");
-                }
-            } else {
-                throw new RuntimeException("Published asset [{$to}] differs. Pass --force to replace it.");
-            }
-        }
     }
 }

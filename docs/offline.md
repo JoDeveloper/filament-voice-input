@@ -6,6 +6,10 @@ files are in browser Cache Storage. The Laravel page, Livewire requests,
 authentication and form submission still belong to the host application's
 online/offline architecture.
 
+## Updating a cached deployment
+
+After an upgrade, open the panel online once and let it finish preparing the updated runtime. The previous worker cannot run against the new manifest offline. For the same complete model revision, the loader rechecks each file against the current SHA-256 and downloads only changed, missing or corrupt entries. For example, a relaxed-SIMD installation moving from alpha.1 to alpha.2 needs the new worker and WASM but can reuse both model files. A previously verified portable installation keeps its portable binary. A forced refresh fetches all entries.
+
 ## Installation and readiness
 
 The package passes a same-origin `baseUrl` and a pinned build manifest from the installed package to
@@ -22,7 +26,13 @@ asset has been verified. A reload therefore sees `ready` only when all entries
 and their hashes are valid. An interrupted or modified cache reports
 `corrupted` or `missing`, and the next install leaves the old complete cache in
 place until the new download is complete. Older revision caches report
-`outdated`.
+`outdated`. Once the replacement is verified, cleanup targets older versions of
+the same model. A failed upgrade keeps the existing verified version.
+
+Compatible requests in one tab share a transfer. Each caller can cancel its own
+request and receive progress independently. The last cancellation stops the
+underlying transfer. Requests that bypass the cache and forced refreshes run
+separately from normal cached loads.
 
 ```ts
 // Source integration within a custom TypeScript bundle
@@ -50,6 +60,12 @@ started with `cache: false` for the current page if the network is available.
 `remove('ar')` removes that revision's browser cache. `clear()` removes only
 the package's versioned caches. No service worker is registered and no global
 cache is claimed, avoiding conflicts with a host PWA.
+
+## Browser upgrades and preload
+
+New installations fetch one WASM file, one worker, one worklet, the Arabic model and the voice activity detector concurrently. A browser supporting relaxed SIMD can select the faster WASM. Existing verified portable caches remain available offline after a browser upgrade. An explicit refresh can switch the binary. Both variants have their own byte length and digest. The package shows an error if a selected file fails verification.
+
+The optional preload setting can start a verified worker while the form is open. A worker can retain the loaded model until idle expiry. The first recording still needs an explicit user action. [Performance trade-offs](performance.md) include memory use and guidance on leaving preload off.
 
 ## Security and deployment
 

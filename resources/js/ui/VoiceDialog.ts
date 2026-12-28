@@ -1,4 +1,5 @@
 import type { VoiceConfig, VoiceOptions, InsertMode } from '../types'
+import { spokenNumbers } from '../arabic/SpokenNumbers'
 import { button, el } from './elements'
 
 interface Actions {
@@ -78,6 +79,7 @@ export class VoiceDialog {
 
     private screen(state: string, description: string) {
         this.root.dataset.state = state
+        delete this.root.dataset.numericReview
         this.title.textContent = this.messages[state]
         this.hint.textContent = this.messages[description]
         this.warning.textContent = ''
@@ -100,7 +102,8 @@ export class VoiceDialog {
 
     preparing() {
         this.screen('preparing', 'privacy')
-        this.language.textContent = this.options.language === 'ar' ? this.messages.arabic : this.options.language
+        this.language.textContent =
+            this.options.language === 'ar' ? this.messages.arabic : this.options.language
         this.partial.textContent = ''
         this.download.textContent = ''
         this.time(0)
@@ -175,14 +178,50 @@ export class VoiceDialog {
         this.warning.textContent = this.messages[key] || this.messages.processingFailed
     }
 
-    review(text: string, raw: string, selected: boolean, limit: boolean) {
+    private formatNumber(value: string): string {
+        if (this.options.numberStyle === 'arabic')
+            return value.replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+        if (this.options.numberStyle === 'persian')
+            return value.replace(/[0-9]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)])
+        return value
+    }
+
+    review(
+        text: string,
+        raw: string,
+        selected: boolean,
+        limit: boolean,
+        numericReview = false,
+        originalRecognition?: string,
+    ) {
         this.screen('review', 'reviewHint')
-        if (limit) this.warn('maximum')
+        this.root.dataset.numericReview = numericReview ? 'true' : 'false'
+        const hasDifferentRecognition =
+            typeof originalRecognition === 'string' && originalRecognition !== text
+        this.warning.textContent = [
+            limit && this.messages.maximum,
+            numericReview && this.messages.numericReview,
+            hasDifferentRecognition && this.messages.recognitionMismatch,
+        ]
+            .filter(Boolean)
+            .join(' ')
         const value = el('textarea', 'transcript')
         value.setAttribute('aria-label', this.messages.review)
         value.dir = 'auto'
         value.rows = 5
         value.value = text
+        const restoreTarget = hasDifferentRecognition ? (originalRecognition as string) : raw
+        if (hasDifferentRecognition) {
+            const disagreement = el('div', 'recognition-mismatch')
+            disagreement.setAttribute('role', 'note')
+            const label = el('strong', '', this.messages.firstReading)
+            const reading = el('q', 'recognition-reading', originalRecognition)
+            disagreement.append(label, ' ', reading)
+            this.content.append(disagreement)
+        }
+        const suggestions = el('div', 'number-suggestions')
+        suggestions.setAttribute('role', 'group')
+        suggestions.setAttribute('aria-label', this.messages.numericSuggestions)
         const tools = el('div', 'tools')
         const copy = this.action(
             'copy',
@@ -199,23 +238,64 @@ export class VoiceDialog {
         )
         value.addEventListener('input', () => {
             copy.textContent = this.messages.copy
+            renderNumberSuggestions()
         })
         tools.append(
             copy,
             this.action('again', () => this.actions.again(this.options.language), 'quiet'),
         )
-        if (text !== raw)
+        if (text !== raw || hasDifferentRecognition || numericReview)
             tools.append(
                 this.action(
                     'restore',
                     () => {
-                        value.value = raw
+                        value.value = restoreTarget
+                        value.dispatchEvent(new Event('input', { bubbles: true }))
                         value.focus()
                     },
                     'quiet',
                 ),
             )
-        this.content.append(value, tools)
+        const renderNumberSuggestions = () => {
+            suggestions.replaceChildren()
+            if (!numericReview) {
+                suggestions.hidden = true
+                return
+            }
+            const current = value.value
+            for (const span of spokenNumbers(current)) {
+                if (suggestions.childElementCount >= 8) break
+                if (!/[\p{L}\s]/u.test(span.raw)) continue
+                const formatted = this.formatNumber(span.digits)
+                if (span.raw === formatted) continue
+                const candidate = el('button', 'number-suggestion')
+                candidate.type = 'button'
+                candidate.dataset.voiceAction = 'replaceNumber'
+                candidate.setAttribute(
+                    'aria-label',
+                    `${this.messages.numericSuggestion}: ${span.raw} ${this.messages.numericArrow} ${formatted}`,
+                )
+                candidate.append(
+                    el('span', 'number-suggestion-raw', span.raw),
+                    el('span', 'number-suggestion-arrow', ' → '),
+                    el('span', 'number-suggestion-value', formatted),
+                )
+                candidate.addEventListener('click', () => {
+                    const latest = value.value
+                    if (latest !== current) {
+                        renderNumberSuggestions()
+                        return
+                    }
+                    value.value = latest.slice(0, span.start) + formatted + latest.slice(span.end)
+                    value.dispatchEvent(new Event('input', { bubbles: true }))
+                    value.focus()
+                })
+                suggestions.append(candidate)
+            }
+            suggestions.hidden = suggestions.childElementCount === 0
+        }
+        this.content.append(value, suggestions, tools)
+        renderNumberSuggestions()
         const insert = (mode: InsertMode) => this.actions.insert(value.value, mode)
         const mode = this.options.insertMode
         const main = this.action(mode === 'replace' ? 'replace' : 'insert', () => insert(mode), 'primary')
@@ -231,7 +311,9 @@ export class VoiceDialog {
     error(code: string) {
         this.screen('processingFailed', 'privacy')
         this.warn(code)
-        this.controls.prepend(this.action('retry', () => this.actions.again(this.options.language), 'primary'))
+        this.controls.prepend(
+            this.action('retry', () => this.actions.again(this.options.language), 'primary'),
+        )
         this.controls.querySelector('button')?.focus()
     }
 

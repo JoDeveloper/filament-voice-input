@@ -5,6 +5,12 @@ import { TranscriptManager } from './TranscriptManager'
 
 type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>
 
+const INIT_TIMEOUT_MS = 120_000
+const START_TIMEOUT_MS = 5_000
+const AUDIO_TIMEOUT_MS = 10_000
+const STOP_TIMEOUT_MS = 30_000
+const CANCEL_TIMEOUT_MS = 5_000
+
 interface WorkerMessage {
     type: string
     requestId?: number
@@ -16,6 +22,8 @@ interface PendingRequest {
     resolve: (message: WorkerMessage) => void
     reject: (error: Error) => void
     timeout: ReturnType<typeof setTimeout>
+    worker: WorkerLike
+    generation: number
 }
 
 interface WorkerLike {
@@ -62,11 +70,11 @@ export class TinyAsrEngine implements SpeechEngine {
     private _workletUrl = ''
     private pending = new Map<number, PendingRequest>()
     private nextRequestId = 1
+    private workerGeneration = 0
     private initialized = false
     private disposed = false
     private active = false
     private language = 'ar'
-    private assets: AssetBuffers | null = null
     private options: EngineOptions | null = null
     private loadAbort: AbortController | null = null
     private loadedModelKey: string | null = null
@@ -106,7 +114,7 @@ export class TinyAsrEngine implements SpeechEngine {
         this.language = resolved.language
         const cache = this.options.cache !== false
         const modelKey = `${resolved.id}@${(resolved.model as { version?: string }).version ?? ''}`
-        if (this.worker && this.assets && this.loadedModelKey === modelKey && this.loadedCache === cache) return
+        if (this.worker && this.loadedModelKey === modelKey && this.loadedCache === cache) return
         this.loadAbort = new AbortController()
         const abort = this.loadAbort
         const forwardAbort = () => abort.abort()
@@ -119,11 +127,12 @@ export class TinyAsrEngine implements SpeechEngine {
             })
             if (signal.aborted || abort.signal.aborted || this.disposed) throw errorWithCode('cancelled')
             await this.rebuildWorker(loaded)
-            this.assets = loaded
+            if (signal.aborted || abort.signal.aborted || this.disposed) throw errorWithCode('cancelled')
             this.loadedModelKey = modelKey
             this.loadedCache = cache
         } catch (error) {
-            if (isAbortError(error) || signal.aborted || abort.signal.aborted) throw errorWithCode('cancelled')
+            if (isAbortError(error) || signal.aborted || abort.signal.aborted)
+                throw errorWithCode('cancelled')
             throw error
         } finally {
             signal.removeEventListener('abort', forwardAbort)
@@ -132,10 +141,10 @@ export class TinyAsrEngine implements SpeechEngine {
     }
 
     async start(): Promise<void> {
-        if (!this.worker || !this.assets) throw errorWithCode('modelMissing')
+        if (!this.worker || !this.loadedModelKey) throw errorWithCode('modelMissing')
         if (this.active) throw errorWithCode('alreadyStarted')
         this.transcript.reset()
-        await this.request('start', { language: this.language })
+        await this.request('start', { language: this.language }, [], START_TIMEOUT_MS)
         this.active = true
     }
 
@@ -145,26 +154,44 @@ export class TinyAsrEngine implements SpeechEngine {
         // Never transfer a caller-owned view. AudioWorklet callers commonly
         // reuse a buffer after this promise resolves.
         const copy = new Float32Array(samples)
-        const response = await this.request('audio', { samples: copy.buffer }, [copy.buffer])
+        const response = await this.request(
+            'audio',
+            { samples: copy.buffer },
+            [copy.buffer],
+            AUDIO_TIMEOUT_MS,
+        )
         this.applyEvents(response.events ?? [])
     }
 
-    async stop(): Promise<{ text: string }> {
+    async stop(): Promise<{ text: string; originalText?: string }> {
         if (!this.active || !this.worker) return { text: '' }
-        const response = await this.request('stop')
+        const response = await this.request('stop', {}, [], STOP_TIMEOUT_MS)
         this.applyEvents(response.events ?? [])
         this.active = false
         const text = this.transcript.finalText
+        const originalText = this.transcript.originalText
         this.transcript.reset()
         this.options = null
-        return { text }
+        return originalText === undefined ? { text } : { text, originalText }
     }
 
     async cancel(): Promise<void> {
-        if (!this.worker) return
+        if (!this.worker) {
+            this.active = false
+            this.transcript.reset()
+            return
+        }
         if (this.active) {
+            const worker = this.worker
+            const generation = this.workerGeneration
             try {
-                await this.request('cancel')
+                await this.request('cancel', {}, [], CANCEL_TIMEOUT_MS)
+            } catch (error) {
+                this.failWorker(
+                    error instanceof Error ? error : errorWithCode('workerFailed'),
+                    worker,
+                    generation,
+                )
             } finally {
                 this.active = false
                 this.transcript.reset()
@@ -179,24 +206,7 @@ export class TinyAsrEngine implements SpeechEngine {
         this.disposed = true
         this.loadAbort?.abort()
         this.loadAbort = null
-        this.active = false
-        this.rejectPending(errorWithCode('disposed'))
-        if (this.worker) {
-            try {
-                this.worker.postMessage({ type: 'dispose', requestId: this.nextRequestId++ })
-            } catch {
-                // A worker can already be gone after a browser navigation.
-            }
-            this.worker.terminate()
-            this.worker = null
-        }
-        if (this.workerUrl && typeof URL !== 'undefined') URL.revokeObjectURL(this.workerUrl)
-        if (this._workletUrl && typeof URL !== 'undefined') URL.revokeObjectURL(this._workletUrl)
-        this.workerUrl = null
-        this._workletUrl = ''
-        this.assets = null
-        this.loadedModelKey = null
-        this.loadedCache = null
+        this.disposeWorker(errorWithCode('disposed'))
         this.transcript.reset()
     }
 
@@ -208,18 +218,27 @@ export class TinyAsrEngine implements SpeechEngine {
     }
 
     private async rebuildWorker(assets: AssetBuffers): Promise<void> {
-        await this.disposeWorker()
+        this.disposeWorker()
         if (typeof Worker === 'undefined') throw errorWithCode('browserUnsupported')
         if (typeof URL === 'undefined' || typeof Blob === 'undefined' || !URL.createObjectURL) {
             throw errorWithCode('browserUnsupported')
         }
         const workerBlob = new Blob([assets.worker], { type: 'text/javascript' })
         this.workerUrl = URL.createObjectURL(workerBlob)
-        const worker = new Worker(this.workerUrl, { type: 'module' }) as unknown as WorkerLike
+        let worker: WorkerLike
+        try {
+            worker = new Worker(this.workerUrl, { type: 'module' }) as unknown as WorkerLike
+        } catch (error) {
+            this.disposeWorker()
+            throw error
+        }
+        const generation = this.workerGeneration
         this.worker = worker
-        worker.onmessage = (event) => this.handleWorkerMessage(event.data)
-        worker.onerror = (event) => this.failWorker(errorWithCode('workerFailed', event.message))
-        worker.onmessageerror = () => this.failWorker(errorWithCode('workerMessageFailed'))
+        worker.onmessage = (event) => this.handleWorkerMessage(event.data, worker, generation)
+        worker.onerror = (event) =>
+            this.failWorker(errorWithCode('workerFailed', event.message), worker, generation)
+        worker.onmessageerror = () =>
+            this.failWorker(errorWithCode('workerMessageFailed'), worker, generation)
         try {
             await this.request(
                 'init',
@@ -229,23 +248,35 @@ export class TinyAsrEngine implements SpeechEngine {
                     vad: assets.vad,
                 },
                 [assets.wasm, assets.model, assets.vad],
+                INIT_TIMEOUT_MS,
             )
+            if (worker !== this.worker || generation !== this.workerGeneration)
+                throw errorWithCode('cancelled')
             this._workletUrl = URL.createObjectURL(new Blob([assets.worklet], { type: 'text/javascript' }))
         } catch (error) {
-            await this.disposeWorker()
+            if (worker === this.worker) this.disposeWorker()
             throw error
         }
     }
 
-    private async disposeWorker(): Promise<void> {
-        this.rejectPending(errorWithCode('replaced'))
-        if (this.worker) this.worker.terminate()
+    private disposeWorker(reason = errorWithCode('replaced')): void {
+        this.workerGeneration++
+        this.rejectPending(reason)
+        const worker = this.worker
+        if (worker) {
+            worker.onmessage = null
+            worker.onerror = null
+            worker.onmessageerror = null
+            worker.terminate()
+        }
         if (this.workerUrl && typeof URL !== 'undefined') URL.revokeObjectURL(this.workerUrl)
         if (this._workletUrl && typeof URL !== 'undefined') URL.revokeObjectURL(this._workletUrl)
         this.worker = null
         this.workerUrl = null
         this._workletUrl = ''
         this.active = false
+        this.loadedModelKey = null
+        this.loadedCache = null
     }
 
     private request(
@@ -254,25 +285,28 @@ export class TinyAsrEngine implements SpeechEngine {
         transfer: Transferable[] = [],
         timeoutMs = 120_000,
     ): Promise<WorkerMessage> {
-        if (!this.worker) return Promise.reject(errorWithCode('workerUnavailable'))
+        const worker = this.worker
+        if (!worker) return Promise.reject(errorWithCode('workerUnavailable'))
+        const generation = this.workerGeneration
         const requestId = this.nextRequestId++
         return new Promise((resolve, reject) => {
             const timeout = setTimeout(() => {
-                this.pending.delete(requestId)
-                reject(errorWithCode('workerTimeout'))
+                const pending = this.pending.get(requestId)
+                if (!pending || pending.worker !== worker || pending.generation !== generation) return
+                this.failWorker(errorWithCode('workerTimeout'), worker, generation)
             }, timeoutMs)
-            this.pending.set(requestId, { resolve, reject, timeout })
+            this.pending.set(requestId, { resolve, reject, timeout, worker, generation })
             try {
-                this.worker?.postMessage({ type, requestId, ...data }, transfer)
+                worker.postMessage({ type, requestId, ...data }, transfer)
             } catch (error) {
-                clearTimeout(timeout)
-                this.pending.delete(requestId)
-                reject(error instanceof Error ? error : errorWithCode('workerMessageFailed'))
+                const workerError = error instanceof Error ? error : errorWithCode('workerMessageFailed')
+                this.failWorker(workerError, worker, generation)
             }
         })
     }
 
-    private handleWorkerMessage(message: WorkerMessage): void {
+    private handleWorkerMessage(message: WorkerMessage, worker: WorkerLike, generation: number): void {
+        if (worker !== this.worker || generation !== this.workerGeneration) return
         const id = message.requestId
         if (typeof id !== 'number') return
         const pending = this.pending.get(id)
@@ -286,9 +320,10 @@ export class TinyAsrEngine implements SpeechEngine {
         }
     }
 
-    private failWorker(error: Error): void {
-        this.active = false
-        this.rejectPending(error)
+    private failWorker(error: Error, worker: WorkerLike, generation: number): void {
+        if (worker !== this.worker || generation !== this.workerGeneration) return
+        this.disposeWorker(error)
+        this.transcript.reset()
     }
 
     private rejectPending(error: Error): void {
