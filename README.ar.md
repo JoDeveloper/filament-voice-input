@@ -4,12 +4,7 @@
 
 **الإملاء بالعربية والإنجليزية في نماذج Filament.** أضف زر الميكروفون إلى حقول `TextInput` و`Textarea`. يحوّل TinyASR الكلام إلى نص داخل المتصفح باستخدام WebAssembly، ويبقى الصوت على جهاز المستخدم. يمكن للمستخدم مراجعة النص وتعديله قبل إدراجه والتراجع عن الإدراج بعد ذلك.
 
-| النسخة | لغات الإملاء | طريقة التجربة |
-| --- | --- | --- |
-| **v0.2.0-alpha.1** · معاينة خاصة | الإنجليزية والعربية، بما فيها الخليجية والسودانية | [التطبيق التجريبي المحلي](examples/demo/README.md) أو الفرع الخاص `main` |
-| **[v0.1.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)** · إصدار مستقر | العربية | ثبّت الإصدار المستقر |
-
-تتبع لغة الواجهة إعدادات Laravel، ويمكن اختيار لغة الإملاء بشكل مستقل. يخزّن المتصفح نموذج كل لغة على حدة [للإملاء دون اتصال](docs/offline.md).
+**[الإصدار 0.2.0](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0)** يدعم الإنجليزية والعربية العامة والخليجية والسودانية. يختار المستخدم لغة واحدة قبل كل تسجيل. تتبع لغة الواجهة إعدادات Laravel، ويخزّن المتصفح نموذج كل لغة على حدة [للإملاء دون اتصال](docs/offline.md).
 
 | الإملاء في نموذج Filament | مراجعة النص قبل إدراجه |
 | --- | --- |
@@ -27,41 +22,24 @@
 
 ## البدء السريع
 
-### ١. اختيار النسخة
+### ١. تثبيت الحزمة ونماذج الإملاء
 
-نفّذ هذا الأمر من المجلد الرئيسي لتطبيق Laravel، ثم اختر **إحدى طريقتَي التثبيت** أدناه. يحتاج Composer إلى صلاحية قراءة المستودع الخاص. للتثبيت من ملف ZIP أو على خادم معزول عن الإنترنت، راجع [دليل التثبيت](docs/installation.md).
-
-```sh
-composer config repositories.voice-input vcs https://github.com/JoDeveloper/filament-voice-input.git
-```
-
-**العربية والإنجليزية · معاينة خاصة**
-
-استخدم `dev-main` لتجربة فرع التطوير الحالي. احفظ ملف `composer.lock` في مستودع تطبيقك لتثبيت النسخة التي اختبرتها.
+نفّذ الأوامر التالية من المجلد الرئيسي لتطبيق Laravel لتثبيت اللغتين. راجع [دليل التثبيت](docs/installation.md) للتثبيت مباشرةً من GitHub أو من ملف ZIP أو على خادم معزول عن الإنترنت.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:dev-main'
+composer require 'jodeveloper/filament-voice-input:^0.2.0'
 php artisan voice-input:install --language=ar --language=en
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
 
-للإنجليزية وحدها، استخدم `--language=en` فقط عند التثبيت. استبدل `--all` بالخيار `--language=en` في أمرَي التحقّق، واختر `->language('en')` عند تسجيل الإضافة في اللوحة أدناه.
-
-**العربية · الإصدار المستقر v0.1.1**
-
-```sh
-composer require 'jodeveloper/filament-voice-input:0.1.1'
-php artisan voice-input:install
-php artisan voice-input:verify
-php artisan voice-input:doctor
-```
+لتثبيت لغة واحدة، استخدم `--language=en` أو `--language=ar` فقط، وضع الخيار نفسه مكان `--all` في أمرَي التحقّق. عند الترقية من نسخة سابقة، أضف `--force` إلى أمر التثبيت لتحديث ملفات المتصفح.
 
 وافق على التنزيل لتثبيت النماذج المختارة على خادمك. حجم نموذج العربية 29.84 MiB ونموذج الإنجليزية 31.85 MiB، ويشتركان في كاشف النشاط الصوتي بحجم 1.85 MiB. تتضمن الحزمة ملفات المتصفح الجاهزة، فلا حاجة إلى تشغيل npm.
 
 ### ٢. تسجيل الإضافة في لوحة التحكم
 
-استورد `VoiceInputPlugin` في ملف مزوّد اللوحة وأضف الإضافة إلى `$panel` داخل الدالة `panel()`. العربية هي اللغة الافتراضية في النسختين.
+استورد `VoiceInputPlugin` في ملف مزوّد اللوحة وأضف الإضافة إلى `$panel` داخل الدالة `panel()`. العربية هي اللغة الافتراضية. للإنجليزية، غيّر `->language('ar')` إلى `->language('en')`.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
@@ -76,19 +54,7 @@ $panel->plugin(
 
 ### ٣. تفعيل الإملاء في حقل
 
-أضف `->voiceInput()` إلى حقل نصي قابل للتعديل. يعمل المثال التالي في النسختين.
-
-```php
-use Filament\Forms\Components\Textarea;
-
-Textarea::make('notes')
-    ->label('الملاحظات')
-    ->voiceInput()
-    ->voiceInsertMode('append')
-    ->rows(4);
-```
-
-**في نسخة المعاينة ثنائية اللغة**، استخدم الحقل التالي بدلًا من السابق ليختار المستخدم لغة الإملاء قبل كل تسجيل.
+أضف `->voiceInput()` لاستخدام لغة اللوحة. إذا كانت اللغتان مثبّتتين، أضف `->voiceLanguages(...)` ليختار المستخدم لغة الإملاء قبل كل تسجيل.
 
 ```php
 use Filament\Forms\Components\Textarea;
@@ -134,7 +100,7 @@ Textarea::make('notes')
 
 - [التثبيت والترقية والإزالة](docs/installation.md) · [استكشاف الأخطاء](docs/troubleshooting.md) · [النشر في المؤسسات](docs/enterprise-deployment.md)
 - [معالجة العربية](docs/arabic.md) · [المحررات](docs/editors.md) · [الإعدادات والأحداث](docs/customization.md) · [أمثلة نخلة](docs/nakhla-integration.md)
-- [بنية الحزمة](docs/architecture.md) · [الأداء](docs/performance.md) · [الاختبارات المحلية](CONTRIBUTING.md#local-verification) · [تقرير الإصدار v0.1.1](docs/delivery.md) · [سجل التغييرات](CHANGELOG.md)
+- [بنية الحزمة](docs/architecture.md) · [الأداء](docs/performance.md) · [الاختبارات المحلية](CONTRIBUTING.md#local-verification) · [اختبارات الإصدار](docs/delivery.md) · [سجل التغييرات](CHANGELOG.md)
 
 ## الترخيص
 

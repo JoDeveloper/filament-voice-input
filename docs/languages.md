@@ -1,6 +1,8 @@
 # English and Arabic dictation
 
-These settings apply to the [private v0.2.0 preview](installation.md#private-preview). The default install and existing fields stay in Arabic. Each recording has one language. There is no language detection, translation or mid-recording switch.
+These settings apply to the stable [v0.2.0 release](installation.md#stable-v020).
+The default install and existing fields stay in Arabic. Each recording has one
+language. There is no language detection, translation or mid-recording switch.
 
 ## Choose a default and available languages
 
@@ -49,7 +51,7 @@ php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
 
-To add English to an existing preview installation, run `php artisan voice-input:download en` and `php artisan voice-input:verify en`. For an English-only deployment, install with `--language=en`. Set `language` to `en` and `languages` to `['en']` in `config/filament-voice-input.php` to make English the default for unattended Artisan commands. Panel defaults apply when the panel is running. Pass explicit selectors to commands when panels use different languages.
+To add English to an existing installation, run `php artisan voice-input:download en` and `php artisan voice-input:verify en`. For an English-only deployment, install with `--language=en`. Set `language` to `en` and `languages` to `['en']` in `config/filament-voice-input.php` to make English the default for unattended Artisan commands. Panel defaults apply when the panel is running. Pass explicit selectors to commands when panels use different languages.
 
 Use the diagnostics selector to download, verify or remove each browser cache independently. Before going offline, load the updated runtime and each language you want while online. Keep the page open. Reconnect before inserting into a Livewire field. [Offline behavior](offline.md) covers eviction, upgrades and preloading.
 

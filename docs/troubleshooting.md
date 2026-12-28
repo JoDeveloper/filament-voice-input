@@ -99,7 +99,7 @@ replace the entire form during the review step.
 
 ## English is missing or transcribes in Arabic
 
-English requires the [v0.2.0 preview](languages.md). Check the application language settings, the field's `voiceLanguage` or `voiceLanguages` options and the selected speech language. Changing the interface locale alone does not select another speech model. Republish matching browser assets after upgrading, then prepare the English cache while online.
+English requires [v0.2.0 or later](languages.md). Check the application language settings, the field's `voiceLanguage` or `voiceLanguages` options and the selected speech language. Changing the interface locale alone does not select another speech model. Republish matching browser assets after upgrading, then prepare the English cache while online.
 
 ## Arabic text, numbers, and punctuation
 

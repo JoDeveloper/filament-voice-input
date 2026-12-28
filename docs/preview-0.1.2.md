@@ -1,6 +1,6 @@
 # Arabic speech and mobile checks for 0.1.2-alpha.1
 
-This private development build keeps the pinned Arabic weights and brings the existing Sudanese decoder into the demo's language picker. Choose a dialect on the **تقرير زيارة ميدانية** field. [Field setup and number examples](arabic.md) · [Install the preview](installation.md#private-preview)
+This private development build keeps the pinned Arabic weights and brings the existing Sudanese decoder into the demo's language picker. Choose a dialect on the **تقرير زيارة ميدانية** field. [Field setup and number examples](arabic.md) · [Install the stable release](installation.md#stable-v020)
 
 ## Gulf Arabic
 

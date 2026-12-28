@@ -2,6 +2,15 @@
     "name": "jodeveloper/filament-voice-input",
     "description": "Multilingual voice input for Filament forms with local TinyASR WebAssembly and offline model caching",
     "type": "library",
+    "homepage": "https://github.com/JoDeveloper/filament-voice-input",
+    "authors": [
+        {"name": "Yousuf Omer", "homepage": "https://github.com/JoDeveloper"}
+    ],
+    "support": {
+        "issues": "https://github.com/JoDeveloper/filament-voice-input/issues",
+        "source": "https://github.com/JoDeveloper/filament-voice-input",
+        "docs": "https://github.com/JoDeveloper/filament-voice-input#quick-start"
+    },
     "license": "GPL-3.0-or-later",
     "keywords": ["filament", "laravel", "arabic", "english", "multilingual", "speech-to-text", "wasm"],
     "require": {

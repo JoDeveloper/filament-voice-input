@@ -22,7 +22,7 @@ small WASM runtime. Install [the selected speech models](languages.md) separatel
 
 ## Internal network installation
 
-Install this private build with the [path repository procedure](installation.md). On the staging host, run the asset installation and verification commands.
+Follow the [installation guide](installation.md) to install the package from Composer or a verified ZIP. On the staging host, run the asset installation and verification commands.
 
 ```sh
 php artisan voice-input:install --no-model --publish-config
@@ -58,7 +58,7 @@ approved media process, and place them in one directory:
 └── silero_vad.onnx.gz
 ```
 
-For a bilingual preview host, install without downloading.
+For a bilingual host, install without downloading.
 
 ```sh
 php artisan voice-input:install --language=ar --language=en \

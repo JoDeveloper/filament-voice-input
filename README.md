@@ -4,12 +4,7 @@
 
 **English and Arabic dictation for Filament forms.** Add a microphone to `TextInput` and `Textarea` fields. TinyASR transcribes speech in the browser using WebAssembly. Audio stays on the device. Users can review and edit a transcript before inserting it, then undo the insertion.
 
-| Version | Dictation languages | How to try it |
-| --- | --- | --- |
-| **v0.2.0-alpha.1** · Private preview | English and Arabic, including Gulf and Sudanese profiles | [Local demo](examples/demo/README.md) or the private `main` branch |
-| **[v0.1.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1)** · Stable | Arabic | Install the tagged release |
-
-The interface follows your Laravel locale. The recording language is a separate setting. Each language model is cached independently for [offline dictation](docs/offline.md).
+**[Version 0.2.0](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0)** supports English, general Arabic, Gulf Arabic and Sudanese Arabic. Users choose one language per recording. The interface follows your Laravel locale. Each language model is cached independently for [offline dictation](docs/offline.md).
 
 | Dictate in a Filament form | Review before inserting |
 | --- | --- |
@@ -27,41 +22,24 @@ The interface follows your Laravel locale. The recording language is a separate 
 
 ## Quick start
 
-### 1. Choose a version
+### 1. Install the package and speech models
 
-Run this command from your Laravel application root, then choose **one** of the two installation options below. Composer needs read access to the private repository. For a ZIP or an offline server, see the [installation guide](docs/installation.md).
-
-```sh
-composer config repositories.voice-input vcs https://github.com/JoDeveloper/filament-voice-input.git
-```
-
-**English and Arabic · private preview**
-
-Use `dev-main` to test the current development branch. Commit your application's `composer.lock` to keep the tested revision.
+Run these commands from your Laravel application root to enable both languages. For installation directly from GitHub, a ZIP or a disconnected server, see the [installation guide](docs/installation.md).
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:dev-main'
+composer require 'jodeveloper/filament-voice-input:^0.2.0'
 php artisan voice-input:install --language=ar --language=en
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
 
-For English alone, use only `--language=en` during installation. Replace `--all` with `--language=en` in both checks and set `->language('en')` in the panel below.
-
-**Arabic · stable v0.1.1**
-
-```sh
-composer require 'jodeveloper/filament-voice-input:0.1.1'
-php artisan voice-input:install
-php artisan voice-input:verify
-php artisan voice-input:doctor
-```
+For one language, keep just `--language=en` or `--language=ar` and use that option in place of `--all` in both checks. If upgrading an existing installation, add `--force` to the install command to refresh the browser assets.
 
 Accept the download prompt to install the selected models on your server. Arabic uses 29.84 MiB and English uses 31.85 MiB. Both share a 1.85 MiB voice activity detector. The browser assets are prebuilt, so you can skip the npm build.
 
 ### 2. Register the panel plugin
 
-In your panel provider, import `VoiceInputPlugin` and add it to the existing `$panel` inside `panel()`. Both versions default to Arabic.
+In your panel provider, import `VoiceInputPlugin` and add it to the existing `$panel` inside `panel()`. Arabic is the default. For English, change `->language('ar')` to `->language('en')`.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
@@ -76,19 +54,7 @@ $panel->plugin(
 
 ### 3. Enable a field
 
-Add `->voiceInput()` to an editable text field. This example works with both versions.
-
-```php
-use Filament\Forms\Components\Textarea;
-
-Textarea::make('notes')
-    ->label('الملاحظات')
-    ->voiceInput()
-    ->voiceInsertMode('append')
-    ->rows(4);
-```
-
-**In the bilingual preview**, use this field instead to let users choose a language before each recording.
+Use `->voiceInput()` for the panel’s default language. If you installed both models, add `->voiceLanguages(...)` to let users choose before each recording.
 
 ```php
 use Filament\Forms\Components\Textarea;
@@ -134,7 +100,7 @@ Add `<x-filament-voice-input::diagnostics />` to an access-controlled panel view
 
 - [Installation, upgrades and removal](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md) · [Deployment](docs/enterprise-deployment.md)
 - [Arabic processing](docs/arabic.md) · [Editor adapters](docs/editors.md) · [Configuration and events](docs/customization.md) · [Nakhla examples](docs/nakhla-integration.md)
-- [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Local CI](CONTRIBUTING.md#local-verification) · [v0.1.1 verification](docs/delivery.md) · [Changelog](CHANGELOG.md)
+- [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Local CI](CONTRIBUTING.md#local-verification) · [Release checks](docs/delivery.md) · [Changelog](CHANGELOG.md)
 
 ## License
 

@@ -52,7 +52,7 @@ For a clearly labelled identifier, a second pass may decode a short portion of r
 
 Review can show an explicit conversion such as `150 ألف` to `150000`. The parser handles common cardinal, dual and Gulf forms, plus individually spoken digits following a serial cue such as `رقم الطلب`. A number button updates the editable review only, in the configured digit style. Insertion remains a separate action. Dates, mixed identifiers, decimals and URLs are excluded from conversion. Ambiguous language still needs human review.
 
-For the private v0.1.2 preview, these examples show what the review control can do. Corrections typed during review can also bring up suggestions. The user still decides whether to insert.
+These examples show how the review control handles Arabic number phrases. Corrections typed during review can also bring up suggestions. The user still decides whether to insert.
 
 | Input | Review behavior |
 | --- | --- |
@@ -76,7 +76,7 @@ Textarea::make('field_report')
     ->voiceReviewBeforeInsert();
 ```
 
-The same model supports all three options. Switching dialects changes the recognition session and keeps the existing verified files. The preview adds localized labels and common spoken number forms. It does not train new weights. See [private speech and device checks](preview-0.1.2.md).
+The same model supports all three options. Switching dialects changes the recognition session and keeps the existing verified files. Version 0.2.0 adds localized labels and common spoken number forms. It does not train new weights. See [speech and device checks](preview-0.1.2.md).
 
 ## Gulf Arabic
 

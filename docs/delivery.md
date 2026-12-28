@@ -1,8 +1,25 @@
-# Filament Voice Input · 0.1.1
+# Filament Voice Input · 0.2.0
 
-This page records the stable build. See the [private 0.1.2 preview report](preview-0.1.2.md) for the latest voice and mobile tests.
+[GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
 
-[Private GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1) · [Installation and upgrades](installation.md)
+Version 0.2.0 adds English and preserves Arabic as the default. The Arabic model covers general, Gulf and Sudanese Arabic. Install the desired speech models separately. The source ZIP includes the WebAssembly runtime, underlying source, patch and license notices.
+
+## Multilingual release checks
+
+| Area | Local checks |
+| --- | --- |
+| PHP | 55 tests with 285 assertions on each of the three [tested combinations](compatibility.md), plus 3 demo tests |
+| Frontend | 375 JavaScript tests, TypeScript, ESLint, asset checks and a clean rebuild |
+| Browser | 31 Chromium scenarios, including recorded English and Arabic, offline switching and recovery |
+| WASM | Two builds per variant with byte comparison and recognition checks in both languages |
+
+The browser suite feeds recorded audio to a simulated microphone. Its results cover the tested recordings and browsers. For details on recognition errors and physical device limitations, see [Arabic evaluation](preview-0.1.2.md) and [browser support](browser-support.md). Check names and numbers before accepting a transcript.
+
+## Historical report for 0.1.1
+
+The rest of this document records the earlier Arabic-only release. For current commands use the [installation guide](installation.md).
+
+[GitHub release for 0.1.1](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.1.1) · [Installation and upgrades](installation.md)
 
 See the [current measurements](recognition.md), [review controls](arabic.md) and [earlier performance study](performance.md). Keep manual review enabled for official records.
 
@@ -60,9 +77,9 @@ The [TinyASR web source](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d
 
 ![Arabic review screen](screenshots/review.png)
 
-## Private release and deployment
+## Release and deployment for 0.1.1
 
-- The private GitHub release includes the checked source ZIP and SHA-256 file. Model weights are installed separately. There is no Packagist release.
+- The 0.1.1 GitHub release included a checked source ZIP and SHA-256 file. Model weights were installed separately.
 - Run [local CI](../CONTRIBUTING.md#local-verification) and dependency audits before each release. Test installation, upgrade and rollback in an isolated host. Retain the previous package, matching assets and application lock file for rollback.
 - Review [licensing and notices](licensing.md) with the organization responsible for deploying the application. Check the requirements for delivering the browser runtime, models and corresponding source.
 - Before production rollout, validate representative speech, mobile hardware, assistive technology, panel CSP, real permission prompts and long recordings in staging. Agree on acceptance criteria for names and numbers with users.

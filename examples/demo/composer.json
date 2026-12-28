@@ -1,6 +1,6 @@
 {
     "name": "jodeveloper/filament-voice-input-demo",
-    "description": "Arabic Filament demonstration application for filament-voice-input",
+    "description": "English and Arabic dictation demo for Filament Voice Input",
     "type": "project",
     "license": "GPL-3.0-or-later",
     "require": {
