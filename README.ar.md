@@ -9,6 +9,12 @@
 
 [English](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.md) · [دليل الحزمة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [سجل التغييرات](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
+## تجربة مباشرة
+
+[**جرّب الإملاء داخل الحقل**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [شاهد التسجيل (١٢ ثانية)](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#recording) · [ملاحظات إصدار v0.3.0](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0)
+
+تحدّث في أيّ من الحقلين وشاهد الموجة الصوتية أثناء الإملاء. أوقف التسجيل لإدراج النص، ثم استخدم التراجع إذا أردت استعادة القيمة السابقة. يمكنك مشاهدة التسجيل دون السماح باستخدام الميكروفون.
+
 ## البدء السريع
 
 استخدم [Filament 4 أو 5 مع PHP 8.3 أو أحدث](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md). يتطلب تشغيل الميكروفون اتصال HTTPS أو العمل على `localhost`.

@@ -1,0 +1,12 @@
+{
+    "name": "filament-voice-input-demo",
+    "compatibility_date": "2026-12-01",
+    "main": "worker.js",
+    "workers_dev": true,
+    "preview_urls": false,
+    "observability": { "enabled": false },
+    "assets": {
+        "directory": "../../.work/filament-listing/site",
+        "binding": "ASSETS"
+    }
+}

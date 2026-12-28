@@ -9,6 +9,12 @@ Add **English and Arabic dictation** to Filament `TextInput` and `Textarea` fiel
 
 [العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
+## Live demo
+
+[**Try inline dictation**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Watch the 12-second recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording) · [v0.3.0 release notes](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0)
+
+Speak into either field and watch the waveform as you dictate. Tap **Stop** in the title or **Done** in the notes to insert your text. You can watch the recording without granting microphone access.
+
 ## Quick start
 
 Use [Filament 4 or 5 with PHP 8.3+](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md). The microphone requires HTTPS or localhost.
