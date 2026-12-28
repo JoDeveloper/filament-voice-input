@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest'
+import { parseTranscript, type VoiceField } from '../../resources/js/parser'
+
+function field(
+    key: string,
+    type: VoiceField['type'],
+    aliases: { en?: string[]; ar?: string[] },
+    units: string[] = [],
+): VoiceField {
+    return {
+        key,
+        label: key,
+        type,
+        aliases: { en: aliases.en || [], ar: aliases.ar || [] },
+        units,
+        id: key,
+        path: key,
+    }
+}
+
+const orderFields: VoiceField[] = [
+    field('name', 'text', {
+        en: ['product name', 'product named', 'name'],
+        ar: ['اسم المنتج', 'اسمه'],
+    }),
+    field('price', 'decimal', { en: ['price'], ar: ['السعر', 'بسعر'] }, ['riyals', 'riyal', 'ريال']),
+    field('quantity', 'integer', { en: ['quantity', 'qty'], ar: ['الكمية', 'كمية', 'عدد'] }, [
+        'units',
+        'unit',
+        'وحدة',
+        'وحدات',
+    ]),
+]
+
+const demoFields: VoiceField[] = [
+    field('name', 'text', {
+        en: ['name', 'product name', 'named', 'called'],
+        ar: ['الاسم', 'اسمه', 'اسم المنتج', 'اسم'],
+    }),
+    field('price', 'decimal', { en: ['price', 'priced at'], ar: ['السعر', 'سعر', 'بسعر'] }, [
+        'ريال',
+        'ريالات',
+        'riyals',
+        'riyal',
+        'SAR',
+    ]),
+    field('quantity', 'integer', { en: ['quantity', 'qty'], ar: ['الكمية', 'كمية'] }),
+    field('notes', 'text', { en: ['notes'], ar: ['ملاحظات', 'الملاحظات'] }),
+]
+
+describe('voice-to-form transcript parser', () => {
+    it('extracts English text and numeric values with configured units', () => {
+        expect(
+            parseTranscript(
+                'Add a product named iPhone 15, price 3,500 riyals and quantity twenty',
+                orderFields,
+            ),
+        ).toEqual({
+            matches: [
+                { key: 'name', value: 'iPhone 15' },
+                { key: 'price', value: '3500' },
+                { key: 'quantity', value: '20' },
+            ],
+            issues: [],
+        })
+    })
+
+    it('extracts Arabic aliases and attached conjunctions', () => {
+        expect(parseTranscript('أضف منتج اسمه آيفون بسعر ٣٥٠٠ ريال والكمية ٢٠', orderFields)).toEqual({
+            matches: [
+                { key: 'name', value: 'آيفون' },
+                { key: 'price', value: '3500' },
+                { key: 'quantity', value: '20' },
+            ],
+            issues: [],
+        })
+    })
+
+    it('uses aliases from both languages in one transcript', () => {
+        expect(parseTranscript('product name MacBook price 1,250 riyals الكمية عشرة', orderFields)).toEqual({
+            matches: [
+                { key: 'name', value: 'MacBook' },
+                { key: 'price', value: '1250' },
+                { key: 'quantity', value: '10' },
+            ],
+            issues: [],
+        })
+    })
+
+    it('reports duplicate fields instead of choosing a value', () => {
+        expect(parseTranscript('price 10 riyals and price 20 riyals', orderFields)).toEqual({
+            matches: [],
+            issues: [{ key: 'price', reason: 'duplicate' }],
+        })
+    })
+
+    it('reports invalid numeric values and empty values', () => {
+        expect(parseTranscript('price many riyals and quantity', orderFields)).toEqual({
+            matches: [],
+            issues: [
+                { key: 'price', reason: 'invalid' },
+                { key: 'quantity', reason: 'empty' },
+            ],
+        })
+    })
+
+    it('reports an alias shared by fields as ambiguous', () => {
+        const fields = [
+            field('customer', 'text', { en: ['name'] }),
+            field('product', 'text', { en: ['name'] }),
+        ]
+
+        expect(parseTranscript('name Ahmed', fields)).toEqual({
+            matches: [],
+            issues: [
+                { key: 'customer', reason: 'ambiguous' },
+                { key: 'product', reason: 'ambiguous' },
+            ],
+        })
+    })
+
+    it('does not match aliases inside longer words', () => {
+        expect(parseTranscript('priceless nameplate', orderFields)).toEqual({
+            matches: [],
+            issues: [],
+        })
+    })
+
+    it('uses the demo aliases for the English and Arabic commands', () => {
+        expect(
+            parseTranscript(
+                'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone',
+                demoFields,
+            ),
+        ).toEqual({
+            matches: [
+                { key: 'name', value: 'iPhone 15' },
+                { key: 'price', value: '3500' },
+                { key: 'quantity', value: '20' },
+                { key: 'notes', value: 'new phone' },
+            ],
+            issues: [],
+        })
+
+        expect(parseTranscript('الاسم قلم السعر خمسة الكمية عشرين', demoFields)).toEqual({
+            matches: [
+                { key: 'name', value: 'قلم' },
+                { key: 'price', value: '5' },
+                { key: 'quantity', value: '20' },
+            ],
+            issues: [],
+        })
+    })
+
+    it('keeps negative numeric values invalid instead of stripping their sign', () => {
+        expect(parseTranscript('price -5', demoFields)).toEqual({
+            matches: [],
+            issues: [{ key: 'price', reason: 'invalid' }],
+        })
+        expect(parseTranscript('price - 5', demoFields)).toEqual({
+            matches: [],
+            issues: [{ key: 'price', reason: 'invalid' }],
+        })
+    })
+
+    it('accepts sentence punctuation after numbers and configured units', () => {
+        expect(parseTranscript('quantity twenty.', demoFields)).toEqual({
+            matches: [{ key: 'quantity', value: '20' }],
+            issues: [],
+        })
+        expect(parseTranscript('quantity ٢٠.', demoFields)).toEqual({
+            matches: [{ key: 'quantity', value: '20' }],
+            issues: [],
+        })
+        expect(parseTranscript('price ٢٠ ريال.', demoFields)).toEqual({
+            matches: [{ key: 'price', value: '20' }],
+            issues: [],
+        })
+    })
+
+    it('keeps offsets correct when an emoji precedes a field alias', () => {
+        expect(parseTranscript('✨ name Blue Pen price five quantity twenty', demoFields)).toEqual({
+            matches: [
+                { key: 'name', value: 'Blue Pen' },
+                { key: 'price', value: '5' },
+                { key: 'quantity', value: '20' },
+            ],
+            issues: [],
+        })
+    })
+})
+
+it('keeps product names and punctuation separate from natural connectors', () => {
+    expect(
+        parseTranscript(
+            'The product name is The North Face, the price is 100 riyals, and the quantity is 20.',
+            demoFields,
+        ).matches,
+    ).toEqual([
+        { key: 'name', value: 'The North Face' },
+        { key: 'price', value: '100' },
+        { key: 'quantity', value: '20' },
+    ])
+    expect(parseTranscript('الاسم هواتف ذكية والسعر مئة ريال والكمية عشرة', demoFields).matches).toEqual([
+        { key: 'name', value: 'هواتف ذكية' },
+        { key: 'price', value: '100' },
+        { key: 'quantity', value: '10' },
+    ])
+})

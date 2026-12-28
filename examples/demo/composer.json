@@ -1,0 +1,44 @@
+{
+    "name": "jodeveloper/filament-voice-input-pro-demo",
+    "description": "Arabic and English voice-to-form demo for Filament Voice Input Pro",
+    "type": "project",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": "^8.3",
+        "laravel/framework": "^13.0",
+        "filament/filament": "^5.12",
+        "livewire/livewire": "^4.4",
+        "jodeveloper/filament-voice-input": "^0.3.1",
+        "jodeveloper/filament-voice-input-pro": "dev-main"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.0 || ^13.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": { "symlink": true }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Demo\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Demo\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "serve": "php artisan serve",
+        "test": "phpunit"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "sort-packages": true
+    }
+}

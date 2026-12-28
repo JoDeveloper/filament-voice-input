@@ -1,0 +1,68 @@
+.pro-demo {
+    --ink: #101d1a;
+    --muted: #526663;
+    --line: #dce5e2;
+    --accent: #047052;
+    --tint: #e9f6f0;
+    --surface: white;
+    font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+    color: var(--ink);
+    max-width: 52rem;
+    width: 100%;
+    margin-inline: auto;
+    padding-block-end: 3rem;
+}
+.dark .pro-demo {
+    --ink: #f3f5f4;
+    --muted: #b3c2bc;
+    --line: #34453f;
+    --accent: #6ee7b7;
+    --tint: #14352c;
+    --surface: #1d2926;
+}
+.pro-demo header, .pro-demo footer, .demo-brand, .demo-example, .pro-demo nav {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+.pro-demo header { border-block-end: 1px solid var(--line); padding-block-end: 1.25rem }
+.demo-brand { font-weight: 700; font-size: 1.0625rem; gap: .5rem; letter-spacing: -.03em }
+.demo-brand span {
+    border-radius: .3rem;
+    font-size: .75rem;
+    letter-spacing: 0;
+    padding: .12rem .4rem;
+    color: var(--accent);
+    background: var(--tint);
+}
+.pro-demo nav { gap: 0; border: 1px solid var(--line); border-radius: .55rem; padding: 3px }
+.pro-demo nav a { font-size: .8125rem; font-weight: 600; color: var(--muted); padding: .35rem .7rem; border-radius: .375rem }
+.pro-demo nav [aria-current] { background: var(--tint); color: var(--accent) }
+.pro-demo h1 { font-size: 1.75rem; font-weight: 700; margin-block: 1.5rem 1rem; line-height: 1.3 }
+.pro-demo[dir=ltr] h1 { letter-spacing: -.035em }
+.demo-example {
+    background: var(--tint);
+    border-radius: .625rem;
+    padding: .75rem 1rem;
+    font-size: .875rem;
+    line-height: 1.55;
+    margin-block-end: 1rem;
+}
+.demo-example bdi { flex: 1 1 16rem; user-select: all }
+.demo-example button { font-weight: 600; color: var(--accent); border-bottom: 1px solid currentColor; cursor: pointer }
+.pro-demo footer { margin-block-start: 1.5rem; font-size: .8125rem; color: var(--muted) }
+.pro-demo footer .fi-btn { background: #047857; color: white }
+.pro-demo footer .fi-btn svg { color: inherit }
+.pro-demo [data-voice-to-form-saved] { padding: 1rem; margin-block-start: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: .75rem }
+.pro-demo h2 { font-weight: 600 }
+.pro-demo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem; margin-block-start: .75rem; font-size: .875rem }
+.pro-demo dt { color: var(--muted) }
+.pro-demo dd { overflow-wrap: anywhere }
+@media (max-width: 28rem) {
+    .pro-demo nav a { padding: .45rem .5rem }
+    .pro-demo footer { align-items: stretch; flex-direction: column-reverse }
+    .pro-demo footer span { text-align: center }
+    .pro-demo h1 { font-size: 1.5rem; margin-block-start: 1.25rem }
+}

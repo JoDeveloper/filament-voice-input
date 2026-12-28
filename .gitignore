@@ -1,0 +1,10 @@
+/vendor/
+/node_modules/
+/composer.lock
+/.phpunit.cache/
+/.pint.cache
+/test-results/
+/playwright-report/
+/.work/
+.env
+.DS_Store

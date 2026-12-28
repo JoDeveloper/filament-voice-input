@@ -1,0 +1,64 @@
+/* Inline speech preview. The native field remains the accessible, mutable target. */
+.fvi-preview-host { position:relative; }
+.fvi-preview-source {
+    color:transparent!important;
+    caret-color:transparent!important;
+    text-shadow:none!important;
+}
+.fvi-preview-source::placeholder { color:transparent!important; opacity:0!important; }
+.fvi-preview {
+    position:absolute;
+    z-index:1;
+    display:block;
+    overflow:hidden;
+    pointer-events:none;
+    box-sizing:border-box;
+    background:transparent;
+    border:0;
+    margin:0;
+    text-align:start;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+}
+.fvi-preview-before,.fvi-preview-after { white-space:inherit; }
+.fvi-preview .fvi-partial {
+    display:inline;
+    max-height:none;
+    overflow:visible;
+    color:inherit;
+}
+.fvi-preview-input,.fvi-preview-input .fvi-partial { white-space:pre; }
+.fvi-preview-input .fvi-current-word {
+    text-decoration-color:var(--primary-600,#059669);
+    text-decoration-line:underline;
+    text-decoration-style:dotted;
+    text-decoration-thickness:.08em;
+    text-underline-offset:.22em;
+}
+.fvi-preview-textarea .fvi-partial { text-decoration:none; }
+.fvi-preview-caret {
+    display:inline-block;
+    width:.08em;
+    min-width:2px;
+    height:1.1em;
+    margin-inline-start:.12em;
+    vertical-align:-.16em;
+    background:var(--fvi-accent,var(--primary-600,#047857));
+    border-radius:999px;
+    animation:fvi-preview-caret 1s step-end infinite;
+}
+@keyframes fvi-preview-caret { 50% { opacity:0; } }
+@media (prefers-reduced-motion:reduce) {
+    .fvi-preview-caret { animation:none; }
+}
+.fvi-partial {white-space:pre-wrap;overflow-wrap:anywhere}
+.fvi-content > .fvi-partial {max-height:6rem;overflow:auto}
+.fvi-spoken {
+    position:absolute;
+    inline-size:1px;
+    block-size:1px;
+    clip-path:inset(50%);
+    overflow:hidden;
+    white-space:nowrap;
+}

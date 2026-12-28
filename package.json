@@ -1,0 +1,21 @@
+{
+  "name": "filament-voice-input-pro",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "build": "esbuild resources/js/voice-to-form.ts --bundle --target=es2022 --minify --outfile=dist/voice-to-form.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/js",
+    "browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.0",
+    "jsdom": "^27.0.0",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

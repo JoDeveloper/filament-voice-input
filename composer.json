@@ -1,0 +1,28 @@
+{
+    "name": "jodeveloper/filament-voice-input-pro",
+    "description": "Review and fill multiple Filament fields from one Arabic or English dictation.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "require": {
+        "php": "^8.3",
+        "filament/filament": "^4.0 || ^5.0",
+        "jodeveloper/filament-voice-input": "^0.3.1"
+    },
+    "require-dev": {
+        "laravel/pint": "^1.24",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+    },
+    "autoload": {
+        "psr-4": {"JoDeveloper\\FilamentVoiceInputPro\\": "src/"}
+    },
+    "autoload-dev": {
+        "psr-4": {"JoDeveloper\\FilamentVoiceInputPro\\Tests\\": "tests/"}
+    },
+    "extra": {
+        "laravel": {"providers": ["JoDeveloper\\FilamentVoiceInputPro\\VoiceInputProServiceProvider"]}
+    },
+    "scripts": {"test": "phpunit"},
+    "config": {"sort-packages": true},
+    "archive": {"exclude": ["/examples", "/tests", "/vendor", "/node_modules", "/test-results", "/.work"]}
+}
