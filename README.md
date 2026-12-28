@@ -1,107 +1,69 @@
 # Filament Voice Input
 
-[العربية](README.ar.md) · [Quick start](#quick-start) · [Demo](examples/demo/README.md) · [Language settings](docs/languages.md) · [Installation guide](docs/installation.md)
+[![Packagist](https://img.shields.io/packagist/v/jodeveloper/filament-voice-input?label=Packagist&color=15803d)](https://packagist.org/packages/jodeveloper/filament-voice-input)
+[![Filament 4 and 5](https://img.shields.io/badge/Filament-4.x%20%7C%205.x-f59e0b)](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md)
+[![PHP](https://img.shields.io/packagist/php-v/jodeveloper/filament-voice-input?label=PHP&color=6478bb)](https://packagist.org/packages/jodeveloper/filament-voice-input)
+[![License](https://img.shields.io/packagist/l/jodeveloper/filament-voice-input?label=License&color=64748b)](https://github.com/JoDeveloper/filament-voice-input/blob/main/LICENSE)
 
-**English and Arabic dictation for Filament forms.** Add a microphone to `TextInput` and `Textarea` fields. TinyASR transcribes speech in the browser using WebAssembly. Audio stays on the device. Users can review and edit a transcript before inserting it, then undo the insertion.
+Add **English and Arabic dictation** to Filament `TextInput` and `Textarea` fields. TinyASR turns speech into text in the browser using WebAssembly. Audio stays on the device.
 
-**[Version 0.2.0](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0)** supports English, general Arabic, Gulf Arabic and Sudanese Arabic. Users choose one language per recording. The interface follows your Laravel locale. Each language model is cached independently for [offline dictation](docs/offline.md).
-
-| Dictate in a Filament form | Review before inserting |
-| --- | --- |
-| [![Arabic dictation with a live transcript](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Editable Arabic transcript in the review dialog](docs/screenshots/review.png)](docs/screenshots/review.png) |
-
-## Requirements
-
-- **PHP 8.3+** with a [tested framework combination](docs/compatibility.md) below.
-- **HTTPS or localhost** with microphone permission, WebAssembly SIMD, Workers, Web Audio, AudioWorklet, Web Crypto and gzip decompression. Offline reuse also needs Cache Storage. See [browser support](docs/browser-support.md).
-
-| Laravel | Filament | Livewire |
-| --- | --- | --- |
-| 12 | 4 | 3 |
-| 12 or 13 | 5 | 4 |
+[العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)
 
 ## Quick start
 
-### 1. Install the package and speech models
+Use [Filament 4 or 5 with PHP 8.3+](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md). The microphone requires HTTPS or localhost.
 
-Run these commands from your Laravel application root to enable both languages. For installation directly from GitHub, a ZIP or a disconnected server, see the [installation guide](docs/installation.md).
+### 1. Install the package and models
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.2.0'
+composer require jodeveloper/filament-voice-input
 php artisan voice-input:install --language=ar --language=en
 php artisan voice-input:verify --all
-php artisan voice-input:doctor --all
 ```
 
-For one language, keep just `--language=en` or `--language=ar` and use that option in place of `--all` in both checks. If upgrading an existing installation, add `--force` to the install command to refresh the browser assets.
+Accept the download prompt. See the [installation guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md) for single-language setups and upgrades.
 
-Accept the download prompt to install the selected models on your server. Arabic uses 29.84 MiB and English uses 31.85 MiB. Both share a 1.85 MiB voice activity detector. The browser assets are prebuilt, so you can skip the npm build.
+### 2. Register the plugin
 
-### 2. Register the panel plugin
-
-In your panel provider, import `VoiceInputPlugin` and add it to the existing `$panel` inside `panel()`. Arabic is the default. For English, change `->language('ar')` to `->language('en')`.
+Import `VoiceInputPlugin` in your panel provider and call `plugin()` inside `panel()`.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
 
-$panel->plugin(
-    VoiceInputPlugin::make()
-        ->language('ar')
-        ->offline()
-        ->reviewBeforeInsert()
-);
+$panel->plugin(VoiceInputPlugin::make());
 ```
 
 ### 3. Enable a field
 
-Use `->voiceInput()` for the panel’s default language. If you installed both models, add `->voiceLanguages(...)` to let users choose before each recording.
+Use `->voiceInput()` on a text field. The optional `->voiceLanguages()` picker lets users choose a language before each recording.
 
 ```php
 use Filament\Forms\Components\Textarea;
 
 Textarea::make('notes')
-    ->label('الملاحظات')
     ->voiceInput()
-    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
-    ->voiceInsertMode('append')
-    ->rows(4);
+    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD']);
 ```
 
-For an English-only field on a default panel, add `->voiceLanguage('en')` in place of `->voiceLanguages(...)`. See [English commands and regional tags](docs/languages.md).
+General Arabic (the default), Gulf Arabic and Sudanese Arabic share one model. English uses a second model. The [language settings](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) are independent of the Laravel interface locale.
 
-For Arabic, `ar` selects general Arabic, `ar-Gulf` selects the Gulf profile and `ar-SD` selects Sudanese Arabic. All three share one model download. See [Arabic profiles and number review](docs/arabic.md).
+## Dictate and review
 
-Use `->voiceInsertMode('cursor')` to insert at the cursor or replace a selection. Mark confidential fields with `->voiceSensitive()` to exclude them. See [field options and permissions](docs/filament.md).
+Click the microphone, choose a language and speak. Select **Stop**, check names and numbers, then choose **Insert text**. Use **Undo** to reverse the insertion.
 
-### 4. Try a recording
+<p align="center">
+  <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="448" alt="English dictation with a live transcript and recording controls">
+</p>
 
-Select the microphone beside **الملاحظات**, grant access and speak. Stop recording, edit the transcript and choose **Insert text** to append it to the notes. Use **Undo** to revert the insertion.
-
-English dictation flags number words for review and leaves the wording intact. In Arabic, you can convert a suggested phrase such as `مئة وخمسون ألف` to `150000` before insertion. If two readings appear for an identifier, compare them and restore the first if needed. **Check names, amounts and identifiers with the speaker.** An entire value can be missed. See the [number review screen](docs/screenshots/identifier-review.png) and [recognition results](docs/recognition.md).
-
-## Privacy and offline use
-
-Before going offline, open the panel online and load each language you need. The browser verifies the selected model and runtime from your application. Once cached, dictation works offline while the page stays open. Edit or copy the transcript before leaving. Reconnect and select **Insert text** to update the form.
-
-The package does not upload audio or persist recordings or drafts. Livewire can send **inserted text** immediately when the field is live. See [privacy](PRIVACY.md), [offline behavior](docs/offline.md) and [security settings](SECURITY.md).
-
-## Troubleshooting
-
-Add `<x-filament-voice-input::diagnostics />` to an access-controlled panel view to check microphone access, browser support and the model cache.
-
-| Symptom | First check |
-| --- | --- |
-| No microphone button | Register the plugin in the active panel and enable an eligible, editable field. |
-| Recording cannot start | Check HTTPS and the site's microphone permission. |
-| Model verification fails | Run `php artisan voice-input:verify ar` for Arabic or `php artisan voice-input:verify en` for English. Check that the server serves the original gzip files unchanged. |
-| Offline use fails after an upgrade | Reopen the panel online and verify the updated cache in diagnostics. |
+To dictate **offline**, load each language once while online and keep the page open. Reconnect before inserting text into a Livewire form.
 
 ## Guides
 
-- [Installation, upgrades and removal](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md) · [Deployment](docs/enterprise-deployment.md)
-- [Arabic processing](docs/arabic.md) · [Editor adapters](docs/editors.md) · [Configuration and events](docs/customization.md) · [Nakhla examples](docs/nakhla-integration.md)
-- [Architecture](docs/architecture.md) · [Performance](docs/performance.md) · [Local CI](CONTRIBUTING.md#local-verification) · [Release checks](docs/delivery.md) · [Changelog](CHANGELOG.md)
+- [Field options and permissions](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/filament.md)
+- [Arabic dialects and number review](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/arabic.md)
+- [Offline caching](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) and [privacy](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md)
+- [Troubleshooting](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md)
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). The package includes the [TinyASR Rust source](third_party/tinyasr-source.tar.gz), [streaming patch](third_party/tinyasr-streaming.patch) and [WASM build instructions](docs/wasm.md). Model files are installed separately. Review the [third-party notices](THIRD_PARTY_NOTICES.md) and [licensing guide](docs/licensing.md) before distribution or integration into a proprietary application.
+[GPL-3.0-or-later](https://github.com/JoDeveloper/filament-voice-input/blob/main/LICENSE) · [Third-party notices](https://github.com/JoDeveloper/filament-voice-input/blob/main/THIRD_PARTY_NOTICES.md) · [TinyASR source and build instructions](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/wasm.md)
