@@ -1,6 +1,15 @@
 # Changes
 
-## Unreleased
+## 0.3.0 · 2026-12-28
+
+Dictation now stays in the form. A text input shows live words and a Stop button. A textarea adds a footer with Pause, Resume, Cancel and Done. The waveform follows microphone levels and respects reduced motion.
+
+**Changed default** — ordinary speech inserts when recording ends. Use `->voiceReviewBeforeInsert()` on a field or `->reviewBeforeInsert()` on the panel plugin to check every draft. Existing published settings still apply. Numbers and protected replacements get an inline review. Offline drafts wait for an explicit insert after reconnection.
+
+**Upgrading from 0.2.0** — use the Composer constraint `^0.3.0` and refresh the browser assets with `php artisan voice-input:install --no-model --force`. The speech models are unchanged. See the [upgrade guide](docs/installation.md#upgrading-from-v020).
+
+- Preview provisional words without updating Livewire. Cancel preserves the original field and Undo restores the previous value after insertion.
+- Keep recording through a Livewire refresh of the same field and guard against writes to a replaced or changed field.
 
 - Reuse microphone filter coefficients and a bounded sample buffer to reduce work during recording.
 - Shorten the wait after Stop on browsers with relaxed SIMD. TinyASR still processes the final frame and performs the full-context transcription. See the [paired measurements](docs/performance.md).

@@ -1,6 +1,6 @@
 # English and Arabic dictation
 
-These settings apply to the stable [v0.2.0 release](installation.md#stable-v020).
+These settings apply to the stable [v0.3.0 release](installation.md#stable-v030).
 The default install and existing fields stay in Arabic. Each recording has one
 language. There is no language detection, translation or mid-recording switch.
 

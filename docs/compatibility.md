@@ -1,6 +1,6 @@
 # Compatibility matrix
 
-This matrix records Composer resolution performed on 28 December 2026 with PHP 8.4.29 and Composer 2.10.3 for the stable multilingual v0.2.0 release. Each check used an isolated project under `.work/compat/`, so it does not change an application lock file.
+The [v0.3.0 test results](#package-test-execution) cover Laravel 12 and 13. The table below records the earlier v0.2.0 dependency resolution performed on 28 December 2026 with PHP 8.4.29 and Composer 2.10.3. Each check used an isolated project under `.work/compat/`, so it does not change an application lock file.
 
 | Laravel | Filament | Livewire | Resolution | Resolved versions |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ PHP 8.3 is the minimum for this release. With PHP 8.2.37 and the normal Composer
 
 ## Package test execution
 
-The package suite was run on 28 December 2026 in isolated projects using the same source tree and generated English and Arabic model assets. Laravel 12 with Filament 4, Laravel 12 with Filament 5 and Laravel 13 with Filament 5 each passed 55 tests and 285 assertions. Local CI uses PHP 8.3 for Laravel 12 and PHP 8.4 for Laravel 13. The passing cases covered provider and plugin registration, field macros, safe-field exclusions, configuration precedence, asset and model commands, checksum validation, language selection, and path traversal protection. Run `composer verify -- --matrix` to repeat these checks for Laravel 12 with Filament 4 and 5 and Laravel 13 with Filament 5.
+The package suite was run on 28 December 2026 in isolated projects using the same source tree and generated English and Arabic model assets. Laravel 12 with Filament 4, Laravel 12 with Filament 5 and Laravel 13 with Filament 5 each passed 56 tests and 291 assertions. Local CI uses PHP 8.3 for Laravel 12 and PHP 8.4 for Laravel 13. The passing cases covered provider and plugin registration, field macros, safe-field exclusions, configuration precedence, asset and model commands, checksum validation, language selection, and path traversal protection. Run `composer verify -- --matrix` to repeat these checks for Laravel 12 with Filament 4 and 5 and Laravel 13 with Filament 5.
 
 ## Filament 3 note
 

@@ -1,16 +1,16 @@
-# Filament Voice Input · 0.2.0
+# Filament Voice Input · 0.3.0
 
-[GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
+[GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
 
-Version 0.2.0 adds English and preserves Arabic as the default. The Arabic model covers general, Gulf and Sudanese Arabic. Install the desired speech models separately. The source ZIP includes the WebAssembly runtime, underlying source, patch and license notices.
+Version 0.3.0 keeps recording and review inside the form. Stop or Done inserts ordinary text by default. See the [upgrade guide](installation.md#upgrading-from-v020) to preserve review for every entry. English and Arabic use the same models as v0.2.0. The source ZIP includes the WebAssembly runtime, underlying source, patch and license notices.
 
-## Multilingual release checks
+## Inline dictation release checks
 
 | Area | Local checks |
 | --- | --- |
-| PHP | 55 tests with 285 assertions on each of the three [tested combinations](compatibility.md), plus 3 demo tests |
-| Frontend | 375 JavaScript tests, TypeScript, ESLint, asset checks and a clean rebuild |
-| Browser | 31 Chromium scenarios, including recorded English and Arabic, offline switching and recovery |
+| PHP | 56 tests with 291 assertions on each of the three [tested combinations](compatibility.md), plus 3 demo tests |
+| Frontend | 397 JavaScript tests, TypeScript, ESLint, asset checks and a clean rebuild |
+| Browser | 34 Chromium scenarios, including recorded English and Arabic, offline switching and recovery |
 | WASM | Two builds per variant with byte comparison and recognition checks in both languages |
 
 The browser suite feeds recorded audio to a simulated microphone. Its results cover the tested recordings and browsers. For details on recognition errors and physical device limitations, see [Arabic evaluation](preview-0.1.2.md) and [browser support](browser-support.md). Check names and numbers before accepting a transcript.

@@ -8,7 +8,7 @@ The Composer archive excludes all trained weights.
 ## Composer
 
 Choose one installation method from the Laravel application root. All methods
-use Laravel package discovery. The stable v0.2.0 release supports English and
+use Laravel package discovery. The stable v0.3.0 release supports English and
 Arabic, including the Gulf and Sudanese Arabic profiles. Arabic remains the
 default for existing panel configurations.
 
@@ -17,7 +17,7 @@ default for existing panel configurations.
 The normal installation uses the public Packagist package.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.2.0'
+composer require 'jodeveloper/filament-voice-input:^0.3.0'
 ```
 
 If Packagist has not indexed a newly published tag yet, use the public GitHub
@@ -27,13 +27,13 @@ only.
 
 ```sh
 composer config repositories.voice-input vcs https://github.com/JoDeveloper/filament-voice-input.git
-composer require 'jodeveloper/filament-voice-input:0.2.0'
+composer require 'jodeveloper/filament-voice-input:0.3.0'
 ```
 
 ### Verified release ZIP
 
-Download `filament-voice-input-0.2.0.zip` and its matching `.zip.sha256` file
-from the [v0.2.0 GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.2.0).
+Download `filament-voice-input-0.3.0.zip` and its matching `.zip.sha256` file
+from the [v0.3.0 GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0).
 Use the named assets for these commands. GitHub's automatic source archives
 have different checksums and directory names.
 
@@ -41,11 +41,11 @@ Place both files in your application root. For a fresh installation, verify
 the checksum before extracting. Stop if the check fails.
 
 ```sh
-shasum -a 256 -c filament-voice-input-0.2.0.zip.sha256
+shasum -a 256 -c filament-voice-input-0.3.0.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.2.0.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.2.0"}}}'
-composer require 'jodeveloper/filament-voice-input:0.2.0'
+unzip filament-voice-input-0.3.0.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.3.0"}}}'
+composer require 'jodeveloper/filament-voice-input:0.3.0'
 ```
 
 The package manifest should be at
@@ -53,7 +53,29 @@ The package manifest should be at
 available when deploying from a path repository. The ZIP excludes dependencies
 and model weights. Prepare those separately for a disconnected server.
 
-### Stable v0.2.0
+### Upgrading from v0.2.0
+
+Ordinary speech now inserts when recording ends. To review every draft, use
+`VoiceInputPlugin::make()->reviewBeforeInsert()` for the panel or
+`->voiceReviewBeforeInsert()` on a field. An existing published configuration
+with `ui.review_before_insert` set to `true` keeps review enabled. Set it to
+`false` to adopt the new default. Review stays inline.
+
+The speech models are unchanged. For a Composer installation with working
+models, update the package and refresh its browser files.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.3.0'
+php artisan voice-input:install --no-model --force
+```
+
+Run `php artisan voice-input:verify ar` or `php artisan voice-input:verify en`
+for each installed language. Refresh cached Laravel configuration if you
+changed it, then open the form online once to refresh the browser cache.
+
+<a id="stable-v020"></a>
+
+### Stable v0.3.0
 
 The default install selects the configured language, initially Arabic. Install
 only English with `php artisan voice-input:install --language=en`. To use
