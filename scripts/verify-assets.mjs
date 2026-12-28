@@ -14,7 +14,7 @@ async function verify(dir, { file, bytes, sha256 }) {
     assert.equal(createHash('sha256').update(data).digest('hex'), sha256, file)
     console.log('Verified', file, bytes)
 }
-assert.equal(manifest.assets.wasmRelaxed.sha256, 'c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447')
+assert.equal(manifest.assets.wasmRelaxed.sha256, '59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d')
 for (const key of ['wasm', 'wasmRelaxed', 'js', 'css', 'worker', 'worklet']) await verify('dist', manifest.assets[key])
 for (const entry of Object.values(pinned.models)) {
     for (const item of [entry.model, entry.vad]) {

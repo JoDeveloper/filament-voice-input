@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Reuse microphone filter coefficients and a bounded sample buffer to reduce work during recording.
+- Shorten the wait after Stop on browsers with relaxed SIMD. TinyASR still processes the final frame and performs the full-context transcription. See the [paired measurements](docs/performance.md).
+
 ## 0.2.0 · 2026-12-28
 
 This stable release brings English dictation and the Gulf and Sudanese Arabic improvements to Filament 4 and 5. Arabic remains the default. Users choose a language before recording.

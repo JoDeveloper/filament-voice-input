@@ -18,7 +18,7 @@ if (assets.wasm.sha256 !== 'feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601
     throw new Error('WASM differs from the reviewed upstream binary')
 }
 assets.wasmRelaxed = await describe('tinyasr-relaxed.wasm')
-if (assets.wasmRelaxed.sha256 !== 'c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447') {
+if (assets.wasmRelaxed.sha256 !== '59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d') {
     throw new Error('Relaxed SIMD binary differs from the pinned source build')
 }
 for (const [name, [entry, file]] of Object.entries(specs)) {

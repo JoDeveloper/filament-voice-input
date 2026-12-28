@@ -1,6 +1,44 @@
-# Dictation performance · private preview
+# Dictation performance
 
-See [the alpha.2 recognition report](recognition.md) for current results. The measurements below describe earlier builds.
+## Unreleased changes since v0.2.0
+
+On the test Mac, the median wait from pressing Stop to seeing a populated review fell from 208 ms to 94 ms across both loading modes. All 12 paired comparisons improved. The first words appeared about 45 ms later with lazy loading and 29 ms earlier with preload. These runs show no consistent startup improvement.
+
+| Median in Chromium | v0.2.0 runtime | Updated runtime |
+| --- | ---: | ---: |
+| Click to listening, lazy | 864 ms | 866 ms |
+| Click to first partial event, lazy | 1,637 ms | 1,683 ms |
+| Stop to review, lazy | 205 ms | 94 ms |
+| Click to listening, preload | 122 ms | 123 ms |
+| Click to first partial event, preload | 924 ms | 896 ms |
+| Stop to review, preload | 210 ms | 95 ms |
+
+The local Filament demo ran in Chromium 161.0.8219.4 on an Apple M4. Each mode used six pairs of fresh contexts with alternating build order, simulated microphone input, the same Arabic CC0 word, 250 ms of lead-in and 1.85 seconds of recording. Preload allowed 1.8 seconds before clicking. All runs used [relaxed SIMD](wasm.md), recognized the expected word, made only local requests and ended the microphone track. The portable WASM binary is unchanged. Results on other devices, languages and longer sentences may differ.
+
+### Microphone processing
+
+The worklet reuses filter weights for whole-sample positions and shifts precomputed angles for fractional positions. A fixed window holds at most 160 input samples. The following times cover processing about ten seconds of input in 128-sample blocks, including level calculation and flushing.
+
+| Input rate | Previous | Updated | Speed ratio |
+| --- | ---: | ---: | ---: |
+| 48 kHz | 152.65 ms | 10.30 ms | 14.82× |
+| 44.1 kHz | 121.45 ms | 24.05 ms | 5.05× |
+| 16 kHz | 154.85 ms | 11.20 ms | 13.83× |
+
+The benchmark runs the built processor in Chromium with a simulated worklet port. It excludes hardware, message transfer and recognition. Each rate replays the same sample values from the 48 kHz fixture, with two warmups and eight alternating measured pairs. All output block lengths matched. Samples were identical at 48 and 16 kHz. At 44.1 kHz the maximum absolute difference was below 0.000000002 on a scale of −1 to 1.
+
+To reproduce, start the local demo on port 8137, use Node 22.13 or newer with the Playwright Chromium dependencies, and run these commands from the package root. Commit `8ba2d74` contains the v0.2.0 runtime.
+
+```sh
+baseline=$(mktemp -d)
+git archive 8ba2d74 dist | tar -x -C "$baseline"
+node scripts/benchmark-capture.mjs "$baseline/dist" dist
+ROUNDS=6 node scripts/benchmark-runtime.mjs "$baseline/dist" dist
+```
+
+## Historical v0.1.1 preview
+
+See also the [alpha.2 recognition report](recognition.md). The measurements below describe earlier builds.
 
 On the test Mac, enabling preload reduced the median wait from a click to a listening microphone from 580 ms on v0.1.0 to 78 ms on v0.1.1-alpha.1. The median wait to see the first recognized words fell by 506 ms. With default lazy loading, the clearest gain was a 58 ms reduction in the wait after Stop.
 

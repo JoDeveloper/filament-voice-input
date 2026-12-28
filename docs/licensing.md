@@ -60,7 +60,7 @@ bytes before activating them.
 | English recognizer | `models/en-ru-uk.tzf.gz` | 33,400,935 | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
 | Silero VAD | `models/silero_vad.onnx.gz` | 1,936,861 | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | TinyASR single-thread WASM | `web/tinyasr.wasm` | 885,977 | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
-| TinyASR relaxed SIMD with the [local GPL patch](../third_party/tinyasr-streaming.patch) | `dist/tinyasr-relaxed.wasm` | 875,145 | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
+| TinyASR relaxed SIMD with the [local GPL patch](../third_party/tinyasr-streaming.patch) | `dist/tinyasr-relaxed.wasm` | 874,402 | `59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d` |
 
 After decompression, the Arabic model is 47,732,701 bytes, the English model is 38,257,705 bytes and the VAD is 2,204,103 bytes. These figures are recorded to make storage
 planning explicit. They are not a promise that every future model release has

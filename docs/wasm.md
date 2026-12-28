@@ -15,10 +15,10 @@ SHA-256 before browser use.
 
 The package also has an optional relaxed-SIMD sibling at
 `dist/tinyasr-relaxed.wasm`. It is built from the same pinned source revision
-with the [streaming patch](../third_party/tinyasr-streaming.patch) and `+simd128,+relaxed-simd`, is 875,145 bytes, and has this SHA-256:
+with the [streaming patch](../third_party/tinyasr-streaming.patch) and `+simd128,+relaxed-simd`, is 874,402 bytes, and has this SHA-256:
 
 ```
-c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447
+59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d
 ```
 
 The regular `tinyasr.wasm` remains the portable fallback. The browser worker
@@ -78,6 +78,8 @@ TINYASR_COMPARE_SHIPPED=1 scripts/build-wasm.sh
 ```
 
 The 2026-12-28 relaxed build applies the included patch with `patch` to a temporary source tree. On an active stream with a previous full hypothesis, it waits up to 1.28 seconds between scheduled full-context revisions instead of scheduling them every 320 ms. Compute time can increase both intervals. The first revision, the 320 ms streaming pass, pause triggers, and final full-context pass remain. Live revisions use greedy decoding. Final passes use the configured beam width.
+
+At Stop, the final pass still reads all captured audio, including any partial frame. The patch removes a separate streaming pass that decoded a second of padding and discarded its output. Models without an end-of-turn head also skip a second decoding of the turn that could never return a punctuation decision.
 
 For the relaxed variant, the target flag is
 `-C target-feature=+simd128,+relaxed-simd`. Two clean builds produced the

@@ -1,5 +1,18 @@
 --- a/src/session.rs
 +++ b/src/session.rs
+@@ -202,9 +202,9 @@
+             self.frame(&rest);
+         }
+         self.finished = true;
+-        if !self.skip_stream {
+-            self.stream.finish();
+-        }
++        // Filament Voice Input, 2026-12-28. Stream::finish would decode
++        // a second of padding and discard the returned tokens. The final
++        // pass below reads the complete recording, including the last frame.
+         self.redecode(true);
+         self.close_last();
+         self.commit(true);
 @@ -363,5 +363,6 @@
          // the search on this thread: other threads sleep through its small steps (fewer cycles, a few ms later);
          // in low_cpu mode, mid-sentence live refreshes use greedy (beam 1), while sentence-end / finish use opt.beam
@@ -8,7 +21,16 @@
 +        let beam = if !final_pass { 1 } else { self.opt.beam };
          let tk = self.m.asr.full(&x, self.lang, beam, true, self.ctx_graph.as_ref());
          let secs = match (t0, self.now()) {
-@@ -608,5 +609,12 @@
+@@ -502,5 +503,7 @@
+     fn close_last(&mut self) {
+         let lang = &self.m.asr.langs[self.lang];
+-        if self.open.last().is_none_or(|w| !open_end(&w.w, lang)) {
++        // Filament Voice Input, 2026-12-28. Without an end-of-turn head
++        // the extra turn decode always returns None and cannot change text.
++        if !self.m.asr.has_head() || self.open.last().is_none_or(|w| !open_end(&w.w, lang)) {
+             return;
+         }
+@@ -608,5 +611,12 @@
          }
          // at most ~1/3 of real time on re-decodes (1/4 in low_cpu): the next one waits for 2x (3x) the audio the last one took
 -        let refresh = if self.opt.low_cpu { REFRESH * 2 } else { REFRESH };

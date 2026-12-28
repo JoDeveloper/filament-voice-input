@@ -53,8 +53,8 @@
     },
     "wasmRelaxed": {
       "file": "tinyasr-relaxed.wasm",
-      "bytes": 875145,
-      "sha256": "c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447"
+      "bytes": 874402,
+      "sha256": "59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d"
     },
     "js": {
       "file": "voice-input.js",
@@ -68,8 +68,8 @@
     },
     "worklet": {
       "file": "capture-worklet.js",
-      "bytes": 3174,
-      "sha256": "d95869e2968f78bc0fbc690477c0a21dfb23feb9c4114d1e26c6dde13cc15d69"
+      "bytes": 3999,
+      "sha256": "648d86034ab4bd9c9989ee852aa774486b5a2e1f20fab45bb59d9bd868131237"
     },
     "css": {
       "file": "voice-input.css",

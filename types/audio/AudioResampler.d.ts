@@ -16,12 +16,16 @@ export declare class AudioResampler {
     private readonly outputSampleRate;
     private readonly chunkSize;
     private readonly sourcePerOutput;
-    private readonly cutoff;
-    private source;
+    private readonly sincStep;
+    private readonly weights;
+    private readonly angles;
+    private weightSum;
+    private readonly source;
     private sourceStart;
     private sourcePosition;
     private totalInput;
     private output;
+    private outputLength;
     constructor(options: AudioResamplerOptions | number);
     get inputRate(): number;
     get outputRate(): number;

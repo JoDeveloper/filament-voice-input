@@ -27,7 +27,7 @@ does not replace it with a permissive license.
 | English model (installed separately) | `models/en-ru-uk.tzf.gz` | GPL-3.0-or-later per the [pinned README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license) | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
 | VAD model | `models/silero_vad.onnx.gz` | MIT, per TinyASR and Silero notices | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | Single-thread WASM | `web/tinyasr.wasm` | GPL-3.0-or-later | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
-| Relaxed-SIMD WASM (optional sibling) | `dist/tinyasr-relaxed.wasm` | GPL-3.0-or-later | `c9a4c36cdedfff35ec7bc5327502bfb2926004f958c9fdd52025fc3316f10447` |
+| Relaxed-SIMD WASM (optional sibling) | `dist/tinyasr-relaxed.wasm` | GPL-3.0-or-later | `59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d` |
 
 The checksums cover compressed model bytes as downloaded from the pinned raw
 GitHub URLs. A deployment must verify the bytes before activation. The package
@@ -35,7 +35,7 @@ may host them locally, but local hosting does not alter the upstream license.
 
 The regular WASM file is the portable fallback. The relaxed-SIMD sibling is
 served only after browser feature detection accepts relaxed SIMD. Both files
-use the same pinned TinyASR source and model files. The package maintainers modified the relaxed variant on 2026-12-28. Its [GPL source patch](third_party/tinyasr-streaming.patch) changes live revision timing and reserves beam search for final passes. Distribute the patch along with the pinned archive and [build helper](scripts/build-wasm.sh). A
+use the same pinned TinyASR source and model files. The package maintainers modified the relaxed variant on 2026-12-28. Its [GPL source patch](third_party/tinyasr-streaming.patch) changes live revision timing, reserves beam search for final passes and skips unused decoding at Stop. Distribute the patch along with the pinned archive and [build helper](scripts/build-wasm.sh). A
 runtime that cannot validate relaxed SIMD must continue with the regular file.
 
 The source ZIP and Composer package contain no trained model weights. The
