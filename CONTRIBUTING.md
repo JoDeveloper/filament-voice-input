@@ -1,6 +1,6 @@
 # Contributing
 
-Use PHP 8.4, Composer 2, Node 22.13 or newer, npm and the PHP extensions required by Filament and SQLite. Keep the root and demo dependency locks. Avoid application-specific rules and dependencies in the package. Use synthetic, consented or permissively licensed fixtures with provenance. Never commit personal audio, generated speech, transcripts from private sources, vendor trees or trained model files.
+Use PHP 8.4, Composer 2, Node 22.13 or newer, npm and the PHP extensions required by Filament and SQLite. Commit the demo application's Composer lockfile and the root npm lockfile. The library's root `composer.lock` stays local. Avoid application-specific rules and dependencies in the package. Use synthetic, consented or permissively licensed fixtures with provenance. Never commit personal audio, generated speech, transcripts from private sources, vendor trees or trained model files.
 
 ## Local verification
 
@@ -16,7 +16,7 @@ For a quicker check during development, use the default suite.
 composer verify
 ```
 
-The runner tests a fresh extraction in `.work/` with locked PHP and npm dependencies. It checks private-file exclusions, source provenance, both Composer manifests, dependency advisories, Pint, PHPStan, TypeScript, ESLint, Pest, Vitest, generated files, model hashes and English and Arabic WASM decodes. It installs the demo into the temporary copy, selects an available loopback port, runs PHPUnit and Chromium, then exercises five extra recordings. A failure exits nonzero. Browser failures leave Playwright evidence in `.work/verify-*-results`. Successful checks write a source ZIP and checksum in `release/`. The script includes nonignored working-tree additions, so review `git status --short` first. Nothing is pushed or tagged.
+The runner tests a fresh extraction in `.work/` with freshly resolved library dependencies and locked demo and npm dependencies. It checks private-file exclusions, source provenance, both Composer manifests, dependency advisories, Pint, PHPStan, TypeScript, ESLint, Pest, Vitest, generated files, model hashes and English and Arabic WASM decodes. It installs the demo into the temporary copy, selects an available loopback port, runs PHPUnit and Chromium, then exercises five extra recordings. A failure exits nonzero. Browser failures leave Playwright evidence in `.work/verify-*-results`. Successful checks write a source ZIP and checksum in `release/`. The script includes nonignored working-tree additions, so review `git status --short` first. Nothing is pushed or tagged.
 
 The first run needs registry and Playwright downloads plus the pinned model files. Subsequent runs reuse verified model files from `.work/tinyasr-assets`. Audits and dependency resolution still need network access. The script ignores `DEMO_URL` and never points the tests at a running application.
 
@@ -82,6 +82,8 @@ If a job fails before checkout, read the annotation on the run summary. For paym
 The [PHP matrix](.github/workflows/tests.yml) resolves specific Filament, Livewire and Laravel lines without disabling Composer security policy. The [browser workflow](.github/workflows/frontend.yml) checks type declarations and built files for drift, tests the real demo and runs Chromium. The workflows use standard Linux runners without artifact uploads or dependency caches. The [Rust workflow](.github/workflows/build-wasm.yml) compares two independent builds and decodes the public WAV. See [WASM instructions](docs/wasm.md). Run `actionlint .github/workflows/*.yml` and review the test logs before publishing.
 
 Use `python3 scripts/package.py` from a clean Git checkout after reviewing `git status --short`. The script includes tracked and non-ignored untracked files. Check the file list before sharing. It refuses common private artifacts. Inspect the ZIP and its checksum, install a fresh extraction, and follow the [publication checklist](docs/delivery.md). No workflow publishes the package.
+
+Check both downloads before publishing. GitHub uses `.gitattributes` for the smaller Composer archive. Run `git archive --format=zip HEAD -o .work/dist.zip` and inspect it with `unzip -Z1 .work/dist.zip`. Confirm the runtime and TinyASR source files are present and the demos, tests and Composer lockfiles are absent. Attach the full source ZIP and its checksum to a draft release for the tested commit. Verify the uploaded digests before publishing. Published releases from v0.4.1 onward are immutable.
 
 ## Arabic processing and mobile browsers
 

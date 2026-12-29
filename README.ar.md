@@ -4,7 +4,7 @@
 [![Filament 4 and 5](https://img.shields.io/badge/Filament-4.x%20%7C%205.x-f59e0b)](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md)
 [![PHP](https://img.shields.io/packagist/php-v/jodeveloper/filament-voice-input?label=PHP&color=6478bb)](https://packagist.org/packages/jodeveloper/filament-voice-input)
 
-أملِ النص **بالعربية أو الإنجليزية** مباشرةً في حقول `TextInput` و`Textarea` في Filament. يحوّل TinyASR الكلام إلى نص داخل المتصفح، فيبقى الصوت على جهازك.
+عبّئ عدة حقول في Filament من تسجيل واحد، أو أملِ النص في حقل `TextInput` أو `Textarea` **بالعربية أو الإنجليزية**. يحوّل TinyASR الكلام إلى نص داخل المتصفح، فيبقى الصوت على جهازك.
 
 [**جرّب الإملاء**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [شاهد التسجيل](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#recording) · [دليل الحزمة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [English](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.md)
 
@@ -21,7 +21,7 @@
 شغّل الأوامر التالية من المجلد الرئيسي لمشروع Laravel. يثبّت Composer الحزمة، ثم ينشر Artisan ملفات المتصفح وينزّل نموذجَي العربية والإنجليزية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.0'
+composer require 'jodeveloper/filament-voice-input:^0.4.1'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -69,7 +69,7 @@ Textarea::make('notes')
 
 ## تعبئة عدة حقول بالصوت
 
-في الإصدار 0.4.0 يمكنك تعبئة عدة حقول من تسجيل واحد بالعربية أو الإنجليزية.
+جرّب تعبئة النموذج [بالعربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) أو [بالإنجليزية](https://filament-voice-input-demo.jodeveloper8.workers.dev/) دون ميكروفون. اختر **استخدم المثال** ثم **مراجعة الحقول**. راجع اسم المنتج والسعر والكمية والملاحظات، ثم اختر **تطبيق المحدد**. لاستبدال قيمة موجودة، حدّد الحقل بنفسك.
 
 جرّب قول «الاسم ورد، السعر ١٢، الكمية ٣». يوضّح [مثال تعبئة النموذج بالصوت](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.ar.md) كيفية استخدام الإضافة نفسها لمراجعة القيم الثلاث وتطبيق ما تختاره منها، ثم حفظ النموذج في خطوة مستقلة.
 

@@ -36,7 +36,7 @@ class ReleaseChecks(unittest.TestCase):
                         verify_host.unpack(archive, root)
 
     def test_rejects_local_artifacts_even_if_tracked(self):
-        for name in (".idea/modules.xml", ".env", "auth.json", "demo/private.key",
+        for name in ("composer.lock", ".idea/modules.xml", ".env", "auth.json", "demo/private.key",
                      "app/.env.production", "models/ar.tzf.gz", "storage/foo.sqlite",
                      "node_modules/pkg/package.json", "vendor/pkg/meta", "dist/symlink"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as temp:

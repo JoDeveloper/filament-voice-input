@@ -11,6 +11,9 @@ for (const [locale, clip, pattern, width] of [
     ['ar', 'arabic_cc0_almais', /الم[اي]+س/u, 390],
 ]) {
     const browser = await chromium.launch({
+        ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+            ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+            : {}),
         args: [
             '--use-fake-device-for-media-stream',
             '--use-fake-ui-for-media-stream',
@@ -38,7 +41,111 @@ for (const [locale, clip, pattern, width] of [
         try {
             await page.goto(origin + (locale === 'ar' ? '/ar/' : '/'))
             await page.waitForSelector('[data-voice-trigger]', { timeout: 6000 })
+            assert.equal(await page.locator('#voice-to-form').isVisible(), true)
+            assert.equal(await page.locator('#dictation').isVisible(), false)
+            assert.equal(await page.locator('#language').inputValue(), locale)
             await snap('ready')
+
+            // Exercise the bundled examples, review, draft edits and all four targets.
+            await page.locator('#reset-product').click()
+            await page.locator('#load-example').click()
+            const draft = page.locator('#voice-to-form [data-vtf-draft]')
+            const examples = {
+                en: 'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone',
+                ar: 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ ريال والكمية ٢٠ وملاحظات هاتف جديد',
+            }
+            assert.equal(await draft.inputValue(), examples[locale])
+            await page.locator('#voice-to-form [data-vtf-review]').click()
+            const results = page.locator('#voice-to-form [data-vtf-results] label')
+            await results.first().waitFor({ timeout: 2000 })
+            assert.equal(await results.count(), 4)
+            const replacement = locale === 'en' ? 'Pixel 9' : 'بيكسل ٩'
+            await draft.fill(
+                examples[locale].replace(locale === 'en' ? 'iPhone 15' : 'آيفون 15', replacement),
+            )
+            assert.equal(await results.count(), 0, 'editing the draft clears the previous review')
+            await page.locator('#voice-to-form [data-vtf-review]').click()
+            assert.deepEqual(
+                await results.locator('bdi').allTextContents(),
+                locale === 'en'
+                    ? ['Pixel 9', '3500', '20', 'new phone']
+                    : ['بيكسل ٩', '3500', '20', 'هاتف جديد'],
+            )
+            assert.deepEqual(
+                await results
+                    .locator('input[type=checkbox]')
+                    .evaluateAll((boxes) => boxes.map((box) => box.checked)),
+                [true, true, true, true],
+            )
+            await snap('voice-to-form-review')
+            await page.locator('#voice-to-form [data-vtf-apply]').click()
+            const targets = Object.fromEntries(
+                await page
+                    .locator('[data-voice-form-target]')
+                    .evaluateAll((nodes) => nodes.map((node) => [node.dataset.voiceFormTarget, node.value])),
+            )
+            assert.deepEqual(targets, {
+                name: replacement,
+                price: '3500',
+                quantity: '20',
+                notes: locale === 'en' ? 'new phone' : 'هاتف جديد',
+            })
+            assert.equal(await draft.inputValue(), '')
+            await page.locator('#voice-to-form [type=submit]').click()
+            assert.deepEqual(await page.locator('#snapshot dd').allTextContents(), Object.values(targets))
+
+            // Switching dictation language keeps the UI locale and protects existing values.
+            const other = locale === 'ar' ? 'en' : 'ar'
+            await page.locator('#language').selectOption(other)
+            await page.locator('#load-example').click()
+            assert.equal(await draft.inputValue(), examples[other])
+            await page.locator('[data-vtf-review]').click()
+            assert.equal(await results.count(), 4)
+            assert.equal(await results.locator('input:checked').count(), 0)
+            assert.equal(await page.locator('[data-vtf-apply]').isDisabled(), true)
+            await results.first().locator('input').check()
+            await page.locator('[data-vtf-apply]').click()
+            assert.equal(
+                await page.locator('[data-voice-form-target=name]').inputValue(),
+                other === 'en' ? 'iPhone 15' : 'آيفون 15',
+            )
+            assert.equal(await page.locator('[data-voice-form-target=notes]').inputValue(), targets.notes)
+            await page.locator('#language').selectOption(locale)
+            await page.locator('#reset-product').click()
+            assert.equal(await page.locator('#snapshot').isVisible(), false)
+            assert.deepEqual(
+                await page
+                    .locator('[data-voice-form-target]')
+                    .evaluateAll((nodes) => nodes.map((node) => node.value)),
+                ['', '', '', ''],
+            )
+
+            // The voice-to-form draft uses the same actual microphone runtime.
+            const draftTrigger = page.locator('#voice-to-form [data-voice-trigger]')
+            await draftTrigger.click()
+            await page
+                .locator('.fvi-inline[data-state="listening"],.fvi-warning:not(:empty)')
+                .first()
+                .waitFor({ timeout: 75000 })
+            assert.equal(await page.locator('.fvi-warning').textContent(), '')
+            await page.waitForFunction(
+                () => document.querySelector('#voice-to-form .fvi-partial')?.textContent?.trim().length,
+                null,
+                { timeout: 9000 },
+            )
+            await page.waitForTimeout(550)
+            await page.locator('[data-voice-action="stop"]').click()
+            await page.locator('.fvi-inline').waitFor({ state: 'detached', timeout: 9000 })
+            const dictatedDraft = await draft.inputValue()
+            console.log(locale, 'voice-to-form draft', dictatedDraft)
+            assert.match(dictatedDraft, pattern)
+            assert.equal(await page.locator('#language').inputValue(), locale)
+            await page.locator('#voice-to-form [data-vtf-clear]').click()
+            assert.equal(await draft.inputValue(), '')
+
+            await page.locator('#show-dictation').click()
+            assert.equal(await page.locator('#dictation').isVisible(), true)
+            assert.equal(await page.locator('#voice-to-form').isVisible(), false)
             for (const id of ['title', 'notes']) {
                 const field = page.locator('#' + id)
                 const trigger = page.locator('.field').filter({ has: field }).locator('[data-voice-trigger]')

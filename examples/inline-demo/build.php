@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Demo\Filament\Pages\VoiceToFormDemo;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -69,7 +70,7 @@ $write('notices/BLADE-HEROICONS-MIT.txt', file_get_contents($demo.'/vendor/blade
 foreach (['FILAMENT-MIT.txt', 'HEROICONS-MIT.txt'] as $file) {
     $write('notices/'.$file, file_get_contents(__DIR__.'/'.$file));
 }
-foreach (['demo.css', 'demo.js', '_headers', 'inline.mp4', 'inline.vtt', 'poster.jpg'] as $file) {
+foreach (['demo.css', 'demo.js', 'icon.svg', '_headers', 'inline.mp4', 'inline.vtt', 'poster.jpg'] as $file) {
     $write($file, file_get_contents(__DIR__.'/'.$file));
 }
 foreach (['en', 'ar'] as $locale) {
@@ -87,6 +88,22 @@ foreach (['en', 'ar'] as $locale) {
     };
     $title = $fieldOptions(TextInput::make('title'));
     $notes = $fieldOptions(Textarea::make('notes'));
-    $html = Blade::render(file_get_contents(__DIR__.'/page.blade.php'), compact('locale', 'rtl', 't', 'title', 'notes'), deleteCachedView: true);
+    // Render the same component and target bindings as the Laravel demo.
+    $page = new VoiceToFormDemo;
+    $examples = [];
+    foreach (['ar', 'en'] as $language) {
+        $page->language = $language;
+        $examples[$language] = $page->example();
+    }
+    $page->language = $locale;
+    $schema = $page->form(Schema::make($page));
+    $component = $schema->getComponents()[0];
+    $targets = $component->getVoiceFields();
+    if (array_column($targets, 'key') !== ['name', 'price', 'quantity', 'notes']) {
+        throw new RuntimeException("Missing product fields for $locale");
+    }
+    $html = Blade::render(file_get_contents(__DIR__.'/page.blade.php'), compact(
+        'locale', 'rtl', 't', 'title', 'notes', 'examples', 'component', 'targets',
+    ), deleteCachedView: true);
     $write($rtl ? 'ar/index.html' : 'index.html', $html);
 }

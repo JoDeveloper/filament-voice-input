@@ -22,12 +22,12 @@ header { justify-content:space-between; padding:1rem max(1.25rem,calc((100% - 66
 nav, footer { font-size:.875rem; font-weight:600; gap:1.4rem; color:#475569 }
 nav a { gap:.25rem }
 nav svg { width:1rem }
-main { max-width:43rem; margin:clamp(1.75rem,6vh,4.5rem) auto 2rem; padding:0 1.25rem }
+main { max-width:68.5rem; margin:clamp(1.5rem,4vh,3rem) auto 2rem; padding:0 1.25rem }
 h1 { font-size:clamp(1.85rem,4.5vw,2.25rem); line-height:1.25; font-weight:700; margin-bottom:.5rem }
 :lang(en) h1 { letter-spacing:-.04em }
 p { color:var(--gray-600) }
-section { margin-top:1.5rem; padding:1.5rem 1.75rem; border:1px solid #e1e5e9; border-radius:1rem; background:white; box-shadow:0 3px 8px #10182806,0 1px 2px #10182805 }
-.row { justify-content:space-between; border-bottom:1px solid var(--gray-200); padding-bottom:1.15rem; flex-wrap:wrap; gap:.5rem }
+#dictation, .product { padding:1.5rem; border:1px solid #e1e5e9; border-radius:1rem; background:white; box-shadow:0 3px 8px #10182806,0 1px 2px #10182805 }
+.row { justify-content:space-between; flex-wrap:wrap; gap:.5rem }
 label { display:block; font-weight:600; font-size:.94rem }
 .language { gap:.55rem }
 .language svg, .privacy svg { color:var(--primary-700) }
@@ -61,10 +61,62 @@ footer { margin:1.65rem auto 0; justify-content:center; flex-wrap:wrap; font-siz
     nav svg, .language svg { display:none }
     header { padding:.9rem 1rem }
     main { padding:0 .95rem }
-    section { padding:1rem }
+    #dictation, .product { padding:1rem }
     summary { padding:.95rem 1rem }
-    .row { padding-bottom:1rem }
+
     .field { margin-top:1rem }
     .row label, select { font-size:.875rem }
 }
 @media(max-width:355px) { .release { display:none } }
+[hidden] { display:none !important }
+.toolbar, .modes, .modes button, .example-header, .product-header, h2, .save-row, .product button, .example button {
+    display:flex; align-items:center; gap:.5rem;
+}
+.toolbar, .example-header, .product-header { justify-content:space-between }
+.toolbar { margin:1.5rem 0 1rem; flex-wrap:wrap; gap:1rem }
+.modes { padding:.25rem; background:#e8edf1; border-radius:.8rem; gap:.2rem }
+.modes button { padding:.5rem .95rem; border-radius:.6rem; color:#475569; font-size:.925rem; font-weight:600; justify-content:center }
+.modes button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #10182820; color:var(--primary-700) }
+.modes svg, .example button svg, .product button svg { width:1.05rem; height:1.05rem }
+#voice-to-form { display:grid; grid-template-columns:1.12fr 1fr; gap:1.15rem; align-items:start }
+.voice-column, .product { min-width:0 }
+#voice-to-form .vtf-panel { padding:1.4rem; border-radius:1rem; box-shadow:0 2px 5px #10182806 }
+#voice-to-form .vtf-hints bdi { background:#edf8f3; color:#065f46; font-weight:600; padding:.2rem .55rem }
+#voice-to-form .vtf-hints { margin:1rem 0 }
+#voice-to-form .vtf-input textarea { min-height:5.25rem; font-size:1rem }
+#voice-to-form .vtf-title strong, h2 { font-size:1.075rem; font-weight:700 }
+#voice-to-form .vtf-intro { line-height:1.6 }
+.example { margin-top:.85rem; background:#ebf7f2; border:1px solid #cfe9dd; border-radius:1rem; padding:.85rem 1.3rem 1.1rem; font-size:.94rem }
+.example p { color:#204537; line-height:1.65; margin-top:.25rem }
+.example strong { color:#065f46; font-size:.88rem; font-weight:600 }
+.example button, #reset-product { color:var(--primary-700); font-weight:600; font-size:.875rem; padding:.4rem 0 }
+.example button:hover, #reset-product:hover { text-decoration:underline }
+button:disabled { opacity:.65; cursor:default }
+.product-header { padding-bottom:.65rem; border-bottom:1px solid var(--gray-200) }
+.product-header h2 svg { color:var(--primary-700) }
+.product-grid { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin:1rem 0 }
+.product-grid .field { margin:0; min-width:0 }
+.product-grid .wide { grid-column:1/-1 }
+.product-grid label { font-size:.875rem }
+.product-grid label span { color:var(--gray-600); font-weight:400 }
+.save-row { justify-content:flex-end; gap:.8rem; flex-wrap:wrap; color:var(--primary-700); font-size:.875rem; font-weight:600 }
+.save-row button { background:var(--primary-700); color:white; padding:.55rem .9rem; border-radius:.55rem }
+.save-row button:hover { background:#065f46 }
+#snapshot { margin:1rem 0 0; display:grid; grid-template-columns:auto 1fr; gap:.25rem 1rem; font-size:.9rem; padding-top:1rem; border-top:1px solid var(--gray-200) }
+#snapshot dt { color:var(--gray-600) }
+#snapshot dd { margin:0; overflow-wrap:anywhere }
+#dictation { max-width:44rem; margin:auto }
+@media (max-width:820px) {
+    main { max-width:42rem }
+    .toolbar { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem }
+    .modes button { flex:1; padding:.6rem .3rem; font-size:.875rem }
+    #voice-to-form { grid-template-columns:minmax(0,1fr); gap:1rem }
+    #voice-to-form .vtf-panel, .example { padding:1rem }
+    #voice-to-form .vtf-input textarea { min-height:6.2rem }
+    .example button, #reset-product { min-height:2.75rem }
+}
+@media (max-width:420px) {
+    .modes button { gap:.3rem }
+    .modes svg { display:none }
+    .example { padding:.55rem 1rem .85rem }
+}
