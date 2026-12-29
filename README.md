@@ -21,7 +21,7 @@ Use [PHP 8.3+ and Filament 4 or 5](https://github.com/JoDeveloper/filament-voice
 Run these commands from your Laravel project root. Composer installs the package. Artisan publishes the browser files and downloads both language models.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -58,11 +58,10 @@ Open the form, tap the microphone and choose a language. Text appears as you spe
 | Field setting | Add after `->voiceInput()` |
 | --- | --- |
 | Set English as the default | `->voiceLanguage('en')` |
-| Offer Gulf and Sudanese Arabic | `->voiceLanguages(['ar', 'ar-Gulf', 'ar-SD', 'en'])` |
 | Review every draft before insertion | `->voiceReviewBeforeInsert()` |
 | Append text to the existing value | `->voiceInsertMode('append')` |
 
-All [Arabic dialects](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/arabic.md) share one model. The [dictation language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) is independent of the interface language.
+Arabic is the default. Omit `->voiceLanguages()` to start recording without a picker. The [dictation language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) is independent of the interface language.
 
 By default, ordinary text goes straight into the field when recording ends. You can review numbers and confirm replacements before inserting them.
 
@@ -70,14 +69,14 @@ By default, ordinary text goes straight into the field when recording ends. You 
 
 ## Fill multiple fields by voice
 
-**Available on `main` only.** The published `v0.3.1` release supports single-field dictation.
+Version 0.4.0 lets you fill several fields from one recording in Arabic or English.
 
 In the [voice-to-form example](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.md), say “Name Rose, price 12, quantity 3” to fill three fields. Review the values, apply the changes you want, then save the form.
 
 ## Deployment and offline use
 
 - **New release directory** — Git excludes generated files in `public/vendor/filament-voice-input`. [Restore or install the models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments) before serving traffic. Use `--model-path` for a local copy.
-- **Upgrades** — [Refresh the browser files](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-from-v030) with `--no-model` only when the models are already in place. This flag skips model installation entirely.
+- **Upgrades** — [Refresh the browser files](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-from-v031) with `--no-model` only when the models are already in place. This flag skips model installation entirely.
 - **Offline dictation** — [Load each language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) while online and keep the page open. Reconnect before inserting the draft into a Livewire field.
 
 [Repair missing models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#recover-missing-or-damaged-files) · [Troubleshooting](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [Privacy](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

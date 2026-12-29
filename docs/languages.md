@@ -14,7 +14,7 @@ use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
 $panel->plugin(
     VoiceInputPlugin::make()
         ->language('en')
-        ->languages(['en', 'ar', 'ar-Gulf', 'ar-SD'])
+        ->languages(['ar', 'en'])
         ->offline()
         ->reviewBeforeInsert()
 );
@@ -34,14 +34,21 @@ Textarea::make('summary')
     ->voiceReviewBeforeInsert();
 ```
 
+By default, recording starts in Arabic without a picker. To offer both languages across your app, set these two options in `config/filament-voice-input.php`.
+
+```php
+'language' => 'ar',
+'languages' => ['ar', 'en'],
+```
+
 Multiple choices open a picker, with the default first. The Laravel locale controls button labels and the direction of the inline controls. The transcript uses its own language tag and automatic text direction. An Arabic panel can collect English text and vice versa.
 
-| Speech setting | Decoder | Compressed model |
+| Language | Setting | Compressed model |
 | --- | --- | --- |
-| `en`, `en-US`, `en_GB` and other English regional tags | `en` | `en-ru-uk.tzf.gz`, 31.85 MiB |
-| `ar` and [Arabic dialects](arabic.md), including Gulf and Sudanese | Arabic profile for the requested locale | `ar.tzf.gz`, 29.84 MiB |
+| Arabic | `ar` | `ar.tzf.gz`, 29.84 MiB |
+| English | `en` | `en-ru-uk.tzf.gz`, 31.85 MiB |
 
-The English bundle exposes only `en` in this package. Regional English tags use the same decoder. Each bundle also uses Silero VAD (1.85 MiB) and the verified runtime. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
+Existing regional settings resolve to their base language. The picker shows each language once. Each bundle also uses Silero VAD (1.85 MiB) and the verified runtime. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
 
 ## Install and cache
 
@@ -59,5 +66,5 @@ Use the diagnostics selector to download, verify or remove each browser cache in
 
 - English supports local dictionary replacements and opt-in punctuation commands such as “command comma”, “command period”, “command question mark” and “command new line”. The default Arabic prefix `أمر` also works. Setting a custom `transcription.command_prefix` overrides these prefixes.
 - English number words, digits and cues such as “account number” trigger manual review even with automatic insertion enabled. English leaves number wording intact. Check amounts, identifiers and dates before inserting.
-- [Arabic normalization, spoken-number suggestions and identifier checks](arabic.md) apply only to Arabic. Gulf and Sudanese profiles share the original Arabic model and cache.
+- [Arabic normalization, spoken-number suggestions and identifier checks](arabic.md) apply to Arabic. Arabic locale variants use the same model and cache.
 - The [recorded fixtures](../tests/Fixtures/audio/NOTICE.md) test the integration. Evaluate accuracy with representative speakers, vocabulary and devices before deployment.

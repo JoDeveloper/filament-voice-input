@@ -94,7 +94,7 @@ node --experimental-strip-types scripts/run-tinyasr.mjs \
 ```
 
 That fixture is a one-word CC0 recording. It verifies the local TinyASR path;
-it is not an accuracy claim for Saudi dialects or enterprise vocabulary.
+it is not an accuracy claim for all Arabic speech or enterprise vocabulary.
 
 ## Text was not inserted
 

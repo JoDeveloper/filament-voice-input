@@ -73,7 +73,7 @@ The small differences in lazy startup overlap normal timing variation. The first
 
 ## Recognition and downloads
 
-The two WASM binaries processed identical PCM for twelve locally synthesized Arabic prompts in clean and seeded 15 dB noise conditions. Build order alternated. Total inference time was 76.731 seconds with portable SIMD and 61.359 seconds with relaxed SIMD, a 20.0% reduction (1.25× throughput). All 24 transcript strings matched exactly. This sample does not establish equivalence on other hardware or inputs. Numeric exact match remained 0/2 in both conditions. See [accuracy limitations](benchmarks.md) and [raw timings](performance.json).
+The two WASM binaries processed identical PCM for twelve locally synthesized Arabic prompts (including two now archived) in clean and seeded 15 dB noise conditions. Build order alternated. Total inference time was 76.731 seconds with portable SIMD and 61.359 seconds with relaxed SIMD, a 20.0% reduction (1.25× throughput). All 24 transcript strings matched exactly. This sample does not establish equivalence on other hardware or inputs. Numeric exact match remained 0/2 in both conditions. See [accuracy limitations](benchmarks.md) and [raw timings](performance.json).
 
 The feature probe selects one binary. Existing verified portable caches remain available offline. The package retains the original runtime for browsers without relaxed SIMD. See [WASM builds](wasm.md) and [cache behavior](offline.md).
 

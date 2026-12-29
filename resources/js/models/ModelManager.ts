@@ -127,19 +127,9 @@ export class ModelManager {
         const models = Object.entries(this.config.manifest?.models ?? {})
         if (!models.length) throw new VoiceModelError('manifest', 'No TinyASR models are configured.')
 
-        // A host can register a more specific model. Keep that exact match
-        // ahead of Arabic script/numbering aliases and the shared GCC decoder.
-        const candidates = [wanted]
-        const region = /^ar-(?:arab-)?([a-z]{2})(?:-u(?:-[a-z0-9]{2,8})+)?$/u.exec(wanted)?.[1]
-        if (region) {
-            if (wanted !== 'ar-' + region) candidates.push('ar-' + region)
-            if (/^(?:sa|kw|ae|qa|bh|om)$/u.test(region)) candidates.push('ar-gulf')
-        }
-        for (const candidate of candidates) {
-            for (const [id, model] of models) {
-                const hit = model.languages.find((item) => item.toLowerCase() === candidate)
-                if (hit) return { id, language: hit, model }
-            }
+        for (const [id, model] of models) {
+            const hit = model.languages.find((item) => item.toLowerCase() === wanted)
+            if (hit) return { id, language: hit, model }
         }
         const base = wanted.split('-')[0]
         for (const [id, model] of models) {

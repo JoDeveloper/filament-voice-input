@@ -7,9 +7,9 @@ use JoDeveloper\FilamentVoiceInput\Support\ModelRegistry;
 it('resolves Arabic regional locales to the pinned Arabic bundle', function (): void {
     $registry = new ModelRegistry;
 
-    expect($registry->idForLanguage('ar-SA'))->toBe('ar')
+    expect($registry->idForLanguage('ar-XX'))->toBe('ar')
         ->and($registry->idForLanguage('ar'))->toBe('ar')
-        ->and($registry->get('ar')['languages'])->toContain('ar-Gulf');
+        ->and($registry->get('ar')['languages'])->toBe(['ar']);
 });
 
 it('resolves English locales to the pinned English bundle', function (): void {
@@ -17,7 +17,7 @@ it('resolves English locales to the pinned English bundle', function (): void {
 
     expect($registry->idForLanguage('en-US'))->toBe('en')
         ->and($registry->idForLanguage('en'))->toBe('en')
-        ->and($registry->get('en')['languages'])->toContain('en');
+        ->and($registry->get('en')['languages'])->toBe(['en']);
 });
 
 it('rejects an unsupported locale without network access', function (): void {

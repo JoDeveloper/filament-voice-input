@@ -71,8 +71,6 @@ return [
     'language' => 'لغة الإملاء',
     'arabic' => 'العربية',
     'english' => 'الإنجليزية',
-    'gulfArabic' => 'العربية الخليجية',
-    'sudaneseArabic' => 'العربية السودانية',
     'restore' => 'النص الأصلي',
     'startNow' => 'بدء الإملاء',
     'unit' => 'م.ب.',

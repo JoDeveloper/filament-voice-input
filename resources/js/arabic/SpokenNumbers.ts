@@ -75,7 +75,6 @@ addWords('unit', 2, [
     'اثنتين',
     'ثنتان',
     'ثنتين',
-    // Common Sudanese and Egyptian-style spoken forms.
     'اتنين',
 ])
 addWords('unit', 3, ['ثلاثة', 'ثلاثه', 'ثلاث', 'تلاتة', 'تلاته', 'تلات'])

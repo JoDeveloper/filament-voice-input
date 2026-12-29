@@ -136,7 +136,7 @@ final class VoiceInputOptions
 
         return [
             'enabled' => $active,
-            'language' => $language,
+            'language' => $this->recordingLanguage($language),
             'languages' => $this->normalizeLanguages($this->languages),
             'offline' => $this->offline,
             'engine' => $this->engine,
@@ -245,6 +245,14 @@ final class VoiceInputOptions
         }
     }
 
+    private function recordingLanguage(string $language): string
+    {
+        $language = trim($language);
+        $base = Str::before(strtolower(str_replace('_', '-', $language)), '-');
+
+        return in_array($base, ['ar', 'en'], true) ? $base : $language;
+    }
+
     /** @param  array<int, mixed>  $languages
      * @return array<int, string>
      */
@@ -257,7 +265,7 @@ final class VoiceInputOptions
                 throw new \InvalidArgumentException('Voice option [languages] must contain non-empty strings.');
             }
 
-            $language = trim($language);
+            $language = $this->recordingLanguage($language);
             if (! in_array($language, $normalized, true)) {
                 $normalized[] = $language;
             }

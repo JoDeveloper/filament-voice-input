@@ -1,8 +1,13 @@
 # Changes
 
-## Unreleased
+## 0.4.0 · 2026-12-29
 
-- Add Arabic and English voice-to-form for declared text, integer and decimal fields. Review proposed changes before applying them, using the existing voice input package and panel plugin.
+- Add voice-to-form for declared text, integer and decimal fields. Review proposed changes before applying them, using the existing voice input package and panel plugin.
+- Keep live transcription in text fields, with inline controls for pausing, resuming, reviewing and inserting a draft.
+- Keep Arabic as the default language. Offer Arabic and English through the language picker, and use the Arabic model for Arabic locale variants.
+- Keep the existing model weights unchanged.
+
+**Upgrading from 0.3.1** — update Composer, then run `php artisan voice-input:install --language=ar --language=en --no-model --force` to refresh the runtime when both models are already installed. Run `php artisan voice-input:verify --all`.
 
 ## 0.3.1 · 2026-12-28
 
@@ -29,19 +34,18 @@ Dictation now stays in the form. A text input shows live words and a Stop button
 
 ## 0.2.0 · 2026-12-28
 
-This stable release brings English dictation and the Gulf and Sudanese Arabic improvements to Filament 4 and 5. Arabic remains the default. Users choose a language before recording.
+This stable release brings English dictation to Filament 4 and 5. Arabic remains the default. Users choose a language before recording.
 
 **Upgrading from 0.1.1** — update the Composer constraint to `^0.2.0`, then run `php artisan voice-input:install --language=ar --language=en --force` to refresh browser assets and install both models. For Arabic alone, omit `--language=en`. See [installation and upgrades](docs/installation.md).
 
-- Add [English dictation](docs/languages.md) and language choices for panels and fields. Preserve Arabic defaults, dialects and number review.
+- Add [English dictation](docs/languages.md) and language choices for panels and fields. Preserve Arabic defaults and number review.
 - Install and verify selected models with repeatable `--language` options. Manage each offline cache independently in diagnostics.
 - Add English dictionary corrections, optional punctuation commands and mandatory review for recognized numeric content. Keep the UI locale independent of the recording language.
 - Test recorded English and Arabic, failed downloads, offline switching, both WASM builds and mobile browser profiles. Model weights remain outside the distribution.
 
 ### Arabic improvements since 0.1.1
 
-- Offer general, Gulf and Sudanese Arabic in the demo's dialect picker. Preserve Arabic region selection when a locale includes a script or Unicode numbering preference.
-- Shorten Gulf speech hints. Add Gulf and Sudanese number forms, preserve leading zeros after phone and transfer labels and recognize separate digits joined by Arabic waw.
+- Preserve leading zeros after phone and transfer labels and recognize separate digits joined by Arabic waw.
 - Offer conversion for numbers typed during review. Preserve the original reading and require explicit insertion. Check Arabic-Indic and Persian identifiers using the same conservative second pass.
 - Add mobile touch checks and a paired benchmark option. See [real-voice results and device limits](docs/preview-0.1.2.md).
 
@@ -49,14 +53,12 @@ This stable release brings English dictation and the Gulf and Sudanese Arabic im
 
 First stable release on the private GitHub repository. This release includes both 0.1.1 previews and keeps the runtime from alpha.2 unchanged.
 
-- Select the shared Gulf Arabic profile with a GCC locale such as `ar-SA`. Use `ar` for general Arabic.
 - Compare conflicting identifier readings and convert spoken numbers to digits during manual review.
 - Reduce repeated decoding work on supported browsers, prepare assets in parallel and reuse verified model files after updates.
 - Follow the [English](README.md) or [Arabic](README.ar.md) quick start to install the current version. The [installation guide](docs/installation.md) also covers the verified ZIP and offline setup.
 
 ## 0.1.1-alpha.2 · Private Arabic recognition preview
 
-- Map GCC locale tags to the installed Gulf decoder and use a small local vocabulary for its final beam search. An exact locale in the manifest still wins.
 - Recheck eligible spoken IDs in an isolated audio window. Keep both readings for review and support explicit, reversible conversion of Arabic number words.
 - Reduce repeated full-context work in the accelerated Rust build while preserving streaming and final decoding. Reuse verified model bytes on worker and WASM updates.
 - Add Arabic number regression tests, browser disagreement tests and paired evaluation on clean and noisy Arabic. See [methods and results](docs/recognition.md).

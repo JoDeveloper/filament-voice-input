@@ -10,7 +10,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Set the default language and the choices in the language picker.
-    | For Arabic dialects and English, use ['ar', 'ar-Gulf', 'ar-SD', 'en'].
+    | Use ['ar', 'en'] to offer Arabic and English before recording.
     |
     */
 

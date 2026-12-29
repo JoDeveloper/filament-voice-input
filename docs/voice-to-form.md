@@ -2,7 +2,7 @@
 
 [Quick start](../README.md#quick-start) · [Run the demo locally](../examples/demo/README.md) · [العربية](voice-to-form.ar.md)
 
-`VoiceToForm` is available on `main` and uses the same `VoiceInputPlugin` as ordinary dictation. The published `v0.3.1` release does not include this component.
+`VoiceToForm` ships with v0.4.0 and uses the same `VoiceInputPlugin` as ordinary dictation.
 
 ## Try a product entry
 

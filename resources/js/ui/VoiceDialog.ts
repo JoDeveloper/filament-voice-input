@@ -208,8 +208,6 @@ export class VoiceDialog {
         const tag = language.replaceAll('_', '-').toLowerCase()
         if (tag === 'ar') return this.messages.arabic
         if (tag === 'en') return this.messages.english || language
-        if (tag === 'ar-sd') return this.messages.sudaneseArabic || language
-        if (tag === 'ar-gulf') return this.messages.gulfArabic || language
         return language
     }
 

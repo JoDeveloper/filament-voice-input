@@ -25,7 +25,7 @@ export default defineConfig({
     use: {
         baseURL,
         viewport: { width: 1360, height: 950 },
-        locale: 'ar-SA',
+        locale: 'ar',
         screenshot: 'only-on-failure',
         launchOptions: {
             args: [

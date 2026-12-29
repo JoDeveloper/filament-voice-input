@@ -4,18 +4,7 @@
     "ar": {
       "version": "39021c5372df3d311c9968583c60331e03ab097b",
       "languages": [
-        "ar",
-        "ar-EG",
-        "ar-Levantine",
-        "ar-Gulf",
-        "ar-IQ",
-        "ar-MA",
-        "ar-DZ",
-        "ar-TN",
-        "ar-LY",
-        "ar-SD",
-        "ar-YE",
-        "ar-MR"
+        "ar"
       ],
       "model": {
         "file": "ar.tzf.gz",
@@ -58,13 +47,13 @@
     },
     "js": {
       "file": "voice-input.js",
-      "bytes": 116666,
-      "sha256": "56e376e78df0aa88741108d1d1406df4d6c1d9fc2bd5cbf436f48904ca2b3f6b"
+      "bytes": 116544,
+      "sha256": "19d23e06f32dd1d663d7b57344f3a7d8a4882fbd1c2f881be08fa7ebe570f908"
     },
     "worker": {
       "file": "tinyasr-worker.js",
-      "bytes": 6411,
-      "sha256": "232812947b692bc6f4daec31649c62ad1343f6604e9d401b0635adb5a28e4447"
+      "bytes": 6068,
+      "sha256": "d803d529ae4a4ce9551a61cea11181e3e25a210d0bfb414e7d421b59cc83722b"
     },
     "worklet": {
       "file": "capture-worklet.js",

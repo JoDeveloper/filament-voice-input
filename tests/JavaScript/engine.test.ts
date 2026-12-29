@@ -138,7 +138,7 @@ describe('TinyAsrEngine', () => {
             onProgress: vi.fn(),
             onPartial,
         })
-        await engine.loadModel('ar-SA')
+        await engine.loadModel('ar-XX')
         await engine.start()
         await engine.acceptAudio(new Float32Array([0.1, 0.2]))
         expect(engine.transcriptText).toBe('مرحبا')
@@ -183,7 +183,7 @@ describe('TinyAsrEngine', () => {
         await engine.loadModel('en-US')
         expect(FakeWorker.instances).toHaveLength(2)
 
-        await engine.loadModel('ar-SA')
+        await engine.loadModel('ar-XX')
         const arabicAgain = FakeWorker.instances[2]
         await engine.start()
         expect(arabicAgain.messages.find((message) => message.type === 'start')?.language).toBe('ar')

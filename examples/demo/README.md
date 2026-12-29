@@ -1,8 +1,8 @@
 # تجربة الإدخال الصوتي
 
-في حقل **تقرير زيارة ميدانية** اضغط الميكروفون واختر العربية أو العربية الخليجية أو العربية السودانية. جرّب «رقم الحوالة صفر صفر اتنين تمانية» وتأكّد من بقاء الصفرين في الاقتراح قبل إدراجه.
+في حقل **تقرير زيارة ميدانية** اضغط الميكروفون واختر العربية أو الإنجليزية. جرّب «رقم الحوالة صفر صفر اثنين ثمانية» وتأكّد من بقاء الصفرين في الاقتراح قبل إدراجه.
 
-Use the **تقرير زيارة ميدانية** field to test the dialect picker. Each recording lets you choose general, Gulf or Sudanese Arabic. The other fields keep their existing settings.
+Use the **تقرير زيارة ميدانية** field to choose Arabic or English before recording. The other fields keep their existing settings.
 
 This Laravel 13 / Filament 5 application consumes the package via a relative Composer path repository. Use PHP 8.4 with SQLite, intl and the usual Laravel extensions. The demo generates a local app key and runs without a permanent database. It has no authentication and uses local debugging settings. Bind it to loopback only.
 
@@ -22,7 +22,7 @@ php artisan serve --host=127.0.0.1 --port=8137 --no-reload
 
 For an offline setup, supply the three verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
 
-Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Use **ملاحظات بالعربية أو الإنجليزية** to choose English, Arabic, Gulf Arabic or Sudanese Arabic. The separate field report still offers the three Arabic choices. Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
+Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Use **ملاحظات بالعربية أو الإنجليزية** to choose English or Arabic. The separate field report also offers Arabic and English. Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
 
 افتح صفحة التجربة من الرابط المحلي. اختر «الإنجليزية» في حقل «ملاحظات بالعربية أو الإنجليزية» لتجربة الإملاء بالإنجليزية. نزّل النموذج مرة واحدة، واضغط رمز الميكروفون بجانب وصف المهمة. تحدّث ثم اختر «إيقاف» وراجع النص قبل إدراجه. جرّب الإلغاء وتأكد من بقاء النص الأصلي، ثم افصل الشبكة بعد جاهزية النموذج وجرّب الإملاء والنسخ. لا تستخدم بيانات حقيقية في هذا التطبيق التجريبي.
 

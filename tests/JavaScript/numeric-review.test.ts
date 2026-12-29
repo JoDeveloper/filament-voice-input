@@ -14,7 +14,7 @@ describe('NumericReview', () => {
     })
 
     it('detects nearby currencies and Arabic or English number words', () => {
-        expect(NumericReview.analyze('قيمة العقد مئة وخمسون ألف ريال سعودي').hasAmount).toBe(true)
+        expect(NumericReview.analyze('قيمة العقد مئة وخمسون ألف ريال').hasAmount).toBe(true)
         expect(NumericReview.analyze('the first phase needs two approvals').hasNumberWords).toBe(true)
         expect(NumericReview.analyze('المشروع يتقدم بصورة ممتازة').requiresReview).toBe(false)
     })
@@ -49,7 +49,7 @@ it('detects explicit amount context even when recognition lost the number', () =
     expect(NumericReview.analyze('الريال عملة محلية').requiresReview).toBe(false)
 })
 
-describe('Arabic and Gulf context guards', () => {
+describe('Arabic context guards', () => {
     it.each([
         'تم تسجيل رقم الهوية',
         'أرسل رقم الجوال من فضلك',
@@ -78,17 +78,6 @@ describe('Arabic and Gulf context guards', () => {
     })
 
     it.each([
-        'قيمة العقد مية وخمسين ألف ريال سعودي',
-        'تم دفع ثلاثمية ريال',
-        'الدفعة اثنعشر ألف ريال',
-        'الموعد بعد ثمانطعش يوم',
-        'الكمية سبع مية وخمسين',
-    ])('recognizes Gulf spoken number forms for review: %s', (text) => {
-        expect(NumericReview.analyze(text).hasNumberWords).toBe(true)
-        expect(NumericReview.requiresReview(text)).toBe(true)
-    })
-
-    it.each([
         'قيمة العقد غير متاحة بعد',
         'الإجمالي النهائي لم يظهر',
         'سعر البيع لم يحدد',
@@ -114,17 +103,17 @@ it.each(['العقد رقم.', 'كود الدخول', 'أحد عشر', 'عندن
     },
 )
 
-it.each(['رقم الموبايل', 'رقم التلفون', 'رقم التليفون', 'رقم الحوالة', 'رقم الآيبان', 'رقم المعاملة'])(
+it.each(['رقم الهاتف', 'رقم التلفون', 'رقم التليفون', 'رقم الآيبان', 'رقم المعاملة'])(
     'requires review when a phone or payment identifier is missing after %s',
     (text) => expect(NumericReview.analyze(text).hasIdentifier).toBe(true),
 )
 
-it.each(['المبلغ بالجنيه السوداني', 'قيمة الحوالة', 'مبلغ التحويل', 'المبلغ بالريال القطري'])(
+it.each(['المبلغ بالريال', 'قيمة الفاتورة', 'مبلغ التحويل', 'إجمالي الفاتورة'])(
     'flags an amount cue even if no digits were recognized in %s',
     (text) => expect(NumericReview.analyze(text).hasAmount).toBe(true),
 )
 
-it.each(['الجنيه السوداني عملة', 'الموبايل مغلق', 'هذه حوالة بنكية', 'تمت المعاملة'])(
+it.each(['الريال عملة', 'الهاتف مغلق', 'هذه وثيقة بنكية', 'تمت المعاملة'])(
     'does not flag ordinary phrases such as %s',
     (text) => expect(NumericReview.requiresReview(text)).toBe(false),
 )

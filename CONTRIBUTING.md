@@ -83,8 +83,8 @@ The [PHP matrix](.github/workflows/tests.yml) resolves specific Filament, Livewi
 
 Use `python3 scripts/package.py` from a clean Git checkout after reviewing `git status --short`. The script includes tracked and non-ignored untracked files. Check the file list before sharing. It refuses common private artifacts. Inspect the ZIP and its checksum, install a fresh extraction, and follow the [publication checklist](docs/delivery.md). No workflow publishes the package.
 
-## Dialects and mobile browsers
+## Arabic processing and mobile browsers
 
 For a running local demo, use `npm run browser:mobile`. Set `DEMO_URL` for a different loopback port. The command checks the Pixel 7 and iPhone 13 browser profiles with the public English and Arabic recordings. It records only test metadata in `.work/mobile/latest.json`. This is emulation. [Hardware results](docs/browser-support.md) are separate.
 
-When comparing two builds with Gulf routing and number support, use `--match-locales` with the synthetic benchmark. It selects the same decoder for both sides and scores each side with its own number parser. The historical comparison without this flag keeps the general Arabic baseline for older builds.
+When comparing two builds with Arabic number support, use the synthetic benchmark with the same Arabic locale and number parser on both sides. Keep the benchmark inputs and normalization rules consistent.

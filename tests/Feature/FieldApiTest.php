@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 use JoDeveloper\FilamentVoiceInput\Forms\Components\VoiceTextarea;
@@ -49,8 +50,8 @@ it('serializes every public field option and preserves the fluent chain', functi
     $field = TextInput::make('report')
         ->extraAttributes(['data-preserved' => 'yes'])
         ->voiceInput(fn (Field $component): bool => $component->getName() === 'report')
-        ->voiceLanguage(fn (): string => 'ar-Gulf')
-        ->voiceLanguages(['ar', 'ar-Gulf'])
+        ->voiceLanguage(fn (): string => 'en')
+        ->voiceLanguages(['ar', 'en'])
         ->voiceOffline(false)
         ->voiceAutoPunctuation()
         ->voiceArabicNormalization(false)
@@ -86,8 +87,8 @@ it('serializes every public field option and preserves the fluent chain', functi
             'name', 'hardExcluded',
         ])
         ->and($options['enabled'])->toBeTrue()
-        ->and($options['language'])->toBe('ar-Gulf')
-        ->and($options['languages'])->toBe(['ar', 'ar-Gulf'])
+        ->and($options['language'])->toBe('en')
+        ->and($options['languages'])->toBe(['ar', 'en'])
         ->and($options['offline'])->toBeFalse()
         ->and($options['autoPunctuation'])->toBeTrue()
         ->and($options['arabicNormalization'])->toBeFalse()
@@ -122,12 +123,12 @@ it('fails closed for a disabled condition or a condition that throws', function 
 });
 
 it('supports dedicated components and their aliases', function (): void {
-    $textarea = VoiceTextarea::make('description')->language('ar-SA')->offline(false);
-    $input = VoiceTextInput::make('title')->language('ar-Gulf')->offline(false);
+    $textarea = VoiceTextarea::make('description')->language('ar')->offline(false);
+    $input = VoiceTextInput::make('title')->language('en')->offline(false);
 
-    expect(fieldApiOptions($textarea)['language'])->toBe('ar-SA')
+    expect(fieldApiOptions($textarea)['language'])->toBe('ar')
         ->and(fieldApiOptions($textarea)['offline'])->toBeFalse()
-        ->and(fieldApiOptions($input)['language'])->toBe('ar-Gulf')
+        ->and(fieldApiOptions($input)['language'])->toBe('en')
         ->and(fieldApiOptions($input)['offline'])->toBeFalse();
 });
 
@@ -137,6 +138,19 @@ it('supports multiple languages on dedicated components', function (): void {
 
     expect(fieldApiOptions($textarea)['languages'])->toBe(['ar', 'en'])
         ->and(fieldApiOptions($input)['languages'])->toBe(['en', 'ar']);
+});
+
+it('collapses old language tags in the picker and in the selected language', function (): void {
+    config([
+        'filament-voice-input.language' => 'AR_xx',
+        'filament-voice-input.languages' => ['ar-XX', 'ar', 'en', 'en-US'],
+    ]);
+
+    expect(fieldApiOptions(TextInput::make('title')->voiceInput()))
+        ->toMatchArray(['language' => 'ar', 'languages' => ['ar', 'en']])
+        ->and(fieldApiOptions(Textarea::make('notes')->voiceInput()
+            ->voiceLanguage(fn () => 'en_GB')->voiceLanguages(['en-US', 'en', 'ar-XX'])))
+        ->toMatchArray(['language' => 'en', 'languages' => ['en', 'ar']]);
 });
 
 it('honors an English-only configured default in field options', function (): void {

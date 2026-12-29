@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,19 +18,19 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
 
-## الترقية من v0.3.0
+## الترقية من v0.3.1
 
 لم تتغيّر النماذج. حدّث الحزمة في مشروعك واحفظ التغييرات في ملفّي
 `composer.json` و`composer.lock` معًا.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 ```
 
 على خادم توجد فيه النماذج السابقة في مساراتها الصحيحة، حدّث ملفات المتصفح.

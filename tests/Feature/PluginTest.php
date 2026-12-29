@@ -47,11 +47,11 @@ it('combines published defaults, panel settings, resource scope and explicit fie
     Filament::setCurrentPanel(Panel::make()->id('demo')->plugin(VoiceInputPlugin::make()->maxDuration(70)));
     $fields = VoiceInputPlugin::forResource(['maxDuration' => 65], fn () => [
         Textarea::make('report')->voiceInput(),
-        VoiceTextarea::make('notes')->language('ar-SA')->offline()->voiceMaxDuration(55),
+        VoiceTextarea::make('notes')->language('ar')->offline()->voiceMaxDuration(55),
     ]);
     expect(voiceOptionsForField($fields[0])['maxDuration'])->toBe(65)
         ->and(voiceOptionsForField($fields[1])['maxDuration'])->toBe(55)
-        ->and(voiceOptionsForField($fields[1])['language'])->toBe('ar-SA')
+        ->and(voiceOptionsForField($fields[1])['language'])->toBe('ar')
         ->and(voiceOptionsForField(Textarea::make('after')->voiceInput())['maxDuration'])->toBe(70);
 });
 
@@ -69,9 +69,9 @@ it('fails closed on unsafe fields and permission errors', function () {
 });
 
 it('preserves markup settings and evaluates closures with the cloned field', function () {
-    $field = TextInput::make('heading')->extraAttributes(['data-preserved' => 'yes'])->voiceInput(fn ($component) => $component->getName() === 'heading')->voiceLanguage(fn () => 'ar-Gulf')->voiceTooltip('"><unsafe>');
+    $field = TextInput::make('heading')->extraAttributes(['data-preserved' => 'yes'])->voiceInput(fn ($component) => $component->getName() === 'heading')->voiceLanguage(fn () => 'en')->voiceTooltip('"><unsafe>');
     $clone = clone $field;
-    expect(voiceOptionsForField($clone)['language'])->toBe('ar-Gulf')
+    expect(voiceOptionsForField($clone)['language'])->toBe('en')
         ->and($clone->getExtraAttributes()['data-preserved'])->toBe('yes')
         ->and($clone->getExtraAttributes()['data-voice-input'])->not->toContain('<unsafe>');
 });
