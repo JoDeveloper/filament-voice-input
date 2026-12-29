@@ -349,6 +349,7 @@ describe('bilingual PCM retention', () => {
     afterEach(() => vi.restoreAllMocks())
 
     it.each([
+        ['speech starting immediately and lasting the full recording limit', 1, 1, false],
         ['form values longer than the former one-minute buffer', 90, 61, true],
         ['free dictation longer than the former three-minute buffer', 240, 181, false],
     ])('retains late audio for %s', async (_description, maxDuration, seconds, form) => {
@@ -384,12 +385,14 @@ describe('bilingual PCM retention', () => {
         await engine.acceptAudio(lateAudio)
         const pcm = engine as unknown as { audio?: Float32Array; length: number }
 
-        expect(pcm.length).toBe(lateAudio.length)
-        expect(pcm.audio?.[lateAudio.length - 1]).toBe(0.25)
-        expect(pcm.audio?.length).toBeLessThanOrEqual(maxDuration * 16_000)
+        // Only synthetic lead-in is added to the recording budget.
+        const padding = 0.31 * 16_000
+        expect(pcm.length).toBe(lateAudio.length + padding)
+        expect(pcm.audio?.[pcm.length - 1]).toBe(0.25)
+        expect(pcm.audio?.length).toBeLessThanOrEqual(maxDuration * 16_000 + padding)
         const retained = pcm.audio!
         await engine.cancel()
         expect(pcm.audio).toBeUndefined()
-        expect(retained[lateAudio.length - 1]).toBe(0)
+        expect(retained[lateAudio.length + padding - 1]).toBe(0)
     })
 })

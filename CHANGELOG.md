@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.2 · 2026-12-29
+
+- Show Arabic and English together in the live preview for single-field dictation and Voice to Form, without switching languages or stopping the recording. Words can change as you continue speaking.
+- Reuse the streaming transcript for longer phrases so live checks for short names leave time to process incoming speech.
+- Review the completed text or form draft for corrections, especially product names and numbers.
+
+**Upgrading from 0.6.1** — run `composer require 'jodeveloper/filament-voice-input:^0.6.2'`, then `php artisan voice-input:install --no-model --force --no-interaction` and `php artisan voice-input:verify --all`. Run `php artisan voice-input:doctor --all` to check the installation.
+
 ## 0.6.1 · 2026-12-29
 
 - Single-field dictation recovers short English names in continuous Arabic speech and keeps linking words between successive names.

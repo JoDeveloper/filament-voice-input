@@ -10,7 +10,10 @@ export declare class BilingualEngine implements SpeechEngine {
     private signal?;
     private audio?;
     private length;
+    private padding;
     private heardSpeech;
+    private onPartial?;
+    private preview?;
     maxDuration: number;
     fields: VoiceField[];
     constructor(models: ModelManager);
@@ -22,10 +25,12 @@ export declare class BilingualEngine implements SpeechEngine {
     acceptAudio(samples: Float32Array): Promise<void>;
     private maximumSamples;
     private ensureAudioCapacity;
+    private combine;
     stop(): Promise<{
         text: string;
         originalText?: string;
     }>;
+    private closePreview;
     private clearAudio;
     cancel(): Promise<void>;
     dispose(): Promise<void>;

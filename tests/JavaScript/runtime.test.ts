@@ -102,10 +102,18 @@ describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () =
         )
         const english = fixtureSamples(readFileSync(resolve(root, 'tests/Fixtures/audio/english_cc0_available_16khz.wav')))
         try {
+            const transcript = new TranscriptManager()
+            runtime.start('en')
+            const middle = Math.floor(english.length / 2)
+            transcript.applyAll(runtime.push(english.subarray(0, middle)))
+            expect(() => runtime.decodeSection(english, 'ar')).toThrow('conflict')
             expect(runtime.detect(english)).toBe('en')
             expect(runtime.decodeSection(english, 'en')).toMatch(/^available$/i)
             expect(runtime.detect(fixtureSamples(fixture))).not.toBe('en')
             expect(runtime.detect(english.subarray(0, 100))).toBeUndefined()
+            transcript.applyAll(runtime.push(english.subarray(middle)))
+            transcript.applyAll(runtime.finish())
+            expect(transcript.finalText).toMatch(/^available[.!]*$/i)
         } finally {
             runtime.dispose()
         }

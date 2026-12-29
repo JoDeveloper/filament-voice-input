@@ -302,7 +302,9 @@ export class TinyAsrRuntime {
     }
 
     decodeSection(samples: Float32Array, language: string): string {
-        if (this.session || !['ar', 'en'].includes(language)) throw new Error('conflict')
+        // The worker serializes requests. As with identifier checks, a file
+        // decoder owns its own state and never pushes into the live session.
+        if (!['ar', 'en'].includes(language) || (this.session && this.language !== language)) throw new Error('conflict')
         const padded = new Float32Array(samples.length + RATE * 0.7)
         try {
             padded.set(samples, RATE * ENGLISH_LEAD_IN)
