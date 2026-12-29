@@ -120,7 +120,7 @@ final class VoiceToFormDemo extends Page
     public function example(): string
     {
         return $this->language === 'ar'
-            ? 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ ريال والكمية ٢٠ وملاحظات هاتف جديد'
+            ? 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ والكمية ٢٠ وملاحظات هاتف جديد'
             : 'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone';
     }
 

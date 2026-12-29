@@ -27,6 +27,7 @@ export declare class IdentifierWindow {
     inspect(words: Word[], decode: (audio: Float32Array) => string): void;
     private inspectWord;
 }
+export declare function arabicFieldContext(hints?: readonly string[]): string;
 /** Synchronous C ABI bridge. Run only in a dedicated worker or the offline benchmark. */
 export declare class TinyAsrRuntime {
     private readonly api;
@@ -39,7 +40,7 @@ export declare class TinyAsrRuntime {
     constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array);
     private withBytes;
     get memoryBytes(): number;
-    start(language: string): void;
+    start(language: string, arabicFieldHints?: readonly string[]): void;
     private read;
     private withAudio;
     private decodeIdentifier;

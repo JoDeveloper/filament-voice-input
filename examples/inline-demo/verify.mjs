@@ -22,6 +22,15 @@ for (const [locale, clip, pattern, width] of [
     })
     try {
         const page = await browser.newPage({ viewport: { width, height: 920 } })
+        // Check which field names reach the recognizer on each recording.
+        await page.addInitScript(() => {
+            window.recognitionStarts = []
+            const post = Worker.prototype.postMessage
+            Worker.prototype.postMessage = function (message, ...args) {
+                if (message.type === 'start') window.recognitionStarts.push(message.arabicFieldHints ?? [])
+                return post.call(this, message, ...args)
+            }
+        })
         const issues = []
         page.on('pageerror', (err) => issues.push(err.message))
         page.on('console', (msg) => {
@@ -52,7 +61,7 @@ for (const [locale, clip, pattern, width] of [
             const draft = page.locator('#voice-to-form [data-vtf-draft]')
             const examples = {
                 en: 'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone',
-                ar: 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ ريال والكمية ٢٠ وملاحظات هاتف جديد',
+                ar: 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ والكمية ٢٠ وملاحظات هاتف جديد',
             }
             assert.equal(await draft.inputValue(), examples[locale])
             await page.locator('#voice-to-form [data-vtf-review]').click()
@@ -173,6 +182,8 @@ for (const [locale, clip, pattern, width] of [
                 await page.locator('[data-voice-action="undo"]').click()
                 assert.equal(await field.inputValue(), '')
             }
+            const hints = locale === 'ar' ? ['السعر', 'سعر', 'بسعر', 'الكمية', 'كمية'] : []
+            assert.deepEqual(await page.evaluate(() => window.recognitionStarts), [hints, [], []])
             await page.locator('summary').click()
             const duration = await page.evaluate(async () => {
                 const video = document.querySelector('video')

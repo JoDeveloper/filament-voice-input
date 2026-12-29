@@ -5,6 +5,10 @@
     $voice = [
         'language' => $locale,
         'languages' => ['en', 'ar'],
+        'arabicFieldHints' => collect($fields)
+            ->whereIn('type', ['integer', 'decimal'])
+            ->flatMap(fn (array $field) => [$field['label'], ...$field['aliases']['ar']])
+            ->unique()->values()->all(),
         'insertMode' => 'cursor',
         'confirmBeforeReplace' => true,
         'reviewBeforeInsert' => false,

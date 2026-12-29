@@ -163,6 +163,7 @@ describe('TinyAsrEngine', () => {
         const engine = new TinyAsrEngine(multilingualManager)
         await engine.initialize({
             signal: new AbortController().signal,
+            arabicFieldHints: ['السعر', 'الكمية'],
             cache: true,
             onProgress: vi.fn(),
             onPartial: vi.fn(),
@@ -175,7 +176,10 @@ describe('TinyAsrEngine', () => {
         expect(arabicWorker.terminated).toBe(true)
 
         await engine.start()
-        expect(englishWorker.messages.find((message) => message.type === 'start')?.language).toBe('en')
+        expect(englishWorker.messages.find((message) => message.type === 'start')).toMatchObject({
+            language: 'en',
+            arabicFieldHints: undefined,
+        })
         await engine.cancel()
 
         // Regional English resolves to the same English bundle and should not
@@ -186,7 +190,10 @@ describe('TinyAsrEngine', () => {
         await engine.loadModel('ar-XX')
         const arabicAgain = FakeWorker.instances[2]
         await engine.start()
-        expect(arabicAgain.messages.find((message) => message.type === 'start')?.language).toBe('ar')
+        expect(arabicAgain.messages.find((message) => message.type === 'start')).toMatchObject({
+            language: 'ar',
+            arabicFieldHints: ['السعر', 'الكمية'],
+        })
         await engine.cancel()
         await engine.dispose()
     })

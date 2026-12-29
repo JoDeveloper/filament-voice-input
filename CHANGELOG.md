@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.2 · 2026-12-29
+
+- Use Arabic field names to help the recognizer separate price and quantity without a currency. Try “السعر عشرون والكمية ثلاثة” for a price of 20 and a quantity of 3.
+- Show a currency-free example in the Arabic demo and explain how to use Arabic and English in the same form.
+
+**Upgrading from 0.4.1** — update Composer, then run `php artisan voice-input:install --language=ar --language=en --no-model --force` and `php artisan voice-input:verify --all` if you already have both models. The model files are unchanged.
+
 ## 0.4.1 · 2026-12-29
 
 - Try voice-to-form in the [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos. Dictate or load an example, review the four product fields and choose which values to apply. Single-field dictation is still available.

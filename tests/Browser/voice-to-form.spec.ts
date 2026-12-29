@@ -51,6 +51,25 @@ for (const lang of ['en', 'ar']) {
     })
 }
 
+test('reviews and applies separated numbers from an edited mixed-language draft', async ({ page }) => {
+    await page.goto('/voice-to-form?lang=en')
+    await page.locator(draft).fill('product name Blue Rose السعر 203 quantity three')
+    await page.locator(review).click()
+    await expect(page.locator('[data-vtf-results] label')).toHaveCount(3)
+    await page.locator(draft).fill('product name Blue Rose السعر عشرون quantity three')
+    await page.locator(review).click()
+
+    const rows = page.locator('[data-vtf-results] label')
+    await expect(rows).toHaveCount(3)
+    await expect(rows.nth(0)).toContainText('Blue Rose')
+    await expect(rows.nth(1)).toContainText('20')
+    await expect(rows.nth(2)).toContainText('3')
+    await page.locator(apply).click()
+    await expect(target(page, 'name')).toHaveValue('Blue Rose')
+    await expect(target(page, 'price')).toHaveValue('20')
+    await expect(target(page, 'quantity')).toHaveValue('3')
+})
+
 test('reject stale previews and require explicit opt-in to replace existing values', async ({ page }) => {
     await page.goto('/voice-to-form')
     await target(page, 'name').fill('Keep')

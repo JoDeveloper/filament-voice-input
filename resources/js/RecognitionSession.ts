@@ -44,6 +44,7 @@ export class RecognitionSession {
             await engine.initialize({
                 signal,
                 cache: options.offline,
+                arabicFieldHints: options.arabicFieldHints,
                 onProgress: (n, total) => {
                     if (!signal.aborted) hooks.progress(n, total)
                 },

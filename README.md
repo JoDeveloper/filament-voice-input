@@ -21,7 +21,7 @@ Use [PHP 8.3+ and Filament 4 or 5](https://github.com/JoDeveloper/filament-voice
 Run these commands from your Laravel project root. Composer installs the package. Artisan publishes the browser files and downloads both language models.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.2'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
