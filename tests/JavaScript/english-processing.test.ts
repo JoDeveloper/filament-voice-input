@@ -14,8 +14,8 @@ describe('EnglishTextProcessor', () => {
         expect(normalizeLanguage('en-US')).toBe('en-us')
         expect(normalizeLanguage('en_GB')).toBe('en-gb')
         expect(normalizeLanguage('  EN  ')).toBe('en')
-        expect(isArabicLanguage('ar-Gulf')).toBe(true)
-        expect(isArabicLanguage('ar_Gulf')).toBe(true)
+        expect(isArabicLanguage('ar-XX')).toBe(true)
+        expect(isArabicLanguage('ar_xx')).toBe(true)
         expect(isArabicLanguage('arc')).toBe(false)
         expect(isArabicLanguage('arn')).toBe(false)
         expect(isEnglishLanguage('en')).toBe(true)
@@ -30,7 +30,7 @@ describe('EnglishTextProcessor', () => {
                 language: 'en-US',
             }),
         ).toBe('Please review this')
-        expect(processTranscript('تم  استلام  الطلب', { language: 'ar-Gulf' })).toBe('تم استلام الطلب')
+        expect(processTranscript('تم  استلام  الطلب', { language: 'ar-XX' })).toBe('تم استلام الطلب')
     })
 
     it('does not apply Arabic digit conversion or spoken-number rewriting to English', () => {

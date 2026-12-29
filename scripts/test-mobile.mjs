@@ -37,12 +37,12 @@ const cases = [
         name: 'Pixel 7 / Chromium / Arabic',
         browser: chromium,
         device: devices['Pixel 7'],
-        language: 'ar-SD',
+        language: 'ar',
         fixture: 'arabic',
         fieldName: 'field_report',
         expected: /الم[اي]+س/u,
         original: 'نص الهاتف الأصلي',
-        numberInput: 'رقم الحوالة صفر صفر اتنين تمانية',
+        numberInput: 'رقم الحوالة صفر صفر اثنين ثمانية',
         numberOutput: 'رقم الحوالة 0028',
     },
     {
@@ -59,12 +59,12 @@ const cases = [
         name: 'iPhone 13 / WebKit / Arabic',
         browser: webkit,
         device: devices['iPhone 13'],
-        language: 'ar-Gulf',
+        language: 'ar',
         fixture: 'arabic',
         fieldName: 'field_report',
         expected: /الم[اي]+س/u,
         original: 'نص الهاتف الأصلي',
-        numberInput: 'العدد ثلاثطاش ألف',
+        numberInput: 'العدد ثلاثة عشر ألف',
         numberOutput: 'العدد 13000',
     },
     {
@@ -139,7 +139,7 @@ async function runCase(
     fixtureAudio,
 ) {
     const browser = await browserType.launch()
-    const context = await browser.newContext({ ...device, locale: 'ar-SA', baseURL: baseUrl })
+    const context = await browser.newContext({ ...device, locale: 'ar', baseURL: baseUrl })
     const page = await context.newPage()
     const errors = []
     const external = []

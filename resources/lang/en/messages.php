@@ -71,8 +71,6 @@ return [
     'language' => 'Dictation language',
     'arabic' => 'Arabic',
     'english' => 'English',
-    'gulfArabic' => 'Gulf Arabic',
-    'sudaneseArabic' => 'Sudanese Arabic',
     'restore' => 'Original transcript',
     'startNow' => 'Start dictation',
     'unit' => 'MiB',

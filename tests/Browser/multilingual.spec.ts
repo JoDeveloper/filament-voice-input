@@ -35,23 +35,18 @@ async function configureMicrophone(page: Page) {
     }, english)
 }
 
-async function choose(page: Page, language: 'ar' | 'en' | 'ar-SD') {
+async function choose(page: Page, language: 'ar' | 'en') {
     await field(page)
         .locator('xpath=ancestor::*[@data-voice-input][1]')
         .locator('[data-voice-trigger]')
         .click()
     const select = page.locator('.fvi-inline select')
-    await expect(select.locator('option')).toHaveText([
-        'العربية',
-        'الإنجليزية',
-        'العربية الخليجية',
-        'العربية السودانية',
-    ])
+    await expect(select.locator('option')).toHaveText(['العربية', 'الإنجليزية'])
     await select.selectOption(language)
     await action(page, 'startNow').click()
 }
 
-async function record(page: Page, language: 'ar' | 'en' | 'ar-SD') {
+async function record(page: Page, language: 'ar' | 'en') {
     await choose(page, language)
     await expectInlineRecording(page)
     // Both recorded clips finish within 1.5 seconds, including the quiet lead-in.
@@ -100,10 +95,10 @@ test('switches real English and Arabic on one RTL form and reuses both caches of
     await action(page, 'insert').click()
     await expect(field(page)).toHaveValue('')
     await action(page, 'cancel').click()
-    await record(page, 'ar-SD')
-    await transcript(page).fill('رقم الحوالة صفر صفر اتنين تمانية')
+    await record(page, 'ar')
+    await transcript(page).fill('رقم المعاملة صفر صفر اثنان ثمانية')
     await action(page, 'replaceNumber').click()
-    await expect(transcript(page)).toHaveValue('رقم الحوالة 0028')
+    await expect(transcript(page)).toHaveValue('رقم المعاملة 0028')
     await action(page, 'cancel').click()
     expect(models).toEqual(['en-ru-uk.tzf.gz', 'ar.tzf.gz'])
     expect(unexpected).toEqual([])

@@ -5,11 +5,10 @@
  * directory and removed unless KEEP_SYNTHETIC_AUDIO=1 is set. The benchmark is
  * intentionally local and does not upload audio or transcripts.
  *
- * --gulf uses the Gulf regression fixture and a single ar-Gulf decoder locale.
  * --previous PATH runs the candidate and an extracted previous tree on the
  * exact same PCM in alternating order. The previous tree is read only.
  * --match-locales uses the same decoder tag and each build's own number
- * parser. Omit for historical builds that predate Gulf routing and parsing.
+ * parser. Omit for historical builds that predate number parsing.
  */
 
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -22,7 +21,6 @@ import { TinyAsrRuntime } from '../resources/js/engines/TinyAsrRuntime.ts'
 import { spokenNumbers } from '../resources/js/arabic/SpokenNumbers.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const gulf = process.argv.includes('--gulf')
 const paired = process.argv.includes('--paired')
 const matched = process.argv.includes('--match-locales')
 const previousArg = process.argv.indexOf('--previous')
@@ -30,22 +28,14 @@ if (previousArg >= 0 && (!process.argv[previousArg + 1] || process.argv[previous
     throw new Error('--previous requires the path to an extracted prior source tree')
 const previousRoot = previousArg >= 0 ? resolve(process.argv[previousArg + 1]) : null
 if (matched && !previousRoot) throw new Error('--match-locales requires --previous PATH')
-const sourceManifest = gulf ? 'tests/Fixtures/gulf-evaluation.json' : 'tests/Fixtures/arabic-benchmark.json'
+const sourceManifest = 'tests/Fixtures/arabic-benchmark.json'
 const source = JSON.parse(await readFile(resolve(root, sourceManifest), 'utf8'))
-const sentences = gulf
-    ? source.prompts.map((item) => ({
-          id: item.id,
-          text: item.text,
-          locale: 'ar-Gulf',
-          group: item.locale,
-          numericLabel: item.number,
-      }))
-    : source.sentences.map((item) => ({
-          ...item,
-          locale: /^saudi-/u.test(item.id) ? 'ar-Gulf' : 'ar',
-          group: item.id.split('-')[0],
-          numericLabel: item.id === 'msa-07' ? '12345' : item.id === 'mixed-03' ? '150000' : null,
-      }))
+const sentences = source.sentences.map((item) => ({
+    ...item,
+    locale: 'ar',
+    group: item.id.split('-')[0],
+    numericLabel: item.id === 'msa-07' ? '12345' : item.id === 'mixed-03' ? '150000' : null,
+}))
 if (!sentences.length) throw new Error(`Benchmark fixture ${sourceManifest} contains no prompts`)
 const fixtureIds = sentences.map((sentence) => sentence.id)
 if (
@@ -60,7 +50,6 @@ const voice = process.env.SYNTH_VOICE || (process.platform === 'darwin' ? 'Majed
 const ffmpeg = process.env.FFMPEG || 'ffmpeg'
 const noiseSnrDb = Number(process.env.NOISE_SNR_DB || 15)
 const noiseSeed = Number.parseInt(process.env.NOISE_SEED || '51f15eed', 16) >>> 0
-const quietTranscript = gulf
 const properNounTerms = ['المركز الوطني للنخيل والتمور', 'نخلة']
 const numberWords = new Set([
     'صفر',
@@ -446,9 +435,8 @@ try {
                         : null
                 }
                 rows.push(row)
-                const suffix = quietTranscript ? '' : `\t${candidateResult.transcript}`
                 console.log(
-                    `${sentence.id}/${scenario}\tWER ${(100 * scored.wer).toFixed(1)}%\tCER ${(100 * scored.cer).toFixed(1)}%\tRTF ${candidateResult.real_time_factor.toFixed(2)}x\t${candidateResult.realtime_speedup.toFixed(2)}x realtime${suffix}`,
+                    `${sentence.id}/${scenario}\tWER ${(100 * scored.wer).toFixed(1)}%\tCER ${(100 * scored.cer).toFixed(1)}%\tRTF ${candidateResult.real_time_factor.toFixed(2)}x\t${candidateResult.realtime_speedup.toFixed(2)}x realtime\t${candidateResult.transcript}`,
                 )
             }
             runCase('clean', audio.samples)
@@ -571,7 +559,7 @@ const summaries = {
 }
 const report = {
     kind: 'synthetic-local-speech',
-    fixture: gulf ? 'gulf-evaluation' : 'arabic-benchmark',
+    fixture: 'arabic-benchmark',
     generated_with: synthesizer,
     voice,
     audio_disposition:
@@ -579,7 +567,7 @@ const report = {
             ? 'retained outside repository by caller'
             : 'temporary files removed',
     model_language: 'ar',
-    requested_language: gulf ? 'ar-Gulf' : 'ar with Saudi vectors using ar-Gulf',
+    requested_language: 'ar',
     measured_count: measured.length,
     recorded_row_count: rows.length,
     requested_count: sentences.length,

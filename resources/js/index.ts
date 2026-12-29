@@ -19,7 +19,9 @@ function control(host: HTMLElement) {
 }
 
 function normaliseLocale(value: unknown): string {
-    return typeof value === 'string' ? value.trim().replaceAll('_', '-').toLowerCase() : ''
+    const tag = typeof value === 'string' ? value.trim().replaceAll('_', '-').toLowerCase() : ''
+    const base = tag.split('-')[0]
+    return base === 'ar' || base === 'en' ? base : tag
 }
 
 function localeMatches(candidate: unknown, wanted: string): boolean {
@@ -72,6 +74,9 @@ function boot(config: VoiceConfig) {
             (options.adapter && !extensions.fields.has(options.adapter))
         )
             return
+        // Older pages may still provide several tags for one recording language.
+        options.language = normaliseLocale(options.language) || 'ar'
+        options.languages = [...new Set((options.languages ?? []).map(normaliseLocale).filter(Boolean))]
         const wrapper = field.closest<HTMLElement>('.fi-input-wrp') || host
         const mic = el('button', 'mic')
         mic.type = 'button'

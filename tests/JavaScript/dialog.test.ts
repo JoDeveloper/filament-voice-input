@@ -7,8 +7,6 @@ const messageKeys = [
     'language',
     'arabic',
     'english',
-    'sudaneseArabic',
-    'gulfArabic',
     'privacy',
     'preparing',
     'downloading',
@@ -65,7 +63,7 @@ function messages(): Record<string, string> {
     return Object.fromEntries(messageKeys.map((key) => [key, key]))
 }
 
-function config(locale = 'ar-SA'): VoiceConfig {
+function config(locale = 'ar'): VoiceConfig {
     return {
         baseUrl: '/',
         locale,
@@ -165,7 +163,7 @@ describe('VoiceDialog public API', () => {
         expect(root.getAttribute('role')).toBe('group')
         expect(document.querySelector('dialog')).toBeNull()
         expect(root.dir).toBe('rtl')
-        expect(root.lang).toBe('ar-SA')
+        expect(root.lang).toBe('ar')
         expect(root.getAttribute('aria-labelledby')).toBe('fvi-heading')
         expect(root.getAttribute('aria-describedby')).toBe('fvi-caption')
         expect(root.querySelector('[role="alert"]')).not.toBeNull()
@@ -225,22 +223,12 @@ describe('VoiceDialog public API', () => {
         expect(root.querySelector('[data-voice-action="replaceNumber"]')).toBeNull()
     })
 
-    it('labels Sudanese and Gulf choices without changing the language passed to the engine', () => {
-        const { root, actions, dialog } = createDialog({
-            language: 'ar-SD',
-            languages: ['ar', 'ar-Gulf', 'ar-SD', 'custom'],
-        })
-        expect(root.querySelector('.fvi-language')?.textContent).toBe('sudaneseArabic')
+    it('keeps the picker limited to Arabic and English', () => {
+        const { root, dialog } = createDialog({ language: 'ar', languages: ['ar', 'en'] })
         dialog.choose()
         const select = root.querySelector<HTMLSelectElement>('select')!
-        expect([...select.options].map((option) => option.text)).toEqual([
-            'sudaneseArabic',
-            'arabic',
-            'gulfArabic',
-            'custom',
-        ])
-        root.querySelector<HTMLButtonElement>('[data-voice-action="startNow"]')!.click()
-        expect(actions.again).toHaveBeenCalledWith('ar-SD')
+        expect([...select.options].map((option) => option.value)).toEqual(['ar', 'en'])
+        expect([...select.options].map((option) => option.text)).toEqual(['arabic', 'english'])
     })
 
     it('prepares and reports actual model progress', () => {
@@ -421,12 +409,12 @@ it('offers number review when a user adds a number to an initially nonnumeric tr
     const { dialog, root, actions } = createDialog()
     dialog.review('الرقم معروف', 'الرقم معروف', false, false, false)
     const value = root.querySelector<HTMLTextAreaElement>('.fvi-transcript')!
-    value.value = 'رقم الحوالة صفر صفر اتنين تمانية'
+    value.value = 'رقم المعاملة صفر صفر اثنان ثمانية'
     value.dispatchEvent(new Event('input'))
     expect(root.dataset.numericReview).toBe('true')
     expect(root.querySelector('.fvi-warning')?.textContent).toContain('numericReview')
     root.querySelector<HTMLButtonElement>('[data-voice-action="replaceNumber"]')!.click()
-    expect(value.value).toBe('رقم الحوالة 0028')
+    expect(value.value).toBe('رقم المعاملة 0028')
     expect(actions.insert).not.toHaveBeenCalled()
     root.querySelector<HTMLButtonElement>('[data-voice-action="restore"]')!.click()
     expect(value.value).toBe('الرقم معروف')

@@ -27,7 +27,7 @@ it('installs engine assets and the verified Arabic model from a local path', fun
     expect(is_dir($source))->toBeTrue();
     expect($registry->has('ar'))->toBeTrue()
         ->and($registry->has('unknown'))->toBeFalse()
-        ->and($manager->isInstalled('ar-SA'))->toBeFalse();
+        ->and($manager->isInstalled('ar-XX'))->toBeFalse();
 
     $this->artisan('voice-input:install', [
         '--model-path' => $source,
@@ -35,7 +35,7 @@ it('installs engine assets and the verified Arabic model from a local path', fun
     ])->assertExitCode(0);
 
     $version = $registry->get('ar')['version'];
-    expect($manager->isInstalled('ar-SA'))->toBeTrue()
+    expect($manager->isInstalled('ar-XX'))->toBeTrue()
         ->and(is_file($paths->modelFile('ar', $version, 'ar.tzf.gz')))->toBeTrue()
         ->and(is_file($paths->modelFile('ar', $version, 'silero_vad.onnx.gz')))->toBeTrue();
 });

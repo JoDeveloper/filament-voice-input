@@ -109,7 +109,7 @@ describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () =
         runtime.dispose()
     })
 
-    it('can isolate a second decode on the actual Gulf ABI and return to Arabic', () => {
+    it('can finish and restart an Arabic decode without stale state', () => {
         const runtime = createRuntime()
         const samples = fixtureSamples(fixture)
         const inspect = vi
@@ -118,7 +118,7 @@ describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () =
                 expect(decode(samples)).toMatch(/الميس/)
             })
         try {
-            runtime.start('ar-Gulf')
+            runtime.start('ar')
             const events = [...runtime.push(samples), ...runtime.finish()]
             expect(textFromEvents(events)).toMatch(/الميس/)
             expect(inspect).toHaveBeenCalled()
@@ -146,7 +146,7 @@ describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () =
 
     it('rejects an invalid language and a second session while preserving the model', () => {
         const runtime = createRuntime()
-        expect(() => runtime.start('ar-SA')).toThrow()
+        expect(() => runtime.start('ar-XX')).toThrow()
         expect(() => runtime.start('ar')).not.toThrow()
         expect(() => runtime.start('ar')).toThrow()
         runtime.cancel()
@@ -293,7 +293,7 @@ describe('TinyAsrEngine worker post and terminate contract', () => {
             onProgress: vi.fn(),
             onPartial: vi.fn(),
         })
-        await engine.loadModel('ar-SA')
+        await engine.loadModel('ar-XX')
         await engine.start()
         const input = new Float32Array([1, 2])
         await engine.acceptAudio(input)

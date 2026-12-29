@@ -78,8 +78,8 @@ test('a conflicting acoustic reading requires review and keeps the first reading
     await host.evaluate((node) => {
         const options = JSON.parse(node.getAttribute('data-voice-input') ?? '{}')
         options.reviewBeforeInsert = false
-        options.language = 'ar-SA'
-        options.languages = ['ar-SA']
+        options.language = 'ar'
+        options.languages = ['ar']
         node.setAttribute('data-voice-input', JSON.stringify(options))
     })
     await trigger(target).click()

@@ -132,11 +132,11 @@ final class VoiceInputDemo extends Page
                                     ->extraInputAttributes(['dir' => 'auto'])
                                     ->rows(4)
                                     ->voiceInput()
-                                    ->voiceLanguages(['ar', 'en', 'ar-Gulf', 'ar-SD'])
+                                    ->voiceLanguages(['ar', 'en'])
                                     ->voiceReviewBeforeInsert(),
                                 Textarea::make('field_report')
                                     ->label('تقرير زيارة ميدانية')
-                                    ->voiceLanguages(['ar', 'ar-Gulf', 'ar-SD'])
+                                    ->voiceLanguages(['ar', 'en'])
                                     ->rows(4)
                                     ->voiceInput()
                                     ->voiceShowTimer()

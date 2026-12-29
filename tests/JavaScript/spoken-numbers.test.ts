@@ -3,7 +3,7 @@ import { spokenNumbers } from '../../resources/js/arabic/SpokenNumbers'
 
 describe('spokenNumbers', () => {
     it('reads explicit Arabic cardinal phrases and returns UTF-16 spans', () => {
-        expect(spokenNumbers('قيمة العقد مئة وخمسون ألف ريال سعودي')).toEqual([
+        expect(spokenNumbers('قيمة العقد مئة وخمسون ألف ريال')).toEqual([
             {
                 start: 11,
                 end: 25,
@@ -11,27 +11,6 @@ describe('spokenNumbers', () => {
                 digits: '150000',
             },
         ])
-    })
-
-    it('supports Gulf forms, attached waw and dual forms', () => {
-        expect(spokenNumbers('واثنين وثلاثمية وألفين')).toEqual([
-            { start: 0, end: 6, raw: 'واثنين', digits: '2' },
-            { start: 7, end: 15, raw: 'وثلاثمية', digits: '300' },
-            { start: 16, end: 22, raw: 'وألفين', digits: '2000' },
-        ])
-    })
-
-    it('supports conservative Sudanese colloquial forms', () => {
-        expect(spokenNumbers('السعر تلاتمية وخمسة وعشرين جنيه')).toEqual([
-            { start: 6, end: 26, raw: 'تلاتمية وخمسة وعشرين', digits: '325' },
-        ])
-        expect(spokenNumbers('العدد اتنين وتلتاشر وتمانية')).toEqual([
-            { start: 6, end: 11, raw: 'اتنين', digits: '2' },
-            { start: 12, end: 19, raw: 'وتلتاشر', digits: '13' },
-            { start: 20, end: 27, raw: 'وتمانية', digits: '8' },
-        ])
-        expect(spokenNumbers('اتناشر ألف، واتنين').map(({ digits }) => digits)).toEqual(['12000', '2'])
-        expect(spokenNumbers('تمنمية جنيه')).toEqual([{ start: 0, end: 6, raw: 'تمنمية', digits: '800' }])
     })
 
     it('recognizes digit runs while preserving leading zeroes', () => {
@@ -52,12 +31,22 @@ describe('spokenNumbers', () => {
         expect(spokenNumbers('الريال عملة محلية وريالين فقط')).toEqual([])
     })
 
-    it('handles teens, compound hundreds and large Gulf scales', () => {
+    it('handles teens, compound hundreds and large numbers', () => {
         expect(spokenNumbers('خمسة عشر')).toEqual([{ start: 0, end: 8, raw: 'خمسة عشر', digits: '15' }])
         expect(spokenNumbers('ثلاث مئة وخمسة وعشرون')).toEqual([
             { start: 0, end: 21, raw: 'ثلاث مئة وخمسة وعشرون', digits: '325' },
         ])
         expect(spokenNumbers('مليونين')).toEqual([{ start: 0, end: 7, raw: 'مليونين', digits: '2000000' }])
+    })
+
+    it.each([
+        ['تسعة', '9'],
+        ['ثلاثة وعشرون', '23'],
+        ['أربع مئة', '400'],
+        ['ثلاثة آلاف', '3000'],
+        ['ملياران', '2000000000'],
+    ])('recognizes a standard Arabic number form: %s', (text, digits) => {
+        expect(spokenNumbers(text).map((match) => match.digits)).toEqual([digits])
     })
 
     it('supports Persian digits and keeps identifier-like digit fragments out', () => {
@@ -77,20 +66,9 @@ it.each([
     ['رقم الطلب صفر صفر خمسة سبعة اثنين', '00572'],
     ['رمز التحقق صفر تسعة واحد ثلاثة', '0913'],
     ['رقم الملف ٠ ٤ ۸ ٧', '0487'],
-    ['اثنعش يوم', '12'],
-    ['المدة ثمانطعش يوم', '18'],
-    ['سبعتعش يوما', '17'],
     ['أحد عشر طلبًا', '11'],
-    ['خمسطعش ألف', '15000'],
     ['تسع مئة وأربعة عشر', '914'],
     ['مئتين وثلاثة وعشرين', '223'],
-    ['مليون وثلاثمية وخمسين ألف وسبعة', '1350007'],
-    ['مليارين وميتين ألف', '2000200000'],
-    ['تلاتين جنيه', '30'],
-    ['تمانية ألف', '8000'],
-    ['اربعتاشر يوم', '14'],
-    ['تمنتاشر يوم', '18'],
-    ['تسعتاشر يوم', '19'],
     ['مائة و خمسة و عشرون', '125'],
     ['العدد مئة وخمسون ألف ريال', '150000'],
     ['القيمة 150 ألف ريال', '150000'],
@@ -128,31 +106,6 @@ it.each([
     ['مئتي ألف وخمسة وعشرين', '200025'],
 ])('keeps the full value when a number is in a longer phrase %s', (text, expected) => {
     expect(spokenNumbers(text).map((t) => t.digits)).toEqual([expected])
-})
-
-it.each([
-    ['اتنين@example.com', []],
-    ['KPI-تلاتة', []],
-    ['الوقت 12:30 وتمانية', [{ raw: 'وتمانية', digits: '8' }]],
-    ['السعر 12.75 ألف وتلاتمية', [{ raw: 'وتلاتمية', digits: '300' }]],
-])('keeps Sudanese number-looking fragments protected: %s', (text, expected) => {
-    expect(spokenNumbers(text).map(({ raw, digits }) => ({ raw, digits }))).toEqual(expected)
-})
-
-it.each([
-    ['رقم الموبايل صفر تسعة تلاتة اتنين', '0932'],
-    ['رقم الحوالة هو صفر صفر اتنين تمانية', '0028'],
-    ['رقم الجوال صفر خمسة ثنتين ثمان', '0528'],
-    ['رقم التلفون صفر تمانية ستة سبعة', '0867'],
-    ['رقم المعاملة هو صفر سبعه اثنين اثنين', '0722'],
-    ['اثنطعش ألف وخمسمية', '12500'],
-    ['ثلاثطاش ألف', '13000'],
-    ['أربعطاش', '14'],
-    ['ستاشر', '16'],
-    ['ثمنطعش', '18'],
-    ['تسعطاش', '19'],
-])('parses the full dialect number in %s', (text, digits) => {
-    expect(spokenNumbers(text).map((match) => match.digits)).toEqual([digits])
 })
 
 it('never interprets the colloquial fraction two thirds as thirty', () => {

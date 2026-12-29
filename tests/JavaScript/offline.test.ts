@@ -65,7 +65,7 @@ async function manifest(): Promise<AssetManifest> {
         models: {
             ar: {
                 version: 'r1',
-                languages: ['ar', 'ar-Gulf'],
+                languages: ['ar'],
                 model: await descriptor('ar.tzf.gz', assets.model),
                 vad: await descriptor('silero_vad.onnx.gz', assets.vad),
             },
@@ -113,10 +113,10 @@ describe('OfflineAssetManager', () => {
             language: 'ar',
         })
 
-        expect(manager.model('ar-SA')).toMatchObject({ id: 'ar', language: 'ar-Gulf' })
+        expect(manager.model('ar-XX')).toMatchObject({ id: 'ar', language: 'ar' })
         expect((await manager.status()).status).toBe('missing')
-        await manager.install('ar-SA')
-        expect((await manager.status('ar-Gulf')).status).toBe('ready')
+        await manager.install('ar-XX')
+        expect((await manager.status('ar')).status).toBe('ready')
         await manager.remove('ar')
         expect((await manager.status()).status).toBe('missing')
         await manager.install()

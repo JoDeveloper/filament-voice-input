@@ -56,7 +56,7 @@ async function manifest(): Promise<AssetManifest> {
         models: {
             ar: {
                 version: 'r1',
-                languages: ['ar', 'ar-Gulf'],
+                languages: ['ar'],
                 model: await descriptor('ar.tzf.gz', assets.model),
                 vad: await descriptor('silero_vad.onnx.gz', assets.vad),
             },
@@ -94,35 +94,12 @@ describe('ModelManager', () => {
         Reflect.deleteProperty(globalThis, 'caches')
     })
 
-    it('maps regional Arabic locales to the pinned Arabic model', async () => {
+    it('maps Arabic locale tags to the pinned Arabic model', async () => {
         const value = await manifest()
         const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value, language: 'ar' })
-        for (const tag of ['ar-SA', 'AR_kw', 'ar-AE', 'ar-QA', 'ar-OM', 'ar-BH', 'ar-Arab-SA'])
-            expect(manager.resolve(tag)).toMatchObject({ id: 'ar', language: 'ar-Gulf' })
+        for (const tag of ['ar-XX', 'AR_xx', 'ar-Arab-XX', 'ar-XX-u-nu-arab'])
+            expect(manager.resolve(tag)).toMatchObject({ id: 'ar', language: 'ar' })
         expect(manager.resolve('ar')).toMatchObject({ id: 'ar', language: 'ar' })
-        expect(manager.resolve('ar-JO')).toMatchObject({ id: 'ar', language: 'ar' })
-        value.models.ar.languages.push('ar-SA')
-        expect(manager.resolve('ar-SA').language).toBe('ar-SA')
-        value.models.ar.languages = ['ar']
-        expect(manager.resolve('ar-SA').language).toBe('ar')
-        value.models.ar.languages.push('ar-Gulf')
-        expect(manager.resolve('ar-Gulf')).toMatchObject({ id: 'ar', language: 'ar-Gulf' })
-    })
-
-    it('keeps Sudanese and Gulf region selection for Arabic script and numbering variants', async () => {
-        const value = await manifest()
-        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value })
-        expect(manager.resolve('ar-SD').language).toBe('ar')
-        value.models.ar.languages.push('ar-SD')
-        for (const tag of ['ar-SD', 'AR_sd', 'ar-Arab-SD', 'ar-SD-u-nu-arab', 'ar_Arab_SD_u_nu_latn'])
-            expect(manager.resolve(tag)).toMatchObject({ id: 'ar', language: 'ar-SD' })
-        expect(manager.resolve('ar-SA-u-nu-latn').language).toBe('ar-Gulf')
-        expect(manager.resolve('ar-Arab-SA').language).toBe('ar-Gulf')
-        expect(manager.resolve('ar-Arab-SS').language).toBe('ar')
-        expect(manager.resolve('ar-SDanything').language).toBe('ar')
-        value.models.ar.languages.push('ar-SA', 'ar-Arab-SD')
-        expect(manager.resolve('ar-SA-u-nu-latn').language).toBe('ar-SA')
-        expect(manager.resolve('ar-Arab-SD').language).toBe('ar-Arab-SD')
     })
 
     it('reports missing without downloading', async () => {
@@ -265,7 +242,7 @@ describe('ModelManager', () => {
         const secondProgress: number[] = []
         const [first, second] = await Promise.all([
             manager.load('ar', { cache: false, onProgress: (loaded) => firstProgress.push(loaded) }),
-            manager.load('ar-SA', { cache: false, onProgress: (loaded) => secondProgress.push(loaded) }),
+            manager.load('ar-XX', { cache: false, onProgress: (loaded) => secondProgress.push(loaded) }),
         ])
         expect(firstProgress.at(-1)).toBe(5)
         expect(secondProgress.at(-1)).toBe(5)
@@ -297,7 +274,7 @@ describe('ModelManager', () => {
         const firstController = new AbortController()
         const secondController = new AbortController()
         const first = manager.load('ar', { cache: false, signal: firstController.signal })
-        const second = manager.load('ar-SA', { cache: false, signal: secondController.signal })
+        const second = manager.load('ar-XX', { cache: false, signal: secondController.signal })
         await new Promise((resolve) => setTimeout(resolve, 0))
         firstController.abort()
         await expect(first).rejects.toMatchObject({ code: 'aborted' })
@@ -328,7 +305,7 @@ describe('ModelManager', () => {
         const firstController = new AbortController()
         const secondController = new AbortController()
         const first = manager.load('ar', { cache: false, signal: firstController.signal })
-        const second = manager.load('ar-SA', { cache: false, signal: secondController.signal })
+        const second = manager.load('ar-XX', { cache: false, signal: secondController.signal })
         await new Promise((resolve) => setTimeout(resolve, 0))
         firstController.abort()
         await expect(first).rejects.toMatchObject({ code: 'aborted' })
@@ -583,7 +560,7 @@ it('shares one download across callers without sharing transferable buffers', as
     const manager = new ModelManager({ baseUrl: '/voice', manifest: await manifest() })
     const [a, b] = await Promise.all([
         manager.load('ar', { cache: false }),
-        manager.load('ar-SA', { cache: false }),
+        manager.load('ar-XX', { cache: false }),
     ])
     expect(request).toHaveBeenCalledTimes(5)
     structuredClone(a.model, { transfer: [a.model] })

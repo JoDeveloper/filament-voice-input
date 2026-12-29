@@ -12,8 +12,6 @@ export type RecognitionEvent =
 
 const RATE = 16_000
 const ENGLISH_LEAD_IN = 0.4
-const GULF_WORDS =
-    'وش شنو شلون وين ليش الحين بكرة باكر زين واجد وايد خلاص أبشر تكفى ودي أبغى عندكم خلونا خلنا'
 
 /** Keep only recent PCM. Times on committed words are absolute, in seconds. */
 export class IdentifierWindow {
@@ -142,13 +140,6 @@ interface Exports {
         err: number,
         n: number,
     ): number
-    tinyasr_session_set_context(
-        session: number,
-        title: number,
-        description: number,
-        caption: number,
-        score: number,
-    ): void
     tinyasr_file_new(model: number, lang: number, beam: number, err: number, n: number): number
     tinyasr_file_push(file: number, ptr: number, count: number): void
     tinyasr_file_finish(file: number): void
@@ -205,15 +196,7 @@ export class TinyAsrRuntime {
         if (!this.model || this.session || !/^[a-zA-Z0-9_-]+$/.test(language)) throw new Error('conflict')
         this.session = this.withBytes(this.encoder.encode(language + '\0'), (l) =>
             this.withBytes(new Uint8Array(512), (e) =>
-                this.api.tinyasr_session_new(
-                    this.model,
-                    l,
-                    this.api.tinyasr_clock(),
-                    language === 'ar-Gulf' ? 4 : 1,
-                    0,
-                    e,
-                    512,
-                ),
+                this.api.tinyasr_session_new(this.model, l, this.api.tinyasr_clock(), 1, 0, e, 512),
             ),
         )
         if (!this.session) throw new Error('language')
@@ -224,18 +207,6 @@ export class TinyAsrRuntime {
             // frames. Give the English decoder silence as left context.
             try {
                 this.push(new Float32Array(RATE * ENGLISH_LEAD_IN))
-            } catch (error) {
-                this.cancel()
-                throw error
-            }
-        }
-        // The relaxed build reserves the larger search for final passes.
-        // Hints apply only to Gulf speech and never include form data.
-        if (language === 'ar-Gulf') {
-            try {
-                this.withBytes(this.encoder.encode(GULF_WORDS + '\0'), (p) =>
-                    this.api.tinyasr_session_set_context(this.session, 0, p, 0, 1.3),
-                )
             } catch (error) {
                 this.cancel()
                 throw error

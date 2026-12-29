@@ -43,7 +43,7 @@ const browser = await chromium.launch({
 
 async function run(build, mode) {
     const manifest = JSON.parse(await readFile(resolve(build, 'manifest.json'), 'utf8'))
-    const page = await browser.newPage({ locale: 'ar-SA', viewport: { width: 1360, height: 950 } })
+    const page = await browser.newPage({ locale: 'ar', viewport: { width: 1360, height: 950 } })
     const errors = []
     const downloads = []
     const binaries = []

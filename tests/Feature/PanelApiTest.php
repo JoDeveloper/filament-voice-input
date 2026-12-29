@@ -25,7 +25,7 @@ function panelApiOptions(Field $field): array
 
 it('exposes all panel defaults through the fluent plugin API', function (): void {
     $plugin = VoiceInputPlugin::make()
-        ->language('ar-SA')
+        ->language('ar')
         ->offline(false)
         ->showWaveform(false)
         ->showTimer(false)
@@ -39,7 +39,7 @@ it('exposes all panel defaults through the fluent plugin API', function (): void
     expect($panel->getPlugins()['filament-voice-input'])->toBe($plugin)
         ->and($plugin->getId())->toBe('filament-voice-input')
         ->and($plugin->defaults())->toMatchArray([
-            'language' => 'ar-SA',
+            'language' => 'ar',
             'offline' => false,
             'showWaveform' => false,
             'showTimer' => false,
