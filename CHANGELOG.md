@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.1 · 2026-12-29
+
+- Try voice-to-form in the [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos. Dictate or load an example, review the four product fields and choose which values to apply. Single-field dictation is still available.
+- Pin all GitHub Actions to commit SHAs and schedule weekly Dependabot updates with a cooldown.
+- Update the demo application's locked versions of Livewire, CommonMark, EmailValidator and Nette PHP Generator.
+- Exclude the library lockfile, demos, tests and development files from Composer downloads. The full source ZIP includes the examples and build tools.
+- Publish immutable GitHub releases starting with v0.4.1.
+
+**Upgrading from 0.4.0** — update the Composer package. The runtime and speech models are unchanged.
+
 ## 0.4.0 · 2026-12-29
 
 - Add voice-to-form for declared text, integer and decimal fields. Review proposed changes before applying them, using the existing voice input package and panel plugin.

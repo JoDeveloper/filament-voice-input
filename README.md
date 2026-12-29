@@ -4,7 +4,7 @@
 [![Filament 4 and 5](https://img.shields.io/badge/Filament-4.x%20%7C%205.x-f59e0b)](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md)
 [![PHP](https://img.shields.io/packagist/php-v/jodeveloper/filament-voice-input?label=PHP&color=6478bb)](https://packagist.org/packages/jodeveloper/filament-voice-input)
 
-Dictate in **Arabic or English** directly into Filament `TextInput` and `Textarea` fields. TinyASR transcribes speech in the browser, so audio stays on the device.
+Fill several Filament fields from one recording or dictate into a single `TextInput` or `Textarea` in **Arabic or English**. TinyASR transcribes speech in the browser, so audio stays on the device.
 
 [**Try the demo**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md)
 
@@ -21,7 +21,7 @@ Use [PHP 8.3+ and Filament 4 or 5](https://github.com/JoDeveloper/filament-voice
 Run these commands from your Laravel project root. Composer installs the package. Artisan publishes the browser files and downloads both language models.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.0'
+composer require 'jodeveloper/filament-voice-input:^0.4.1'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -69,7 +69,7 @@ By default, ordinary text goes straight into the field when recording ends. You 
 
 ## Fill multiple fields by voice
 
-Version 0.4.0 lets you fill several fields from one recording in Arabic or English.
+Try [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) or [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) without a microphone. Choose **Use example**, then **Review fields**. Check the name, price, quantity and notes, then choose **Apply selected**. Replacing an existing value takes an extra check.
 
 In the [voice-to-form example](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.md), say “Name Rose, price 12, quantity 3” to fill three fields. Review the values, apply the changes you want, then save the form.
 

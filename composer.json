@@ -1,6 +1,6 @@
 {
     "name": "jodeveloper/filament-voice-input",
-    "description": "Multilingual voice input for Filament forms with local TinyASR WebAssembly and offline model caching",
+    "description": "Fill Filament forms or dictate into individual fields in Arabic or English with on-device TinyASR and offline model caching",
     "type": "library",
     "homepage": "https://github.com/JoDeveloper/filament-voice-input",
     "authors": [
@@ -37,5 +37,5 @@
             "python3 -B scripts/verify.py"
         ]
     },
-    "archive": {"exclude":["/.work", "/vendor", "/node_modules", "/examples/demo/vendor", "/examples/demo/.env", "/test-results", "/release"]}
+    "archive": {"exclude":["/.work", "/vendor", "/node_modules", "/composer.lock", "/.github", "/docs", "/examples", "/tests", "/test-results", "/release"]}
 }

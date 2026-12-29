@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
-ZIP = OUT / "filament-voice-input-0.4.0.zip"
+ZIP = OUT / "filament-voice-input-0.4.1.zip"
 
 
 def source_files():
@@ -21,7 +21,7 @@ def source_files():
             raise ValueError(f"Expected regular source file: {name}")
         forbidden = {"vendor", "node_modules", ".work", ".git", "release", "test-results",
                      ".env", ".idea", ".vscode", "__pycache__", "playwright-report"}
-        if (forbidden.intersection(path.parts)
+        if (name == "composer.lock" or forbidden.intersection(path.parts)
                 or path.suffix in {".key", ".log", ".sqlite", ".pem"}
                 or name.endswith((".tzf.gz", ".onnx.gz"))
                 or (path.name.startswith(".env") and path.name != ".env.example")

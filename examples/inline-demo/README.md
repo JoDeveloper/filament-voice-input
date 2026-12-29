@@ -1,8 +1,10 @@
-# Inline voice demo
+# Voice-to-form and dictation demo
 
 [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [العربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording)
 
-The builder renders two Filament fields with Blade and copies the package runtime and verified models. The browser runs TinyASR locally. The page has no form submission endpoint. Only the static output and the model-serving Worker are deployed. The Laravel demo stays local.
+Choose **Use example**, **Review fields**, then **Apply selected** to fill a product name, price, quantity and notes. Switch the dictation language to try the second example or speak into the microphone. Existing values require an explicit selection to replace them. [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) shows dictation and Undo in a text input and a textarea.
+
+The builder renders the Laravel demo's voice-to-form component and two Filament fields with Blade. The Worker serves static files and verified models. TinyASR runs in the browser. Saving shows a snapshot on the page and sends no form data to a server.
 
 ## Run locally
 
@@ -24,7 +26,7 @@ npx playwright install chromium
 node examples/inline-demo/verify.mjs
 ```
 
-The checks feed recorded English and Arabic speech into Chromium, verify both fields and Undo, play the video and check for unexpected network requests. Pass a deployed HTTPS origin as the first argument to test a public build.
+The checks feed recorded English and Arabic speech into the draft and both individual fields. They also exercise sample review, selective replacement, local saving, reset, Undo and video playback, and check for unexpected requests. Pass a deployed HTTPS origin as the first argument to test a public build. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium browser.
 
 ## Recording
 
