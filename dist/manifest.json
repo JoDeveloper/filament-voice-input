@@ -58,8 +58,8 @@
     },
     "js": {
       "file": "voice-input.js",
-      "bytes": 104660,
-      "sha256": "c3862814e068a4dfa71a03e95b35a15fe011d1c0d5086fe8cac758b8bc129077"
+      "bytes": 116666,
+      "sha256": "56e376e78df0aa88741108d1d1406df4d6c1d9fc2bd5cbf436f48904ca2b3f6b"
     },
     "worker": {
       "file": "tinyasr-worker.js",
@@ -73,8 +73,8 @@
     },
     "css": {
       "file": "voice-input.css",
-      "bytes": 17705,
-      "sha256": "168f9ab5d4758f87fe7cc3807125ff8156cb8dbeb361c975e7a8c03781984fc2"
+      "bytes": 21088,
+      "sha256": "106f0bdf8766ec5417fc2a591dc8057896a466acc38e5b3b05fd844c274b2166"
     }
   }
 }

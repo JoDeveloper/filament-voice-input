@@ -1,6 +1,7 @@
 @import './diagnostics.css';
 @import './waveform.css';
 @import './preview.css';
+@import './voice-to-form.css';
 
 :is(.fvi-inline,.fvi-toast,.fvi-mic) {
     --fvi-fg: var(--gray-950,#111827);
