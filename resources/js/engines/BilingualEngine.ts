@@ -28,6 +28,43 @@ function isolateValue(samples: Float32Array) {
     return value.length >= RATE * 0.25 ? value : samples
 }
 
+// Decoder word timestamps often include the end of a field label and the
+// start of the next one. When speech has a brief dip at either boundary, use
+// it to isolate the value before the short second-pass decode.
+function snapValueEdges(samples: Float32Array, wide = false) {
+    const window = RATE * 0.01
+    const step = RATE * 0.005
+    const duration = samples.length / RATE
+    function nearest(target: number, radius: number) {
+        let best: number | undefined
+        let energyBest = 0.005 ** 2
+        for (
+            let start = Math.max(0, Math.floor((target - radius) * RATE));
+            start + window <= samples.length && start / RATE <= target + radius;
+            start += step
+        ) {
+            let energy = 0
+            for (let i = start; i < start + window; i++) energy += samples[i] ** 2
+            energy /= window
+            if (energy < energyBest) {
+                energyBest = energy
+                best = start + window / 2
+            }
+        }
+        return best
+    }
+    // Search close to the recognizer's label boundaries. A wider search can
+    // mistake a stop consonant inside a short name for its onset or end.
+    const start = nearest(wide ? 0.22 : 0.08, wide ? 0.18 : 0.12)
+    const end = nearest(duration - (wide ? 0.09 : 0.04), wide ? 0.19 : 0.06)
+    // A trailing label may already have started before its timestamp.
+    // Back off one decoder frame only on the first read of a short value.
+    const from = start ?? 0
+    const backoff = !wide && duration <= 1.5 ? RATE * 0.04 : 0
+    const to = end ?? samples.length - backoff
+    return to - from >= RATE * 0.25 ? samples.subarray(from, to) : samples
+}
+
 /** Both workers receive the same microphone frames. Only short field spans are decoded again. */
 export class BilingualEngine implements SpeechEngine {
     private readonly engines: Record<Language, TinyAsrEngine>
@@ -36,6 +73,7 @@ export class BilingualEngine implements SpeechEngine {
     private signal?: AbortSignal
     private audio?: Float32Array
     private length = 0
+    private heardSpeech = false
     maxDuration = 180
     fields: VoiceField[] = []
 
@@ -113,11 +151,34 @@ export class BilingualEngine implements SpeechEngine {
     async acceptAudio(samples: Float32Array) {
         if (this.active.length === 2) {
             const maximum = this.maximumSamples()
+            // Variable microphone warm-up time can shift a short word into
+            // another decoder frame. Keep the same pre-roll for both models
+            // and their timestamps. Never trim silence once speech begins.
+            const waiting = !this.heardSpeech
+            if (waiting) {
+                const onset = samples.findIndex((value) => Math.abs(value) >= 0.005)
+                const quiet = onset < 0 ? samples.length : onset
+                const preRoll = Math.min(maximum, RATE * 0.31)
+                const drop = Math.max(0, this.length + quiet - preRoll)
+                if (drop && drop < this.length) this.audio?.copyWithin(0, drop, this.length)
+                this.length = Math.max(0, this.length - drop)
+                samples = samples.subarray(Math.max(0, quiet - preRoll))
+                this.heardSpeech = onset >= 0
+            }
             const count = Math.min(samples.length, Math.max(0, maximum - this.length))
             if (count > 0) {
                 this.ensureAudioCapacity(this.length + count)
                 this.audio?.set(samples.subarray(0, count), this.length)
                 this.length += count
+            }
+            if (waiting) {
+                if (!this.heardSpeech) return
+                if (this.audio && this.length > count) {
+                    // The workers copy input before dispatch. Send retained
+                    // pre-roll first, even if this frame exceeds the replay cap.
+                    const lead = this.audio.subarray(0, this.length - count)
+                    await Promise.all(this.active.map((lang) => this.engines[lang].acceptAudio(lead)))
+                }
             }
         }
         await Promise.all(this.active.map((lang) => this.engines[lang].acceptAudio(samples)))
@@ -173,13 +234,30 @@ export class BilingualEngine implements SpeechEngine {
                 async ({ start, end, language, empty }) => {
                     this.signal?.throwIfAborted()
                     if (end * RATE > this.length) return
-                    const section = isolateValue(
-                        audio.subarray(Math.round(start * RATE), Math.round(end * RATE)),
-                    )
+                    const raw = audio.subarray(Math.round(start * RATE), Math.round(end * RATE))
+                    const value = isolateValue(raw)
+                    const section = snapValueEdges(value)
                     const detected = await this.engines.en.detect(section)
                     this.signal?.throwIfAborted()
-                    if (!detected || (detected === language && !empty)) return
-                    return this.engines[detected].decodeSection(section)
+                    const selected = detected ?? (empty ? (language === 'ar' ? 'en' : 'ar') : undefined)
+                    if (!selected || (selected === language && !empty)) return
+                    const decoded = await this.engines[selected].decodeSection(section)
+                    this.signal?.throwIfAborted()
+                    // Internal punctuation in a sub-second name can mark the
+                    // following label leaking into the English reading.
+                    const possibleOverlap =
+                        empty && selected === 'en' && section.length < RATE && /[,.;!?]\s/u.test(decoded)
+                    if (decoded && !possibleOverlap) return decoded
+                    const retry = snapValueEdges(value, true)
+                    if (retry.byteOffset !== section.byteOffset || retry.length !== section.length) {
+                        const retried = await this.engines[selected].decodeSection(retry)
+                        this.signal?.throwIfAborted()
+                        if (retried) return retried
+                    }
+                    if (decoded) return decoded
+                    if (!empty || selected !== language) return
+                    const other = language === 'ar' ? 'en' : 'ar'
+                    return this.engines[other].decodeSection(section)
                 },
             )
             this.signal?.throwIfAborted()
@@ -193,6 +271,7 @@ export class BilingualEngine implements SpeechEngine {
         this.audio?.fill(0)
         this.audio = undefined
         this.length = 0
+        this.heardSpeech = false
     }
 
     async cancel() {

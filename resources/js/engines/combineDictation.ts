@@ -1,72 +1,20 @@
-import { requiresNumericReview } from '../languages/TextProcessor'
 import type { Language, Reading } from '../voice-to-form/bilingual'
 import type { Word } from './TinyAsrRuntime'
 import { TranscriptManager } from './TranscriptManager'
-
-const RATE = 16_000
-const FRAME = RATE / 100
-type Span = { start: number; end: number }
-type TimedWord = Word & Span
-
-/** Prefer the middle of a pause. If speech runs together, use the gaps in
- * the primary decoder's word times, including a missed first or last word. */
-function boundaries(audio: Float32Array, words: readonly TimedWord[]) {
-    const duration = audio.length / RATE
-    const cuts = [0]
-    let last = 0
-    for (let i = 0; i + FRAME <= audio.length; i += FRAME) {
-        let energy = 0
-        for (let j = i; j < i + FRAME; j++) energy += audio[j] ** 2
-        if (energy < FRAME * 0.005 ** 2) continue
-        const midpoint = (last + i) / (2 * RATE)
-        if (last && i - last >= FRAME * 8 && midpoint - cuts.at(-1)! >= 0.36 && duration - midpoint >= 0.36)
-            cuts.push(midpoint)
-        last = i + FRAME
-    }
-    cuts.push(duration)
-    function insert(time: number) {
-        if (time > 0 && time < duration && !cuts.some((c) => Math.abs(time - c) < 0.42)) cuts.push(time)
-    }
-    let end = 0
-    for (const word of words) {
-        if (word.start - end >= 0.72) {
-            if (end) insert(end + 0.1)
-            insert(word.start - 0.1)
-        }
-        end = word.end
-    }
-    if (last / RATE - end >= 0.48) insert(end + 0.1)
-    // Sustained speech may contain no pauses. Use actual word onsets to
-    // split longer passages without chopping through a word or a spoken ID.
-    for (const [index, word] of words.entries()) {
-        if (word.start < 0.6 || word.start >= duration - 0.6) continue
-        const previous = words[index - 1]
-        const afterWord =
-            previous &&
-            word.start - previous.end > 0.2 &&
-            cuts.some((c) => Math.abs(c - previous.start) < 0.06)
-        if (afterWord && word.start - previous.start >= 0.68) insert(word.start - 0.1)
-        else if (!cuts.some((c) => Math.abs(c - word.start) < 0.8)) insert(word.start)
-    }
-    return cuts.sort((a, b) => a - b)
-}
+import { RATE, boundaries, connector, protectedWords, type TimedWord, type Span } from './dictationBoundaries'
 
 type Detector = (samples: Float32Array) => Promise<Language | undefined>
 type Decoder = (language: Language, samples: Float32Array) => Promise<string>
-type Phrase = Span & { language: Language }
-
-function protectedWords(words: readonly Word[]) {
-    if (!words.length) return false
-    const text = TranscriptManager.wordsToText(words)
-    return (
-        words.some((w) => w.originalText !== undefined) ||
-        requiresNumericReview(text, text, 'ar') ||
-        requiresNumericReview(text, text, 'en')
-    )
-}
+type Phrase = Span & { language: Language; recover: boolean; link: boolean }
 
 function inSpan(word: Word, span: Span) {
     return word.start !== undefined && word.start >= span.start - 0.06 && word.start < span.end - 0.06
+}
+
+function sameNumbers(left: string, right: string) {
+    const numbers = (value: string) => value.match(/\p{N}+(?:[.,٫٬]\p{N}+)*/gu)?.join(' ')
+    const expected = numbers(left)
+    return !!expected && expected === numbers(right)
 }
 
 function sameStart(text: string, word: string) {
@@ -85,8 +33,9 @@ async function phrases(
     preferred: Language,
     alternative: Reading,
     detect: Detector,
+    decode: Decoder,
 ) {
-    const cuts = boundaries(audio, words)
+    const { cuts, links, omissions, voicedUntil } = boundaries(audio, words, primary, alternative)
     const result: Phrase[] = []
     if (cuts.length === 2 && words.length > 1) return result
     for (let i = 1; i < cuts.length; i++) {
@@ -95,11 +44,14 @@ async function phrases(
         const span = { start, end }
         const current = words.filter((word) => inSpan(word, span))
         const missing = !current.length
-        let language = await detect(samples(audio, start, Math.min(start + 8, end)))
+        const section = samples(audio, start, Math.min(start + 8, end))
+        if (missing && !section.some((v) => Math.abs(v) >= 0.005)) continue
+        let language = await detect(section)
         // A single isolated word is too short for reliable language ID. When
         // both workers agree the entire sound was short, let the locale break the tie.
         if (
             preferred !== primary &&
+            (!language || words.length === 1) &&
             current.length === 1 &&
             alternative.words.some(
                 (word) =>
@@ -118,15 +70,84 @@ async function phrases(
         ) {
             language = preferred
         }
-        if (!language && end - start >= 0.5 && end - start <= 2.5) {
-            // In a gap, try the core of the word and then a little more context.
-            // For an ambiguous name heard by both models, prefer the field locale.
-            if (missing) {
-                language = await detect(samples(audio, start + 0.1, end - 0.1))
-                if (!language || language === primary)
-                    language = await detect(samples(audio, start - 0.1, end + 0.1))
-            }
+        // If both word timings and the waveform suggest a missing word,
+        // confirm that English still has no reading before trying Arabic.
+        if (
+            missing &&
+            language === 'en' &&
+            omissions.has(start) &&
+            end - start >= 0.5 &&
+            end - start <= 1.2
+        ) {
+            const core = await detect(samples(audio, start + 0.1, end - 0.1))
+            if (core === 'ar' || (!core && !(await decode('en', section)))) language = 'ar'
         }
+        if (!language && missing && end - start >= 0.5 && end - start <= 2.5) {
+            // In a gap, try the core of the word and then a little more context.
+            language = await detect(samples(audio, start + 0.1, end - 0.1))
+            if (!language || language === primary)
+                language = await detect(samples(audio, start - 0.1, end + 0.1))
+        }
+        if (
+            !language &&
+            primary === 'en' &&
+            i === 1 &&
+            current.length === 1 &&
+            voicedUntil - words.at(-1)!.end > 1 &&
+            alternative.words.some((w) => inSpan(w, span))
+        ) {
+            language = await detect(samples(audio, start + 0.15, end))
+        }
+        if (
+            primary === 'ar' &&
+            current.length === 1 &&
+            (connector(current[0].text) ||
+                (words.length === 1 &&
+                    alternative.words.length === 1 &&
+                    (alternative.words[0].end ?? 0) - current[0].end >= 0.65 &&
+                    end < voicedUntil - 0.5))
+        )
+            language = primary
+        const after = start >= words.at(-1)!.end
+        // Keep a voiced but untranscribed ending separate, even when its
+        // language matches the preceding name. Otherwise it is never read.
+        const recover =
+            missing &&
+            after &&
+            voicedUntil - start >= 0.65 &&
+            end - start >= 0.65 &&
+            !protectedWords([words.at(-1)!])
+        const link =
+            !language &&
+            ((missing && (primary === 'en' || links.has(start))) ||
+                (current.length === 1 && current[0].end > end + 0.5)) &&
+            i > 1 &&
+            end - start < 0.55 &&
+            voicedUntil - end >= 0.65
+        if (link) language = 'ar'
+        if (!language && primary === 'ar' && missing && end - start >= 0.3 && end - start <= 0.75) {
+            const idx = words.findIndex((word) => word.start >= end - 0.06)
+            const before = words[idx - 1]
+            const next = words[idx]
+            if (
+                before &&
+                next &&
+                before.end <= start &&
+                next.start - before.end >= (connector(next.text) ? 0.55 : 0.68) &&
+                !protectedWords([before, next])
+            )
+                language = 'en'
+        }
+        // Very short word endings can be tagged as a different language in
+        // isolation. Keep the final word when the second worker heard nothing.
+        if (
+            language !== primary &&
+            current.length === 1 &&
+            current[0] === words.at(-1) &&
+            !alternative.words.some((w) => inSpan(w, span)) &&
+            words.length > 1
+        )
+            language = primary
         if (!language) continue
         const last = result.at(-1)
         // A short gap before a switch can contain the first part of the name.
@@ -134,6 +155,7 @@ async function phrases(
         const gap = cuts[i - 2]
         if (
             language !== primary &&
+            !last?.link &&
             last?.language === primary &&
             last.end === start &&
             start - gap <= 0.75 &&
@@ -143,10 +165,69 @@ async function phrases(
             last.end = gap
             span.start = gap
         }
-        if (last?.language === language && last.end === start) last.end = end
-        else result.push({ ...span, language })
+        if (!recover && !link && !last?.link && last?.language === language && last.end === start)
+            last.end = end
+        else result.push({ ...span, language, recover, link })
     }
     return result
+}
+
+// Allow a truncated product model to gain its suffix only when the
+// number is unchanged. Never reinterpret an alternate numeric reading.
+function canExtendNumber(words: readonly Word[]) {
+    return (
+        words.some((word) => /\d/u.test(word.text)) && words.every((word) => word.originalText === undefined)
+    )
+}
+
+function selectPrimary(readings: Record<Language, Reading>, initial: Language, uncertain: boolean): Language {
+    if (!readings[initial].text) return initial === 'ar' ? 'en' : 'ar'
+    if (initial === 'ar' || !readings.ar.text) return initial
+    const leading = readings.en.words
+    const surrounding = readings.ar.words
+    if (!leading.length || !surrounding.length) return initial
+    // A name can dominate the language score even if the Arabic worker
+    // recovered both the beginning and the end of the sentence.
+    if (leading[0].start === undefined || surrounding[0].start === undefined) return initial
+    const offset = leading[0].start - surrounding[0].start
+    const tail = (surrounding.at(-1)?.end ?? 0) - (leading.at(-1)?.end ?? Infinity)
+    const repeated = leading.some(
+        (word, i) =>
+            i > 0 &&
+            sameStart(word.text, leading[i - 1].text) &&
+            word.start !== undefined &&
+            word.start === leading[i - 1].end,
+    )
+    // The English worker may see more words when two product names
+    // surround an Arabic connector. Keep the complete Arabic frame.
+    const linked = surrounding.length >= 3 && surrounding.slice(1, -1).some((word) => connector(word.text))
+    const coversSentence =
+        (surrounding.length > leading.length || (repeated && surrounding.length > 1) || linked) &&
+        (offset >= (uncertain || linked ? 0.35 : 0.6) ||
+            (uncertain && tail > 1 && surrounding.some((word) => connector(word.text)))) &&
+        (surrounding.at(-1)?.end ?? 0) >= (leading.at(-1)?.start ?? Infinity)
+    // On a tie the locale alone can discard the words joining two names.
+    // Also recover a leading Arabic phrase missing from the English pass.
+    const hasFrame =
+        (uncertain &&
+            linked &&
+            surrounding.filter((word) => connector(word.text)).length >= 2 &&
+            tail >= 0) ||
+        (surrounding.length >= 2 && offset >= (uncertain ? 0.35 : 1) && tail >= -0.3)
+    if ((coversSentence || hasFrame) && (!protectedWords(leading) || canExtendNumber(leading))) return 'ar'
+    // A single English phonetic spelling may span two words. Anchor
+    // on the shorter aligned Arabic word and check the remainder.
+    if (
+        leading.length === 1 &&
+        surrounding.length === 1 &&
+        Math.abs(offset) <= 0.2 &&
+        leading[0].end !== undefined &&
+        surrounding[0].end !== undefined &&
+        tail <= -0.65 &&
+        !protectedWords(leading)
+    )
+        return 'ar'
+    return initial
 }
 
 export async function combineDictation(
@@ -156,8 +237,11 @@ export async function combineDictation(
     detect: Detector,
     decode: Decoder,
 ) {
-    const detected = (await detect(audio.subarray(0, RATE * 8))) ?? preferred
-    const primary = readings[detected].text ? detected : detected === 'ar' ? 'en' : 'ar'
+    const detected = await detect(audio.subarray(0, RATE * 8))
+    const initial = detected ?? preferred
+    const primary = selectPrimary(readings, initial, !detected)
+    const numericFallback =
+        initial !== primary && protectedWords(readings[initial].words) ? readings[initial] : undefined
     const other = primary === 'ar' ? 'en' : 'ar'
     const main = readings[primary]
     const words = main.words
@@ -171,11 +255,11 @@ export async function combineDictation(
                 word.start >= 0,
         )
     )
-        return main
+        return numericFallback ?? main
 
     const alternative = readings[other]
-    const timeline = await phrases(audio, words, primary, preferred, alternative, detect)
-    if (!timeline.some((p) => p.language === other)) return main
+    const timeline = await phrases(audio, words, primary, preferred, alternative, detect, decode)
+    if (!timeline.some((p) => p.language === other || p.recover || p.link)) return numericFallback ?? main
     const output: Word[] = []
     let index = 0
     let switched = false
@@ -187,21 +271,41 @@ export async function combineDictation(
         const replaced = words.slice(first, index)
         // Never erase an amount, identifier cue or alternate numeric reading.
         // Keep the main worker's words unless it missed the return to its language.
-        if ((language === primary && (!switched || replaced.length)) || protectedWords(replaced)) {
+        if (
+            (!span.link && language === primary && ((!switched && !span.recover) || replaced.length)) ||
+            protectedWords(replaced)
+        ) {
             output.push(...replaced)
             continue
         }
         const aligned = language === other ? alternative.words.filter((word) => inSpan(word, span)) : []
         const useAligned =
             end - start > 6 ||
-            protectedWords(aligned) ||
+            (protectedWords(aligned) && !canExtendNumber(aligned)) ||
             (language === preferred &&
                 aligned.length === 1 &&
                 replaced.length === 1 &&
                 words.length === 1 &&
                 alternative.words.length === 1)
-        const text = useAligned ? '' : await decode(language, samples(audio, start, end))
-        const replacement: readonly Word[] = useAligned ? aligned : text ? [{ text }] : []
+        let text = useAligned ? '' : await decode(language, samples(audio, start, end))
+        if (
+            !useAligned &&
+            !text &&
+            !replaced.length &&
+            language === 'en' &&
+            end - start >= 0.31 &&
+            end - start < 0.7
+        ) {
+            text = await decode(language, samples(audio, start + 0.06, end))
+        }
+        // A guessed link requires corroboration from the Arabic pass or a
+        // recognizable connector. Do not insert unrelated phonetic guesses.
+        if (span.link && !connector(text) && !aligned.some((word) => sameStart(text, word.text))) text = ''
+        if (span.link && !replaced.length && words[index] && sameStart(text, words[index].text)) text = ''
+        const keepAligned =
+            useAligned ||
+            (protectedWords(aligned) && !sameNumbers(TranscriptManager.wordsToText(aligned), text))
+        const replacement: readonly Word[] = keepAligned ? aligned : text ? [{ text }] : []
         if (!replacement.length) {
             output.push(...replaced)
             continue
@@ -240,5 +344,6 @@ export async function combineDictation(
     output.push(...words.slice(index))
     const manager = new TranscriptManager()
     manager.apply({ type: 'commit', words: output })
+    if (numericFallback && !sameNumbers(numericFallback.text, manager.finalText)) return numericFallback
     return { text: manager.finalText, originalText: manager.originalText }
 }

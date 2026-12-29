@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.1 · 2026-12-29
+
+- Single-field dictation recovers short English names in continuous Arabic speech and keeps linking words between successive names.
+- Voice to Form checks the audio around short text values when the first pass misses a name. Price and quantity keep their separate numeric review.
+- Both [demo languages](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) include a quick switching example. Check the final spelling before inserting.
+
+**Upgrading from 0.6.0** — run `composer require 'jodeveloper/filament-voice-input:^0.6.1'`. If both models are already installed, refresh the runtime with `php artisan voice-input:install --language=ar --language=en --no-model --force` and run `php artisan voice-input:verify --all`. The model bundles are unchanged.
+
 ## 0.6.0 · 2026-12-29
 
 - Dictate Arabic and English in the same text input or textarea when both built-in models are enabled. Both listen to one recording. The final transcript combines the two readings on your device after you stop.

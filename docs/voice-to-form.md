@@ -24,11 +24,11 @@ You can say the price and quantity without a currency. For example, “price twe
 
 ## Arabic and English in one recording
 
-Say the field name, pause briefly, then say its value. When you stop, Voice to Form aligns the field names it heard in each language. TinyLID helps it check short text values such as an English product name in an Arabic sentence. A name missing from the preview may appear in the final draft.
+Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. When you stop, Voice to Form aligns the field names it heard in each language. TinyLID helps it check short text values such as an English product name in an Arabic sentence. A name missing from the preview may appear in the final draft.
 
 - Keep each number in the same language as its field name. Price and quantity use that language’s reading.
 - The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.
-- Review names and numbers before applying them. Very short names and frequent language changes within a value can be missed.
+- Review names and numbers before applying them. Recognition can vary with the recording, especially for proper names and fast speech.
 
 Try either “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. Currency words are optional when the price and quantity labels identify their values.
 

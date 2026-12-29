@@ -13,7 +13,7 @@
 </head>
 <body>
     <header>
-        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.6.0">v0.6.0</a></div>
+        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.6.1">v0.6.1</a></div>
         <nav>
             <a data-locale-switch href="{{ $rtl ? '/' : '/ar/' }}" lang="{{ $rtl ? 'en' : 'ar' }}">{{ $t('العربية', 'English') }}</a>
             <a href="https://github.com/JoDeveloper/filament-voice-input">GitHub @svg('heroicon-m-arrow-up-right')</a>
@@ -78,7 +78,8 @@
                 <strong>{{ $t('Tap either microphone and try saying', 'اضغط على أحد الميكروفونين وجرّب قول') }}</strong>
                 <p lang="ar" dir="rtl">أريد شراء <bdi lang="en" dir="ltr">iPhone 15 Pro</bdi> باللون الأسود</p>
                 <p lang="ar" dir="rtl">طلبت عطر <bdi lang="en" dir="ltr">Blue Rose</bdi> من المتجر اليوم</p>
-                <small>{{ $t('Pause briefly around the name. Review any numbers before inserting.', 'توقّف قليلًا قبل الاسم وبعده. راجع الأرقام قبل إدراجها.') }}</small>
+                <p lang="ar" dir="rtl">جرب <bdi lang="en" dir="ltr">Zoom</bdi> ثم <bdi lang="en" dir="ltr">Teams</bdi> من فضلك</p>
+                <small>{{ $t('Speak naturally in one recording, including short English names. Review names and numbers before inserting.', 'تكلّم بطبيعتك في تسجيل واحد، واذكر أسماء إنجليزية قصيرة. راجع الأسماء والأرقام قبل إدراجها.') }}</small>
             </div>
             <div class="field" data-voice-input="{{ $title }}">
                 <label for="title">{{ $t('Task title', 'عنوان المهمة') }}</label>
@@ -104,9 +105,9 @@
             </video>
             <p>{{ $t('Recorded in the Filament demo using a public speech sample. The waveform and transcript come from the local recognizer.', 'تسجيل من تطبيق Filament باستخدام عينة صوتية عامة. يولّد المحرك المحلي النص ويتحرك المؤشر مع الصوت.') }}</p>
         </details>
-        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.0/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.6.0">{{ $t('Source code', 'الكود المصدري') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.0/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
+        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.1/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.6.1">{{ $t('Source code', 'الكود المصدري') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.1/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
             <a href="/notices/LICENSE">GPL-3.0+</a></footer>
     </main>
 </body>

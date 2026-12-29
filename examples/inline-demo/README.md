@@ -2,7 +2,7 @@
 
 [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [العربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording)
 
-Both modes recognize Arabic and English together in one recording. In [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation), try “أريد شراء iPhone 15 Pro باللون الأسود” in the title or “طلبت عطر Blue Rose من المتجر اليوم” in the notes. A brief pause around an English name can help. The preview may favor one language. Stop to see the combined text and review any numbers before inserting. Voice to Form accepts phrases such as “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Review changes before applying them. Existing values require an explicit selection to replace them.
+Both modes recognize Arabic and English together in one recording. In [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation), try “أريد شراء iPhone 15 Pro باللون الأسود”, “طلبت عطر Blue Rose من المتجر اليوم”, or “جرب Zoom ثم Teams من فضلك”. Say the whole sentence naturally without pausing around English names. The preview may favor one language. Stop to see the combined text and review any names or numbers before inserting. Voice to Form accepts phrases such as “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Review changes before applying them. Existing values require an explicit selection to replace them.
 
 The builder renders the Laravel demo's voice-to-form component and two Filament fields with Blade. The Worker serves static files and verified models. TinyASR runs in the browser. Saving shows a snapshot on the page and sends no form data to a server.
 

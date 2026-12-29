@@ -10,6 +10,7 @@ export declare class BilingualEngine implements SpeechEngine {
     private signal?;
     private audio?;
     private length;
+    private heardSpeech;
     maxDuration: number;
     fields: VoiceField[];
     constructor(models: ModelManager);

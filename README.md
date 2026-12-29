@@ -24,7 +24,7 @@ voice activity detector files, and TinyLID for short English name detection in
 Arabic speech.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.1'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -54,7 +54,7 @@ Textarea::make('notes')
     ->voiceLanguages(['ar', 'en']);
 ```
 
-For a panel-wide setting, use `VoiceInputPlugin::make()->languages(['ar', 'en'])`. The built-in recognizer listens in both languages without a picker. Both model bundles must be installed. The live preview may show one language, so stop recording to see the combined text. A short pause around an English name can help.
+For a panel-wide setting, use `VoiceInputPlugin::make()->languages(['ar', 'en'])`. The built-in recognizer listens in both languages without a picker. Both model bundles must be installed. The live preview may show one language, so stop recording to see the combined text. Speak naturally, including short English names in an Arabic sentence, such as “جرب Zoom ثم Teams من فضلك”. Review the final text before using it.
 
 ## Field options
 
@@ -76,14 +76,14 @@ Try [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) or [A
 
 **Voice to Form.** Say an English product name in an Arabic sentence. When you stop, the form checks short names on your device. A name missing from the live preview can appear in the final draft. Review the changes before applying them.
 
-For a single field, try “أريد شراء iPhone 15 Pro باللون الأسود” in the [live demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation). Pause briefly around the English product name, then stop to see the combined text. Review names and numbers before insertion.
+For a single field, try “جرب Zoom ثم Teams من فضلك” or “أريد شراء iPhone 15 Pro باللون الأسود” in the [live demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation). Say the whole sentence naturally in one recording, then stop to see the combined text. Review names and numbers before insertion.
 
 Try “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. The [voice-to-form guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.md) explains how to review and apply the fields.
 
 ## Deployment and offline use
 
 - **New release directory** — Git excludes generated files in `public/vendor/filament-voice-input`. [Restore or install the models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments) before serving traffic. Use `--model-path` for a local copy.
-- **Upgrades** — [Upgrade to v0.6.0](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v060). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
+- **Upgrades** — [Upgrade to v0.6.1](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v061). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
 - **Offline dictation** — [Load each language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) while online and keep the page open. Reconnect before inserting the draft into a Livewire field.
 
 [Repair missing models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#recover-missing-or-damaged-files) · [Troubleshooting](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [Privacy](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

@@ -106,6 +106,67 @@ describe('Voice to Form bilingual timeline', () => {
     })
 })
 
+describe('Voice to Form short value recovery', () => {
+    it.each(['', 'Sony, I see'])('checks the other boundary of a short omitted value (%s)', async (first) => {
+        const engine = new BilingualEngine({} as ModelManager)
+        const controller = new AbortController()
+        engine.fields = [
+            field('name', 'text', 'المنتج اسمه'),
+            field('price', 'decimal', 'السعر'),
+            field('quantity', 'integer', 'الكمية'),
+            field('notes', 'text', 'ملاحظات'),
+        ]
+        await engine.initialize({
+            signal: controller.signal,
+            cache: false,
+            onProgress: vi.fn(),
+            onPartial: vi.fn(),
+        })
+        const ar = engine['engines'].ar
+        const en = engine['engines'].en
+        vi.spyOn(ar, 'stopWithWords').mockResolvedValue({
+            text: 'المنتج اسمه السعر 20 الكمية 3 ملاحظات نص',
+            words: reading(
+                ['المنتج', 0.3, 0.5],
+                ['اسمه', 0.5, 0.8],
+                ['السعر', 1.5, 1.8],
+                ['20', 1.8, 2, '٢٠'],
+                ['الكمية', 2.2, 2.5],
+                ['3', 2.5, 2.8, '٣'],
+                ['ملاحظات', 3, 3.3],
+                ['نص', 3.3, 3.5],
+            ).words,
+        })
+        vi.spyOn(en, 'stopWithWords').mockResolvedValue({ text: '', words: [] })
+        vi.spyOn(en, 'detect').mockResolvedValue(undefined)
+        const decode = vi.spyOn(en, 'decodeSection').mockResolvedValueOnce(first).mockResolvedValueOnce('Sony')
+        vi.spyOn(ar, 'decodeSection').mockResolvedValue('')
+        const audio = new Float32Array(4 * 16_000)
+        for (const [start, end] of [
+            [0.3, 0.8],
+            [1.02, 1.34],
+            [1.5, 2],
+            [2.2, 2.8],
+        ])
+            audio.fill(0.1, start * 16_000, end * 16_000)
+        engine['audio'] = audio
+        engine['length'] = audio.length
+
+        const result = await engine.stop()
+
+        expect(decode).toHaveBeenCalledTimes(2)
+        expect(decode.mock.calls[0][0].length).toBeGreaterThan(16_000 * 0.25)
+        expect(parseTranscript(result.text, engine.fields).matches).toEqual([
+            { key: 'name', value: 'Sony' },
+            { key: 'price', value: '20' },
+            { key: 'quantity', value: '3' },
+            { key: 'notes', value: 'نص' },
+        ])
+        expect(result.originalText).toContain('٢٠')
+        await engine.dispose()
+    })
+})
+
 describe('shared microphone lifecycle', () => {
     afterEach(() => vi.restoreAllMocks())
 
@@ -143,6 +204,33 @@ describe('shared microphone lifecycle', () => {
             if (lang === 'en') throw new VoiceModelError('integrity', 'Unexpected digest')
         })
         await expect(engine.loadModel('ar')).rejects.toThrow('Unexpected digest')
+    })
+
+    it('bounds only the initial silence and keeps both workers aligned across restarts', async () => {
+        const { engine } = await setup()
+        engine.fields = []
+        vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
+        await engine.loadModel('en')
+        const send = vi.mocked(TinyAsrEngine.prototype.acceptAudio)
+        for (const delay of [700, 16_000]) {
+            await engine.start()
+            send.mockClear()
+            await engine.acceptAudio(new Float32Array(delay))
+            expect(send).not.toHaveBeenCalled()
+            await engine.acceptAudio(new Float32Array([0.001, 0.2]))
+            await engine.acceptAudio(new Float32Array(8_000))
+            const expected = Math.min(delay + 1, 4960) + 1 + 8_000
+            expect(engine['length']).toBe(expected)
+            for (const worker of [0, 1]) {
+                const received = send.mock.calls
+                    .filter((_, i) => i % 2 === worker)
+                    .flatMap(([frame]) => Array.from(frame))
+                expect(received).toHaveLength(expected)
+                expect(received[expected - 8_001]).toBeCloseTo(0.2)
+                expect(received).toEqual(Array.from(engine['audio']!.subarray(0, expected)))
+            }
+            await engine.cancel()
+        }
     })
 
     it('shares a single frame with both engines and clears working audio on cancellation', async () => {

@@ -27,15 +27,21 @@ async function configureMicrophone(page: Page) {
                 const destination = context.createMediaStreamDestination()
                 source.connect(destination)
                 await context.resume()
-                source.start(context.currentTime + 0.2)
                 let last = source
                 if (language === 'mixed') {
                     const second = context.createBufferSource()
                     const bytes = Uint8Array.from(atob(englishAudio), (c) => c.charCodeAt(0))
                     second.buffer = await context.decodeAudioData(bytes.buffer)
                     second.connect(destination)
-                    second.start(context.currentTime + 0.3 + buffer.duration)
+                    // Trim the CC0 clips at their speech edges and schedule on
+                    // one clock so decoding time cannot introduce a pause.
+                    const start = context.currentTime + 0.2
+                    const join = 1.015
+                    source.start(start, 0, join)
+                    second.start(start + join, 0.245)
                     last = second
+                } else {
+                    source.start(context.currentTime + 0.2)
                 }
                 last.onended = () => void context.close()
                 window.tracks.push(...destination.stream.getTracks())
