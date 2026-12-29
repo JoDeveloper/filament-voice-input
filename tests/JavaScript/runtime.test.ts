@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { IdentifierWindow, TinyAsrRuntime } from '../../resources/js/engines/TinyAsrRuntime'
+import { arabicFieldContext, IdentifierWindow, TinyAsrRuntime } from '../../resources/js/engines/TinyAsrRuntime'
 import { TranscriptManager } from '../../resources/js/engines/TranscriptManager'
 import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
 
@@ -55,6 +55,22 @@ function textFromEvents(events: ReturnType<TinyAsrRuntime['push']>): string {
     )
     return words.map((word, index) => (index && !word.join ? ' ' : '') + word.text).join('')
 }
+
+describe('Arabic numeric field vocabulary', () => {
+    it('includes attached conjunctions and ignores non-Arabic labels and numbers', () => {
+        expect(arabicFieldContext(['Price', 'السعر', 'سعر', 'بسعر', 'الكمية', 'كمية', 'السعر', '٢٣'])).toBe(
+            'السعر والسعر سعر وسعر بسعر وبسعر الكمية والكمية كمية وكمية',
+        )
+        expect(arabicFieldContext(['Price', 'Quantity'])).toBe('')
+        expect(arabicFieldContext()).toBe('')
+    })
+
+    it('keeps multi-word hints bounded', () => {
+        expect(arabicFieldContext(['سعر البيع'])).toBe('سعر وسعر البيع والبيع')
+        const labels = Array.from({ length: 40 }, (_, i) => 'س'.repeat(i + 1))
+        expect(arabicFieldContext(labels).split(' ')).toHaveLength(32)
+    })
+})
 
 describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () => {
     it.each([
@@ -197,7 +213,7 @@ describe('TinyAsrWorker message boundary', { timeout: 45000 }, () => {
         } as MessageEvent)
         expect(messages.at(-1)).toMatchObject({ type: 'ready', requestId: 1 })
         await handler({
-            data: { type: 'start', requestId: 2, language: 'ar' },
+            data: { type: 'start', requestId: 2, language: 'ar', arabicFieldHints: ['السعر', 'الكمية'] },
         } as MessageEvent)
         expect(messages.at(-1)).toMatchObject({ type: 'started', requestId: 2 })
         const samples = fixtureSamples(fixture)

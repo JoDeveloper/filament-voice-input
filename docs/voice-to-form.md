@@ -14,6 +14,10 @@ Say or paste this sentence into the draft, then choose **Review fields**.
 | --- | --- | --- | --- |
 | iPhone 15 | 3500 | 20 | new phone |
 
+You can say the price and quantity without a currency. For example, “price twenty, quantity three” fills **20** and **3**. The field labels keep the numbers separate.
+
+**Using both languages** — The draft accepts both Arabic and English labels. The microphone uses one language per recording and may skip or mishear words in the other language. For a product with an English name, dictate the price and quantity in Arabic, review and apply them, then switch to English and say “product name Blue Rose”. You can also edit the draft before applying it.
+
 ## Configure the form
 
 Put the imports at the top of your file. Place `VoiceToForm` and its target fields in the same schema. Each `aliases()` call defines the phrases that introduce a value.
@@ -36,7 +40,7 @@ public function form(Schema $schema): Schema
                     ar: ['الاسم', 'اسم المنتج', 'اسمه'],
                 ),
                 VoiceField::decimal('price')
-                    ->aliases(en: ['price', 'priced at'], ar: ['السعر', 'بسعر'])
+                    ->aliases(en: ['price', 'priced at'], ar: ['السعر', 'سعر', 'بسعر'])
                     ->units(['riyal', 'riyals', 'SAR', 'ريال', 'ريالات']),
                 VoiceField::integer('quantity')->aliases(
                     en: ['quantity', 'qty'],

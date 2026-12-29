@@ -152,6 +152,42 @@ describe('voice-to-form transcript parser', () => {
         })
     })
 
+    it('keeps Arabic price and quantity values separate without a currency', () => {
+        const cases = [
+            ['السعر عشرون والكمية ثلاثة', [
+                { key: 'price', value: '20' },
+                { key: 'quantity', value: '3' },
+            ]],
+            ['السعر ٢٠، والكمية ٣.', [
+                { key: 'price', value: '20' },
+                { key: 'quantity', value: '3' },
+            ]],
+            ['الكمية ثلاثة والسعر عشرون', [
+                { key: 'quantity', value: '3' },
+                { key: 'price', value: '20' },
+            ]],
+        ] as const
+
+        for (const [transcript, matches] of cases)
+            expect(parseTranscript(transcript, demoFields)).toEqual({ matches, issues: [] })
+
+        expect(parseTranscript('السعر 203', demoFields)).toEqual({
+            matches: [{ key: 'price', value: '203' }],
+            issues: [],
+        })
+    })
+
+    it('parses English and Arabic labels and number words in one transcript', () => {
+        expect(parseTranscript('product name Blue Rose السعر عشرون quantity three', demoFields)).toEqual({
+            matches: [
+                { key: 'name', value: 'Blue Rose' },
+                { key: 'price', value: '20' },
+                { key: 'quantity', value: '3' },
+            ],
+            issues: [],
+        })
+    })
+
     it('keeps negative numeric values invalid instead of stripping their sign', () => {
         expect(parseTranscript('price -5', demoFields)).toEqual({
             matches: [],

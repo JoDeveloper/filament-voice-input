@@ -147,8 +147,32 @@ interface Exports {
     tinyasr_file_free(file: number): void
     tinyasr_session_push(session: number, samples: number, count: number): number
     tinyasr_session_finish(session: number): number
+    tinyasr_session_set_context(
+        session: number,
+        title: number,
+        description: number,
+        caption: number,
+        score: number,
+    ): void
     tinyasr_session_free(session: number): void
     tinyasr_free(model: number): void
+}
+
+// Arabic often joins "and" to the next field name. Hint both forms so the
+// decoder can hear the boundary between amounts even without a currency.
+export function arabicFieldContext(hints?: readonly string[]): string {
+    if (!Array.isArray(hints)) return ''
+    const words = new Set<string>()
+    for (const hint of hints) {
+        if (typeof hint !== 'string') continue
+        for (const word of hint.split(/\s+/u)) {
+            if (word.length > 48 || !/^\p{Script=Arabic}+$/u.test(word) || /\p{N}/u.test(word)) continue
+            words.add(word)
+            words.add('و' + word)
+            if (words.size >= 32) return [...words].join(' ')
+        }
+    }
+    return [...words].join(' ')
 }
 
 /** Synchronous C ABI bridge. Run only in a dedicated worker or the offline benchmark. */
@@ -192,25 +216,35 @@ export class TinyAsrRuntime {
         return this.api.memory.buffer.byteLength
     }
 
-    start(language: string) {
+    start(language: string, arabicFieldHints?: readonly string[]) {
         if (!this.model || this.session || !/^[a-zA-Z0-9_-]+$/.test(language)) throw new Error('conflict')
+        const arabic = language === 'ar' || language.startsWith('ar-')
+        const context = arabic ? arabicFieldContext(arabicFieldHints) : ''
+        // Context scoring needs multiple candidate transcriptions. Keep greedy
+        // decoding for ordinary dictation and forms without Arabic hints.
+        const beam = context ? 4 : 1
         this.session = this.withBytes(this.encoder.encode(language + '\0'), (l) =>
             this.withBytes(new Uint8Array(512), (e) =>
-                this.api.tinyasr_session_new(this.model, l, this.api.tinyasr_clock(), 1, 0, e, 512),
+                this.api.tinyasr_session_new(this.model, l, this.api.tinyasr_clock(), beam, 0, e, 512),
             ),
         )
         if (!this.session) throw new Error('language')
         this.language = language
-        if (language === 'ar' || language.startsWith('ar-')) this.recent ??= new IdentifierWindow()
-        if (language === 'en') {
-            // Very short words can be lost when speech begins in the first
-            // frames. Give the English decoder silence as left context.
-            try {
-                this.push(new Float32Array(RATE * ENGLISH_LEAD_IN))
-            } catch (error) {
-                this.cancel()
-                throw error
+        try {
+            if (context) {
+                this.withBytes(this.encoder.encode(context + '\0'), (ptr) =>
+                    this.api.tinyasr_session_set_context(this.session, ptr, 0, 0, 2),
+                )
             }
+            if (arabic) this.recent ??= new IdentifierWindow()
+            if (language === 'en') {
+                // Very short words can be lost when speech begins in the first
+                // frames. Give the English decoder silence as left context.
+                this.push(new Float32Array(RATE * ENGLISH_LEAD_IN))
+            }
+        } catch (error) {
+            this.cancel()
+            throw error
         }
     }
 

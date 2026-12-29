@@ -1,8 +1,8 @@
-# Filament Voice Input · 0.4.1
+# Filament Voice Input · 0.4.2
 
-The [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos now open on voice-to-form. Both use the same component and product field definitions as the Laravel demo. Choose **Single field** for inline dictation.
+The [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos open on voice-to-form. Try “السعر عشرون والكمية ثلاثة” in Arabic to enter a price of 20 and a quantity of 3 without naming a currency. Both use the same component and product field definitions as the Laravel demo. Choose **Single field** for inline dictation.
 
-Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.4.1.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
+Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.4.2.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
 
 ## Earlier release · 0.4.0
 

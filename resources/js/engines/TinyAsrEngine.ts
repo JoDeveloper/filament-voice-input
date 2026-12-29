@@ -178,7 +178,9 @@ export class TinyAsrEngine implements SpeechEngine {
         if (!this.worker || !this.loadedModelKey) throw errorWithCode('modelMissing')
         if (this.active) throw errorWithCode('alreadyStarted')
         this.transcript.reset()
-        await this.request('start', { language: this.language }, [], START_TIMEOUT_MS)
+        const language = this.language
+        const arabicFieldHints = language === 'ar' ? this.options?.arabicFieldHints : undefined
+        await this.request('start', { language, arabicFieldHints }, [], START_TIMEOUT_MS)
         this.active = true
     }
 

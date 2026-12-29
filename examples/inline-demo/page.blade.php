@@ -13,7 +13,7 @@
 </head>
 <body>
     <header>
-        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.4.1">v0.4.1</a></div>
+        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.4.2">v0.4.2</a></div>
         <nav>
             <a href="{{ $rtl ? '/' : '/ar/' }}" lang="{{ $rtl ? 'en' : 'ar' }}">{{ $t('العربية', 'English') }}</a>
             <a href="https://github.com/JoDeveloper/filament-voice-input">GitHub @svg('heroicon-m-arrow-up-right')</a>
@@ -21,7 +21,7 @@
     </header>
     <main>
         <h1>{{ $t('Fill a form with your voice', 'عبّئ النموذج بصوتك') }}</h1>
-        <p>{{ $t('Speak in English or Arabic, or try an example without a microphone.', 'تحدّث بالعربية أو الإنجليزية، أو جرّب المثال دون ميكروفون.') }}</p>
+        <p>{{ $t('Use one language per recording. Switch languages between recordings or try the example without a microphone.', 'استخدم لغة واحدة لكل تسجيل. يمكنك تبديل اللغة بين التسجيلات أو تجربة المثال دون ميكروفون.') }}</p>
         <div class="toolbar">
             <div class="modes" role="group" aria-label="{{ $t('Demo mode', 'نوع التجربة') }}">
                 <button type="button" id="show-form" aria-controls="voice-to-form" aria-pressed="true">@svg('heroicon-o-squares-2x2') {{ $t('Voice to form', 'تعبئة النموذج') }}</button>
@@ -104,9 +104,9 @@
             </video>
             <p>{{ $t('Recorded in the Filament demo using a public speech sample. The waveform and transcript come from the local recognizer.', 'تسجيل من تطبيق Filament باستخدام عينة صوتية عامة. يولّد المحرك المحلي النص ويتحرك المؤشر مع الصوت.') }}</p>
         </details>
-        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.1/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.4.1">{{ $t('Source code', 'الكود المصدري') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.1/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
+        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.2/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.4.2">{{ $t('Source code', 'الكود المصدري') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.2/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
             <a href="/notices/LICENSE">GPL-3.0+</a></footer>
     </main>
 </body>

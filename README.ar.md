@@ -21,7 +21,7 @@
 شغّل الأوامر التالية من المجلد الرئيسي لمشروع Laravel. يثبّت Composer الحزمة، ثم ينشر Artisan ملفات المتصفح وينزّل نموذجَي العربية والإنجليزية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.2'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all

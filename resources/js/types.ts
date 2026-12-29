@@ -24,6 +24,7 @@ export interface VoiceConfig {
 }
 export type InsertMode = 'cursor' | 'append' | 'prepend' | 'replace' | 'replaceSelection' | 'newLine'
 export interface VoiceOptions {
+    arabicFieldHints?: string[]
     language: string
     languages: string[]
     engine: string
@@ -55,6 +56,7 @@ export interface VoiceOptions {
     preload: boolean
 }
 export interface EngineOptions {
+    arabicFieldHints?: string[]
     signal: AbortSignal
     cache: boolean
     onProgress: (loaded: number, total: number) => void
