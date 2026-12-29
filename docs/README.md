@@ -13,8 +13,8 @@
 
 - [Panel and field options](filament.md) cover permissions, sensitive fields and insertion modes.
 - [Language selection](languages.md) explains defaults, the language picker and English voice commands.
-- [Arabic](arabic.md) covers Gulf and Sudanese profiles, normalization and number review.
-- [Voice-to-form](voice-to-form.md) · [تعبئة النموذج بالصوت](voice-to-form.ar.md) — review and apply several values from one recording on `main`.
+- [Arabic](arabic.md) covers normalization and number review.
+- [Voice-to-form](voice-to-form.md) · [تعبئة النموذج بالصوت](voice-to-form.ar.md) — review and apply several values from one recording.
 - [Offline use](offline.md) explains what the browser caches and when a connection is required.
 - [Configuration and events](customization.md), [editor adapters](editors.md) and the [Nakhla integration example](nakhla-integration.md) cover custom applications.
 

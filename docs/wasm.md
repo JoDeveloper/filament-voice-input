@@ -101,7 +101,7 @@ TINYASR_ASSET_DIR=/path/to/assets \
 
 The verified fixture produced `الميس.` from the local WASM runtime. This is a
 smoke test of engine initialization, model loading and local decoding. It is
-not an accuracy benchmark for Arabic dialects. The measured fixture result,
+not an accuracy benchmark for Arabic speech. The measured fixture result,
 normalization rule and limitations are recorded in `docs/benchmarks.md`.
 
 ## Source availability

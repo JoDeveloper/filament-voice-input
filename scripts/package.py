@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
-ZIP = OUT / "filament-voice-input-0.3.1.zip"
+ZIP = OUT / "filament-voice-input-0.4.0.zip"
 
 
 def source_files():
@@ -34,7 +34,7 @@ def build_archive(output=ZIP):
     output.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for path, source in source_files():
-            info = ZipInfo(f"filament-voice-input/{path}", (2026, 12, 27, 0, 0, 0))
+            info = ZipInfo(f"filament-voice-input/{path}", (2026, 12, 29, 0, 0, 0))
             info.create_system = 3
             info.external_attr = (0o100755 if source.stat().st_mode & 0o111 else 0o100644) << 16
             archive.writestr(info, source.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)

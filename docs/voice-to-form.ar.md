@@ -2,7 +2,7 @@
 
 [البدء السريع](../README.ar.md#البدء-السريع) · [تشغيل المثال محليًا](../examples/demo/README.md) · [English](voice-to-form.md)
 
-تتوفّر هذه الميزة في فرع `main` فقط. إذا كنت تستخدم الإصدار `v0.3.1` فلن تجد فيه المكوّن `VoiceToForm`. يستخدم المكوّن إضافة `VoiceInputPlugin` نفسها.
+يتضمن الإصدار 0.4.0 المكوّن `VoiceToForm`. يستخدم المكوّن إضافة `VoiceInputPlugin` نفسها.
 
 ## جرّب إدخال منتج
 

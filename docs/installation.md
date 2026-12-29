@@ -1,8 +1,8 @@
 # Installation and production deployment
 
 The package includes the TinyASR browser runtime. Install the speech models
-separately with Artisan. Arabic is the default. Gulf and Sudanese Arabic
-share the Arabic model. English uses a second model.
+separately with Artisan. Arabic is the default. Configure a language picker when you want to offer
+Arabic and English together. Each language uses one model.
 
 Run the commands from the Laravel application root. See [compatibility](compatibility.md)
 for the PHP, Laravel, Filament and Livewire combinations. Laravel discovers
@@ -16,7 +16,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -25,7 +25,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -39,13 +39,13 @@ the configured default. Installing English does not change the language picker.
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
 
-## Upgrading from v0.3.0
+## Upgrading from v0.3.1
 
 Update the dependency in development and include both Composer files in
 the application release.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.3.1'
+composer require 'jodeveloper/filament-voice-input:^0.4.0'
 ```
 
 The pinned models are unchanged. If the existing models are present in the
@@ -71,10 +71,12 @@ directory needs the [production steps](#preserve-models-across-deployments).
 If files are missing, [restore the affected bundle](#recover-missing-or-damaged-files)
 before switching traffic.
 
-`--force` replaces changed runtime files. Leave off `--publish-config` to
-preserve existing settings. Keep Arabic and automatic insertion as before,
-or use the existing [field options](filament.md). Automatic activation now
-skips email inputs. Explicit `->voiceInput()` still enables an eligible email field.
+`--force` replaces changed runtime files. If you published the configuration,
+keep `language` set to `ar`. Set `languages` to `['ar']` for immediate Arabic
+dictation or `['ar', 'en']` to show the picker. Remove any entries other than
+`ar` and `en`. Keep automatic insertion as before, or use the existing
+[field options](filament.md). Automatic activation skips email inputs. Explicit
+`->voiceInput()` still enables an eligible email field.
 
 ### Upgrading from v0.2.0
 
@@ -84,7 +86,7 @@ Ordinary speech now inserts when recording ends. To review every draft, use
 with `ui.review_before_insert` set to `true` keeps review enabled. Set it to
 `false` to adopt the new default. Review stays inline.
 
-Follow the v0.3.0 upgrade steps above. Both releases use the same models.
+Follow the [upgrade steps](#upgrading-from-v031) above. The models are unchanged.
 
 <a id="stable-v020"></a>
 <a id="stable-v030"></a>
@@ -106,7 +108,7 @@ composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
 **Prepare the model files once** from a verified bilingual installation.
 The directory below is an example persistent location writable by the
-deployment user. This revision is shared by v0.3.0 and v0.3.1.
+deployment user. Versions v0.3.0 through v0.4.0 use the same model revision.
 
 ```sh
 set -e
@@ -199,11 +201,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.3.1.zip.sha256
+shasum -a 256 -c filament-voice-input-0.4.0.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.3.1.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.3.1"}}}'
-composer require 'jodeveloper/filament-voice-input:0.3.1'
+unzip filament-voice-input-0.4.0.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.4.0"}}}'
+composer require 'jodeveloper/filament-voice-input:0.4.0'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes
@@ -212,7 +214,7 @@ dependencies and model weights. Follow the Artisan steps above.
 ## Model administration
 
 An explicit update accepts only the pinned version for the selected language.
-For v0.3.1 the Arabic update command is
+For v0.4.0 the Arabic update command is
 
 ```sh
 php artisan voice-input:models

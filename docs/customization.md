@@ -48,17 +48,18 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 
 ## Configure only the language picker
 
-Laravel merges your top-level settings with the package defaults. To keep Arabic as the default and offer four choices, put this in `config/filament-voice-input.php`.
+Laravel merges your top-level settings with the package defaults. To keep Arabic as the default and offer both choices, put this in `config/filament-voice-input.php`.
 
 ```php
 <?php
 
 return [
-    'languages' => ['ar', 'ar-Gulf', 'ar-SD', 'en'],
+    'language' => 'ar',
+    'languages' => ['ar', 'en'],
 ];
 ```
 
-The picker uses the configured list even when model files are missing. The three Arabic choices share one bundle. English needs its own bundle. Run `php artisan voice-input:verify --all` during deployment to check both.
+The picker uses the configured list even when model files are missing. Arabic and English each need their own bundle. Run `php artisan voice-input:verify --all` during deployment to check both.
 
 ## UI and keyboard
 

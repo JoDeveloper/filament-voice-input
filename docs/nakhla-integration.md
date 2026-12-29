@@ -113,7 +113,7 @@ original value, insertion dispatches the expected Livewire state event, model
 cache removal reports not-ready, and no audio request appears in the browser
 network panel. Record benchmark results for the actual microphones and speech
 styles used by Nakhla. Do not substitute the package's synthetic benchmark for
-Saudi or Gulf dialect testing.
+Arabic speech testing.
 
 ## ملخص عربي
 

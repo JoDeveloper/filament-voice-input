@@ -1,10 +1,12 @@
-# Filament Voice Input · 0.3.1
+# Filament Voice Input · 0.4.0
 
-See the [change log](../CHANGELOG.md) and [deployment guide](installation.md)
-for this patch. Keep the verified v0.3.0 models and refresh the browser assets.
-The [compatibility matrix](compatibility.md) lists the tested framework versions.
+The picker offers Arabic and English. Older language settings resolve to a single choice per language.
+[Voice-to-form](voice-to-form.md) lets people review several fields from one recording before applying changes.
+Keep the verified models and [refresh the browser files](installation.md#upgrading-from-v031).
 
-## Previous release · 0.3.0
+Local release checks covered 73 PHP tests, 6 demo tests, 427 JavaScript tests and 41 browser scenarios, including bilingual recording and older field settings. See the [change log](../CHANGELOG.md) and [compatibility matrix](compatibility.md) for details and prior framework checks.
+
+## Earlier release · 0.3.0
 
 [GitHub release](https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.3.0) · [Install or upgrade](installation.md) · [Choose languages](languages.md) · [Run the checks locally](../CONTRIBUTING.md#local-verification)
 
@@ -42,10 +44,10 @@ See the [current measurements](recognition.md), [review controls](arabic.md) and
 | Implemented and verified | English and Arabic setup guides, source and notices, local source ZIP, reproducible frontend and independent Rust builds | [Rebuild](wasm.md), [notices](../THIRD_PARTY_NOTICES.md), [installation](installation.md) and [CI commands](../CONTRIBUTING.md). The independent binary differs from the prebuilt upstream bytes. |
 | Implemented but not verified | Extension points with third-party engines or new model bundles, full range of device audio constraints, actual Nakhla integration | The [integration example](nakhla-integration.md) uses public APIs and an example permission. Release checks run locally. |
 | Partially implemented | RichEditor, MarkdownEditor and custom editable surfaces | Tiptap 3 and CodeMirror 5 passed real-library tests. Host code must supply the public editor instance. Native Filament editor lifecycle and EasyMDE integration require host checks. The DOM adapter accepts plain, unformatted `contenteditable="plaintext-only"` only. |
-| Partially implemented | Speech and device evaluation | Synthetic prompts and a private human recording sample are measured. Real workplace microphones, a representative accent survey, screen readers and physical mobile testing are pending. |
+| Partially implemented | Speech and device evaluation | The current synthetic prompt set is measured as a local regression check. Earlier private development checked a small human-recording sample, but it was not a representative evaluation. Human speech quality, representative speakers, workplace microphones, screen readers and physical mobile testing remain unverified. |
 | Implemented and verified | Firefox smoke | Firefox 162.0.1 recognized the CC0 utterance and inserted it in the local demo. See [browser support](browser-support.md) for the isolated profile and audio source. |
 | Blocked | Production distribution approval | Proprietary host, model and source-delivery obligations require organizational review. Obtain acceptance on real data, devices and security policy before rollout. |
-| Not implemented | Filament 3 support, automatic discovery of private editor state, a Saudi-specific model, automatic model upgrades, full offline Laravel or a background submission queue | The package deliberately limits its runtime to reviewed, local speech recognition. There is no cloud fallback. |
+| Not implemented | Filament 3 support, automatic discovery of private editor state,  automatic model upgrades, full offline Laravel or a background submission queue | The package deliberately limits its runtime to reviewed, local speech recognition. There is no cloud fallback. |
 
 ## Source and installation
 
@@ -74,7 +76,7 @@ The [TinyASR web source](https://github.com/dkaraush/tinyasr/tree/39021c5372df3d
 | Additional browser checks | WebKit 27.2, Firefox 162 demo and Chromium 161 isolated CSP smoke passed. [Full matrix](browser-support.md) |
 | Static and build checks | Composer strict validation, Pint, PHPStan, strict TypeScript, declarations, ESLint, actionlint, two identical frontend builds and asset verification passed |
 | Dependency advisories | Composer audit for both locks and npm audit reported no known vulnerabilities at the time of the local checks. Rerun before release. |
-| Arabic recognition | [Paired measurements](recognition.md) cover synthetic standard and Gulf prompts, numeric values and an independent set of human recordings. |
+| Arabic recognition | [Synthetic measurements](benchmarks.md) cover ten prompts and numeric checks. They do not estimate human-speech accuracy. |
 | Terms and numbers | Keep review enabled. Recognition can miss names or digits, including entire values. |
 
 ## Actual interface
