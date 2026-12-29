@@ -307,6 +307,7 @@ export class TinyAsrRuntime {
         try {
             padded.set(samples, RATE * ENGLISH_LEAD_IN)
             let text = this.decodeShortPhrase(padded, language)
+            let retries = 0
             // A coarse word boundary can include the onset of the next label,
             // causing the file decoder to return two utterances. Retry just inside it.
             if (!text && samples.length > RATE * 0.6) {
@@ -326,11 +327,28 @@ export class TinyAsrRuntime {
                 // first two passes found no words and a distinct pause was present.
                 if (onset > edge) starts.push(onset + block)
                 for (const start of starts) {
+                    retries++
                     padded.fill(0)
                     padded.set(samples.subarray(start, samples.length - edge), RATE * ENGLISH_LEAD_IN)
                     text = this.decodeShortPhrase(padded, language)
                     if (text) break
                 }
+            }
+            // Brief names can end before the speech detector opens. One
+            // slower read gives it more frames without changing the live stream.
+            if (
+                !text && retries < 2 && language === 'en' &&
+                samples.length >= RATE * 0.25 && samples.length <= RATE * 0.9
+            ) {
+                padded.fill(0)
+                for (let i = 0; i < samples.length * 1.1; i++) {
+                    const position = i / 1.1
+                    const left = Math.floor(position)
+                    const right = Math.min(left + 1, samples.length - 1)
+                    padded[RATE * ENGLISH_LEAD_IN + i] =
+                        samples[left] + (samples[right] - samples[left]) * (position - left)
+                }
+                text = this.decodeShortPhrase(padded, language)
             }
             return text.replace(/[.…،,!?؟]+$/u, '').trim()
         } finally {

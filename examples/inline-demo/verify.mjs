@@ -176,10 +176,13 @@ for (const [locale, clip, pattern, width] of [
             const mixedCopy = await mixedExamples.textContent()
             assert.match(mixedCopy, /أريد شراء iPhone 15 Pro باللون الأسود/u)
             assert.match(mixedCopy, /طلبت عطر Blue Rose من المتجر اليوم/u)
-            assert.match(mixedCopy, /numbers before inserting|الأرقام قبل إدراجها/u)
+            assert.match(mixedCopy, /جرب Zoom ثم Teams من فضلك/u)
+            assert.match(mixedCopy, /Speak naturally.*short English names|تكلّم بطبيعتك.*أسماء إنجليزية قصيرة/u)
+            assert.match(mixedCopy, /names and numbers before inserting|الأسماء والأرقام قبل إدراجها/u)
+            assert.doesNotMatch(mixedCopy, /pause briefly|توقّف قليلًا/u)
             assert.deepEqual(
                 await mixedExamples.locator('bdi[lang=en]').allTextContents(),
-                ['iPhone 15 Pro', 'Blue Rose'],
+                ['iPhone 15 Pro', 'Blue Rose', 'Zoom', 'Teams'],
                 'English names are isolated inside the Arabic examples',
             )
             for (const id of ['title', 'notes']) {

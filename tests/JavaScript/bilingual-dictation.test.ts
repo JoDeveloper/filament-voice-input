@@ -55,6 +55,28 @@ describe('free dictation in two languages', () => {
         expect(result.text).toBe('Welcome أحمد today')
     })
 
+    it.each([
+        ['', 'going to الرياض next week'],
+        ['London', 'going to next week'],
+    ])('checks an omitted word with two acoustic edges before switching (%s)', async (english, expected) => {
+        const en = reading(
+            { text: 'going', start: 0.24, end: 0.76 },
+            { text: 'to', start: 1.04, end: 1.08 },
+            { text: 'next', start: 2.16, end: 2.2 },
+            { text: 'week', start: 2.64, end: 2.76 },
+        )
+        const pcm = new Float32Array(48000).fill(0.1)
+        for (const edge of [1.33, 1.95]) pcm.fill(0, edge * 16000 - 80, edge * 16000 + 80)
+        const result = await combineDictation(
+            { ar: reading(), en },
+            'en',
+            pcm,
+            async (section) => (section.length < 0.75 * 16000 ? undefined : 'en'),
+            async (lang) => (lang === 'en' ? english : 'الرياض'),
+        )
+        expect(result.text).toBe(expected)
+    })
+
     it('keeps a single-language transcript intact when uncertain or a reread is empty', async () => {
         const decode = vi.fn().mockResolvedValue('')
         const result = await combineDictation({ ar, en }, 'ar', audio, async () => undefined, decode)
@@ -114,6 +136,109 @@ describe('free dictation in two languages', () => {
         const continuous = audio.slice().map((v) => v || 0.1)
         const result = await combineDictation({ ar, en }, 'ar', continuous, identify, async () => 'YouTube')
         expect(result.text).toBe('طلبت YouTube اليوم')
+    })
+
+    it('separates two short names and their connector in one uninterrupted sentence', async () => {
+        const ar = reading(
+            { text: 'أريد', start: 0, end: 0.5 },
+            { text: 'سوني', start: 0.5, end: 0.9 },
+            { text: 'مع', start: 0.9, end: 1.2 },
+            { text: 'بيكسل', start: 1.2, end: 1.6 },
+            { text: 'الآن', start: 1.6, end: 2.1 },
+        )
+        const pcm = new Float32Array(33600).fill(0.1)
+        pcm.fill(-0.1, 8000, 14400)
+        pcm.fill(-0.2, 19200, 25600)
+        const result = await combineDictation(
+            { ar, en: reading({ text: 'Pixel', start: 1.2, end: 1.6 }) },
+            'en',
+            pcm,
+            async (s) => (s.length <= 8000 && s[Math.floor(s.length / 2)] < 0 ? 'en' : 'ar'),
+            async (_, s) => (s[0] < -0.15 ? 'Pixel' : 'Sony'),
+        )
+        expect(result.text).toBe('أريد Sony مع Pixel الآن')
+    })
+
+    it('keeps the opening verb when the English worker starts after the first name', async () => {
+        const ar = reading(
+            { text: 'طلبت', start: 0.28, end: 1.32 },
+            { text: 'مع', start: 1.56, end: 1.72 },
+            { text: 'اليوم', start: 3.6, end: 3.9 },
+        )
+        const en = reading(
+            { text: 'iPhone', start: 1.84, end: 2.28 },
+            { text: '15', start: 2.28, end: 2.56 },
+            { text: 'Pro', start: 2.84, end: 2.96 },
+        )
+        const pcm = new Float32Array(64000).fill(0.1)
+        for (const edge of [0.73, 1.56, 1.88, 3.4]) pcm.fill(0, edge * 16000 - 80, edge * 16000 + 80)
+        const result = await combineDictation(
+            { ar, en },
+            'en',
+            pcm,
+            async (s) => {
+                const middle = (s.byteOffset / 4 + s.length / 2) / 16000
+                return middle < 0.7 || middle > 3.4 ? 'ar' : 'en'
+            },
+            async (_, s) => (s.byteOffset < 64000 ? 'Apple Watch' : 'iPhone 15 Pro'),
+        )
+        expect(result.text).toBe('طلبت Apple Watch مع iPhone 15 Pro اليوم')
+    })
+
+    it('finds a short omitted word from local energy dips without a pause', async () => {
+        const ar = reading({ text: 'افتح', start: 0.1, end: 0.52 }, { text: 'الآن', start: 1.32, end: 1.68 })
+        const pcm = new Float32Array(32000).fill(0.12)
+        pcm.fill(-0.12, 12000, 18400)
+        for (const edge of [12000, 18400]) pcm.fill(0.002, edge - 80, edge + 80)
+        const result = await combineDictation(
+            { ar, en: reading() },
+            'ar',
+            pcm,
+            async (s) => (s[Math.floor(s.length / 2)] < 0 && s.length < 9000 ? 'en' : 'ar'),
+            async (_, s) => (s.length >= 6100 && s.length <= 6700 ? 'Zoom' : ''),
+        )
+        expect(result.text).toBe('افتح Zoom الآن')
+    })
+
+    it('ignores silent gaps even if the decoder would supply a name', async () => {
+        const ar = reading({ text: 'افتح', start: 0.05, end: 0.65 }, { text: 'الآن', start: 1.45, end: 1.9 })
+        const pcm = new Float32Array(32000)
+        pcm.fill(0.12, 0, 10400)
+        pcm.fill(0.12, 23200)
+        const decode = vi.fn().mockResolvedValue('Zoom')
+        const result = await combineDictation({ ar, en: reading() }, 'ar', pcm, async () => undefined, decode)
+        expect(result.text).toBe('افتح الآن')
+        expect(decode).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        ['مع', 'مع', 'Apple Watch مع iPhone 15 Pro'],
+        ['اليوم', 'اليوم', 'Apple Watch اليوم iPhone 15 Pro'],
+        ['', 'وهم', 'Apple Watch iPhone 15 Pro'],
+    ])('keeps an uncertain link only with supporting evidence (%s)', async (word, decoded, expected) => {
+        const en = reading({ text: 'Apple', start: 0.1, end: 0.4 }, { text: 'Watch.', start: 0.4, end: 0.8 })
+        const ar = word ? reading({ text: word, start: 1.12, end: 1.4 }) : reading()
+        const pcm = new Float32Array(48000).fill(0.1)
+        pcm.fill(-0.1, 17600, 23360)
+        for (const edge of [17600, 23360]) pcm.fill(0.001, edge - 80, edge + 80)
+        const result = await combineDictation(
+            { ar, en },
+            'en',
+            pcm,
+            async (s) => (s[Math.floor(s.length / 2)] < 0 ? undefined : 'en'),
+            async (lang) => (lang === 'ar' ? decoded : 'iPhone 15 Pro'),
+        )
+        expect(result.text).toBe(expected)
+    })
+
+    it.each([
+        ['iPhone 15 Pro', 'اشتريت iPhone 15 Pro أمس'],
+        ['iPhone 50 Pro', 'اشتريت iPhone 15 أمس'],
+        ['', 'اشتريت iPhone 15 أمس'],
+    ])('extends a model name only if its number is unchanged (%s)', async (text, expected) => {
+        const en = reading({ text: 'iPhone', start: 1.18, end: 1.47 }, { text: '15', start: 1.47, end: 1.81 })
+        const result = await combineDictation({ ar, en }, 'ar', audio, identify, async () => text)
+        expect(result.text).toBe(expected)
     })
 
     it('keeps multiple changes in order, including a name at the start and end', async () => {
@@ -197,7 +322,11 @@ describe('free dictation in two languages', () => {
         const ar = reading({ text: 'أفيلبل.', start: 0.48, end: 1.32 })
         const en = reading({ text: 'Available.', start: 0.56, end: 1.08 })
         const result = await combineDictation(
-            { ar, en }, 'ar', new Float32Array(32000), async () => 'en', async () => '',
+            { ar, en },
+            'ar',
+            new Float32Array(32000),
+            async () => 'en',
+            async () => '',
         )
         expect(result.text).toBe('Available.')
     })

@@ -23,7 +23,7 @@
 الصوت TinyLID للتعرّف على الأسماء الإنجليزية القصيرة ضمن الكلام العربي.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.1'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -53,7 +53,7 @@ Textarea::make('notes')
     ->voiceLanguages(['ar', 'en']);
 ```
 
-لتفعيل اللغتين افتراضيًا للوحة، استخدم `VoiceInputPlugin::make()->languages(['ar', 'en'])`. يستمع المحرك المضمّن للغتين معًا دون قائمة اختيار، ويلزم تثبيت حزمتَي النموذج. قد تعرض المعاينة لغة واحدة فقط، لذا أوقف التسجيل لرؤية النص المدمج. قد تساعد وقفة قصيرة حول الاسم الإنجليزي.
+لتفعيل اللغتين افتراضيًا للوحة، استخدم `VoiceInputPlugin::make()->languages(['ar', 'en'])`. يستمع المحرك المضمّن للغتين معًا دون قائمة اختيار، ويلزم تثبيت حزمتَي النموذج. قد تعرض المعاينة لغة واحدة فقط، لذا أوقف التسجيل لرؤية النص المدمج. تكلّم بطبيعتك واذكر أسماء المنتجات الإنجليزية القصيرة ضمن الجملة العربية، مثل «جرب Zoom ثم Teams من فضلك». راجع النص النهائي قبل استخدامه.
 
 ## خيارات الحقل
 
@@ -75,14 +75,14 @@ Textarea::make('notes')
 
 **تعبئة النموذج بالصوت.** اذكر اسم منتج بالإنجليزية وسط جملة عربية. عند إيقاف التسجيل، يفحص المتصفح الأسماء القصيرة على جهازك. قد يظهر اسم لم يظهر في المعاينة ضمن المسودة النهائية. راجع التغييرات قبل تطبيقها.
 
-للإملاء في حقل واحد، جرّب «أريد شراء iPhone 15 Pro باللون الأسود» في [العرض المباشر](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation). توقّف قليلًا حول اسم المنتج ثم أوقف التسجيل لعرض النص المدمج. راجع الأسماء والأرقام قبل الإدراج.
+للإملاء في حقل واحد، جرّب «جرب Zoom ثم Teams من فضلك» أو «أريد شراء iPhone 15 Pro باللون الأسود» في [العرض المباشر](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation). قل الجملة كاملة بطبيعتك في تسجيل واحد، ثم أوقف التسجيل لعرض النص المدمج. راجع الأسماء والأرقام قبل الإدراج.
 
 جرّب قول «الاسم Blue Rose السعر عشرون والكمية ثلاثة» أو «أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١». يشرح [دليل تعبئة النموذج بالصوت](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.ar.md) كيفية مراجعة الحقول وتطبيقها.
 
 ## النشر والعمل دون اتصال
 
 - **النشر في مجلد جديد** — يتجاهل Git الملفات المولّدة في `public/vendor/filament-voice-input`. [استعد النماذج أو ثبّتها](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#النشر-في-مجلد-جديد) قبل تشغيل الإصدار الجديد. استخدم `--model-path` للتثبيت من نسخة محلية.
-- **الترقية** — [رقِّ إلى v0.6.0](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v060). يستخدم الإملاء باللغتين في الحقل المفرد وتعبئة النموذج حزمتَي النماذج نفسيهما المتاحتين منذ v0.5.0.
+- **الترقية** — [رقِّ إلى v0.6.1](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v061). يستخدم الإملاء باللغتين في الحقل المفرد وتعبئة النموذج حزمتَي النماذج نفسيهما المتاحتين منذ v0.5.0.
 - **الإملاء دون اتصال** — [حمّل نموذج كل لغة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) أثناء الاتصال بالإنترنت وأبقِ الصفحة مفتوحة. أعِد الاتصال قبل إدراج المسودة في حقل Livewire.
 
 [استعادة النماذج المفقودة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#استعادة-نموذج-مفقود-أو-تالف) · [حل المشكلات](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [الخصوصية](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [سجل التغييرات](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

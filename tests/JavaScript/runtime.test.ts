@@ -72,6 +72,26 @@ describe('Arabic numeric field vocabulary', () => {
     })
 })
 
+describe('short English values', () => {
+    it('retries a missed short word at a slower speed and clears both working buffers', () => {
+        const runtime = Object.create(TinyAsrRuntime.prototype) as TinyAsrRuntime
+        const buffers: Float32Array[] = []
+        const durations: number[] = []
+        const decode = vi.fn((samples: Float32Array) => {
+            buffers.push(samples)
+            durations.push(samples.filter((n) => n !== 0).length)
+            return durations.length === 2 ? 'Apple.' : ''
+        })
+        Object.assign(runtime, { decodeShortPhrase: decode })
+        const clip = new Float32Array(6400).fill(0.25)
+        expect(runtime.decodeSection(clip, 'en')).toBe('Apple')
+        expect(durations[0]).toBe(clip.length)
+        expect(durations[1]).toBeGreaterThan(clip.length)
+        expect(buffers.every((buf) => buf.every((n) => n === 0))).toBe(true)
+        expect(clip.every((n) => n === 0.25)).toBe(true)
+    })
+})
+
 describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () => {
     it('detects and decodes a short English value with the verified language model', () => {
         const runtime = new TinyAsrRuntime(

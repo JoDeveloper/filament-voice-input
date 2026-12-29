@@ -4,10 +4,10 @@ See [installation and upgrades](installation.md) to prepare the models.
 Fields default to Arabic. With built-in TinyASR, enabling and installing both
 Arabic and English lets one field recognize both in the same recording, with
 no language picker. [Voice to Form](voice-to-form.md) also listens for both.
-Try “أريد شراء iPhone 15 Pro باللون الأسود” in the [single-field demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation).
-The live preview may show one language; stop to see the combined final text.
-A short pause around the English product name can help. Review names and
-numbers before using the transcript.
+Try “جرب Zoom ثم Teams من فضلك” or “أريد شراء iPhone 15 Pro باللون الأسود” in the [single-field demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation).
+The live preview may show one language. Stop to see the combined final text.
+Say the whole sentence naturally in one recording, including short English
+product names. Review names and numbers before using the transcript.
 
 ## Choose a default and available languages
 
