@@ -76,6 +76,39 @@ Textarea::make('notes')
 
 للإملاء **دون اتصال**، حمّل نموذج كل لغة مرة واحدة وأنت متصل بالإنترنت وأبقِ الصفحة مفتوحة. تبقى المسودة على جهازك حتى تعاود الاتصال وتختار إدراج النص في حقل Livewire.
 
+## تعبئة عدة حقول بتسجيل واحد
+
+يتضمن فرع `main` غير المُصدَر مكوّنًا لتعبئة الحقول صوتيًا. يستخدم التعرّف المحلي نفسه والإضافة `VoiceInputPlugin` المسجّلة للإملاء. حدّد كل حقل مسموح به وأسماءه المنطوقة باستخدام `VoiceField`، ثم أضف `VoiceToForm` إلى مخطط Filament نفسه الذي يحتوي الحقول المستهدفة.
+
+```php
+use Filament\Forms\Components\TextInput;
+use JoDeveloper\FilamentVoiceInput\VoiceField;
+use JoDeveloper\FilamentVoiceInput\VoiceToForm;
+
+$schema->components([
+    VoiceToForm::make()->fields([
+        VoiceField::text('name')->aliases(
+            en: ['name', 'product name'],
+            ar: ['الاسم', 'اسم المنتج'],
+        ),
+        VoiceField::decimal('price')
+            ->aliases(en: ['price'], ar: ['السعر', 'بسعر'])
+            ->units(['riyal', 'riyals', 'SAR', 'ريال', 'ريالات']),
+        VoiceField::integer('quantity')->aliases(
+            en: ['quantity', 'qty'],
+            ar: ['الكمية'],
+        ),
+    ]),
+    TextInput::make('name')->required(),
+    TextInput::make('price')->numeric()->minValue(0)->step(0.01),
+    TextInput::make('quantity')->numeric()->integer()->minValue(1),
+]);
+```
+
+سجّل بالعربية أو الإنجليزية، أو اكتب تعليمات قصيرة أو الصقها. راجع القيم المقترحة وحدّد التغييرات المراد تطبيقها. تكون القيم الموجودة غير محددة تلقائيًا، ويبقى حفظ النموذج خطوة منفصلة. تُعالَج حقول النص والأرقام الظاهرة والقابلة للتحرير والمحددة صراحةً فقط. تُتجاوز المطابقات الملتبسة والحقول الحساسة. راجع الأسماء والمبالغ المكتشفة، وأبقِ التحقق من جهة الخادم والصلاحيات مفعّلين. وتظل المعاينة المباشرة للإملاء العادي متاحة كما هي.
+
+هذه الميزة موجودة في فرع `main` ولم تُضمّن بعد في الإصدار المنشور `v0.3.1`. حدّث إلى إصدار يتضمنها قبل استخدام هذه الأصناف. وهي جزء من الحزمة `jodeveloper/filament-voice-input` ولا تحتاج إلى حزمة أو إضافة Filament إضافية.
+
 ## التثبيت والنشر
 
 ### تثبيت العربية فقط

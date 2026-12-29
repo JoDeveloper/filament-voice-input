@@ -75,6 +75,39 @@ API keys and fields that are disabled, hidden or read-only stay excluded.
 
 To dictate **offline**, load each language once while online and keep the page open. An offline draft stays local until you reconnect, so the Livewire-bound field is unchanged until you explicitly insert it.
 
+## Fill several fields from one recording
+
+The unreleased `main` branch also includes a voice-to-form component. It uses the same local recognition and the `VoiceInputPlugin` already registered for dictation. Declare each eligible field and its spoken names with `VoiceField`, then place `VoiceToForm` in the same Filament schema as the target fields.
+
+```php
+use Filament\Forms\Components\TextInput;
+use JoDeveloper\FilamentVoiceInput\VoiceField;
+use JoDeveloper\FilamentVoiceInput\VoiceToForm;
+
+$schema->components([
+    VoiceToForm::make()->fields([
+        VoiceField::text('name')->aliases(
+            en: ['name', 'product name'],
+            ar: ['الاسم', 'اسم المنتج'],
+        ),
+        VoiceField::decimal('price')
+            ->aliases(en: ['price'], ar: ['السعر', 'بسعر'])
+            ->units(['riyal', 'riyals', 'SAR', 'ريال', 'ريالات']),
+        VoiceField::integer('quantity')->aliases(
+            en: ['quantity', 'qty'],
+            ar: ['الكمية'],
+        ),
+    ]),
+    TextInput::make('name')->required(),
+    TextInput::make('price')->numeric()->minValue(0)->step(0.01),
+    TextInput::make('quantity')->numeric()->integer()->minValue(1),
+]);
+```
+
+Record in Arabic or English, or type or paste a short instruction. Review the proposed values and select the changes to apply. Existing values start unchecked, and saving the form remains a separate step. Only explicitly declared, visible and editable text or numeric fields are considered. Ambiguous matches and sensitive fields are skipped. Review recognized names and amounts, and keep server-side validation and authorization in place. Live transcription for ordinary dictation remains available as before.
+
+This feature is on `main` and is not in the published `v0.3.1` release yet. Update to a release that includes it before using these classes. It is part of `jodeveloper/filament-voice-input` and needs no additional package or Filament plugin.
+
 ## Installation and deployment
 
 ### Install Arabic only

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Add Arabic and English voice-to-form for declared text, integer and decimal fields. Review proposed changes before applying them, using the existing voice input package and panel plugin.
+
 ## 0.3.1 · 2026-12-28
 
 - Automatic voice input skips email fields, including types set after field creation. Use `->voiceInput()` to opt an eligible email field back in. Passwords, sensitive names and state paths, disabled, hidden and read-only fields remain protected.

@@ -1,3 +1,4 @@
+import './voice-to-form/voice-to-form'
 import { adapt, isSensitiveField } from './adapters/FieldAdapter'
 import { matchesShortcut } from './BrowserCompatibility'
 import { Dictation } from './Dictation'

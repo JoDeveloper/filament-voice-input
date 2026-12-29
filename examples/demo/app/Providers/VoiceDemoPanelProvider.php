@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Demo\Providers;
 
 use Demo\Filament\Pages\VoiceInputDemo;
+use Demo\Filament\Pages\VoiceToFormDemo;
 use Demo\Fixtures\VoiceFixtureDatabase;
 use Demo\Fixtures\VoiceFixtureResource;
 use Filament\FontProviders\LocalFontProvider;
@@ -35,7 +36,7 @@ final class VoiceDemoPanelProvider extends PanelProvider
             ->colors(['primary' => Color::Emerald])
             ->navigation(false)
             ->topbar(true)
-            ->pages([VoiceInputDemo::class])
+            ->pages([VoiceInputDemo::class, VoiceToFormDemo::class])
             ->resources([VoiceFixtureResource::class])
             ->middleware(['web', DispatchServingFilamentEvent::class])
             ->plugin(
