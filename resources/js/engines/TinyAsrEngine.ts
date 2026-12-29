@@ -97,6 +97,10 @@ export class TinyAsrEngine implements SpeechEngine {
         return this.transcript.text
     }
 
+    get previewWords(): readonly Word[] {
+        return this.transcript.words
+    }
+
     get finalTranscript(): string {
         return this.transcript.finalText
     }

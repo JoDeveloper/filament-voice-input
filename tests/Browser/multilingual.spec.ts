@@ -63,7 +63,11 @@ async function record(page: Page, language: 'ar' | 'en' | 'mixed', activeLanguag
     await expect(page.locator('.fvi-inline select')).toHaveCount(0)
     await expectInlineRecording(page)
     await expect(page.locator('.fvi-language')).toHaveText(activeLanguages)
-    await page.waitForTimeout(language === 'mixed' ? 3400 : 2000)
+    if (language === 'mixed') {
+        await expect(page.locator('.fvi-partial')).toContainText(/الم[اي]+س.*available/iu)
+        await expect(page.locator('.fvi-inline')).toHaveAttribute('data-state', 'listening')
+        await expect(field(page)).toHaveValue('')
+    } else await page.waitForTimeout(2000)
     await action(page, 'stop').click()
     const expected = {
         en: /available/i,
@@ -146,4 +150,28 @@ test('a missing English bundle falls back to Arabic and preserves its offline ca
     await record(page, 'ar', 'العربية')
     await action(page, 'cancel').click()
     await expect(field(page)).toHaveValue('')
+})
+
+test('Voice to Form shows both languages before Stop and waits for review before applying', async ({
+    page,
+}) => {
+    await page.goto('/voice-to-form?lang=ar')
+    await configureMicrophone(page)
+    await page.evaluate(() => {
+        window.nextVoiceLanguage = 'mixed'
+    })
+    await page.locator('[data-voice-trigger]').click()
+    await expectInlineRecording(page)
+    const live = page.locator('.fvi-partial')
+    await expect(live).toContainText(/الم[اي]+س.*available/iu, { timeout: 30000 })
+    await expect(page.locator('.fvi-inline')).toHaveAttribute('data-state', 'listening')
+    await expect(page.locator('[data-vtf-draft]')).toHaveValue('')
+    for (const name of ['name', 'price', 'quantity', 'notes'])
+        await expect(page.locator('[data-voice-form-target="' + name + '"]')).toHaveValue('')
+
+    await page.locator('[data-voice-action="stop"]').click()
+    await expect(page.locator('[data-vtf-draft]')).toHaveValue(/الم[اي]+س.*available/iu)
+    await expect(page.locator('[data-vtf-review]')).toBeVisible()
+    for (const name of ['name', 'price', 'quantity', 'notes'])
+        await expect(page.locator('[data-voice-form-target="' + name + '"]')).toHaveValue('')
 })

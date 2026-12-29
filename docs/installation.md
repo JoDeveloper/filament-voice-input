@@ -19,7 +19,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -28,7 +28,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -43,26 +43,26 @@ The browser downloads the models on first use.
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
 
-## Upgrading to v0.6.1
+## Upgrading to v0.6.2
 
 Update the dependency in development and include both Composer files in
 the application release.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 ```
 
-Version 0.6.1 enables built-in TinyASR to listen for Arabic and English
-together in a single field when both are configured and both model bundles
-are available. Voice to Form continues to use both models. The model files
-are unchanged from v0.5.0, so an intact verified installation does not need
-to download them again. To ensure both bundles are present, run:
+Version 0.6.2 combines Arabic and English in the live preview as the user
+speaks. Refresh the published runtime and manifest without downloading models:
 
 ```sh
-php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:install --no-model --force --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
+
+Model files are unchanged from v0.5.0. If either required model is missing,
+install or restore it using the model recovery steps below.
 
 If one requested model is unavailable, dictation uses the available model;
 that recording will not recognize the missing language. If neither is
@@ -70,10 +70,11 @@ available, restore the bundles before recording. Arabic-only configuration
 continues to start in Arabic. To enable bilingual field dictation, configure
 both languages on the panel or field, as described in [language settings](languages.md).
 
-During mixed-language dictation, the preview may show only one language.
-Stop the recording to see the combined final text. Speak naturally, including
-short English product names in Arabic sentences. Review names and numbers
-before using the transcript.
+During mixed-language dictation, the live preview combines Arabic and English
+as the user speaks, with a brief recognition delay. Words can change as more
+audio arrives, and the completed transcript may be corrected when recording
+ends. Speak naturally, including short English product names in Arabic
+sentences. Review names and numbers before using the transcript.
 The bilingual pass holds the current recording in a transient in-memory audio
 buffer up to the configured maximum recording duration. The buffer is cleared
 after recognition.
@@ -245,11 +246,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.6.1.zip.sha256
+shasum -a 256 -c filament-voice-input-0.6.2.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.6.1.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.1"}}}'
-composer require 'jodeveloper/filament-voice-input:0.6.1'
+unzip filament-voice-input-0.6.2.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.2"}}}'
+composer require 'jodeveloper/filament-voice-input:0.6.2'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes

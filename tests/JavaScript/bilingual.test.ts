@@ -206,26 +206,27 @@ describe('shared microphone lifecycle', () => {
         await expect(engine.loadModel('ar')).rejects.toThrow('Unexpected digest')
     })
 
-    it('bounds only the initial silence and keeps both workers aligned across restarts', async () => {
+    it('normalizes only the initial silence and keeps both workers aligned across restarts', async () => {
         const { engine } = await setup()
         engine.fields = []
         vi.spyOn(TinyAsrEngine.prototype, 'loadModel').mockResolvedValue()
         await engine.loadModel('en')
         const send = vi.mocked(TinyAsrEngine.prototype.acceptAudio)
-        for (const delay of [700, 16_000]) {
+        for (const delay of [0, 700, 4960, 16_000]) {
             await engine.start()
             send.mockClear()
             await engine.acceptAudio(new Float32Array(delay))
             expect(send).not.toHaveBeenCalled()
             await engine.acceptAudio(new Float32Array([0.001, 0.2]))
             await engine.acceptAudio(new Float32Array(8_000))
-            const expected = Math.min(delay + 1, 4960) + 1 + 8_000
+            const expected = 4960 + 1 + 8_000
             expect(engine['length']).toBe(expected)
             for (const worker of [0, 1]) {
                 const received = send.mock.calls
                     .filter((_, i) => i % 2 === worker)
                     .flatMap(([frame]) => Array.from(frame))
                 expect(received).toHaveLength(expected)
+                expect(received[4959]).toBeCloseTo(0.001, 5)
                 expect(received[expected - 8_001]).toBeCloseTo(0.2)
                 expect(received).toEqual(Array.from(engine['audio']!.subarray(0, expected)))
             }
@@ -241,11 +242,11 @@ describe('shared microphone lifecycle', () => {
         const frame = new Float32Array([0.5, 0.6])
         await engine.acceptAudio(frame)
         const stored = engine['audio']!
-        expect(stored[0]).toBe(0.5)
-        expect(TinyAsrEngine.prototype.acceptAudio).toHaveBeenCalledTimes(2)
+        expect(stored[4960]).toBe(0.5)
+        expect(TinyAsrEngine.prototype.acceptAudio).toHaveBeenCalledTimes(4)
         controller.abort()
         await engine.cancel()
-        expect(stored[0]).toBe(0)
+        expect(stored[4960]).toBe(0)
         expect(frame[0]).toBe(0.5)
         expect(engine['audio']).toBeUndefined()
     })

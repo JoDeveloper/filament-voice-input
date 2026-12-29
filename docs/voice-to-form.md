@@ -7,8 +7,10 @@
 `VoiceToForm` uses the same `VoiceInputPlugin` as ordinary dictation. When the
 Arabic and English bundles are installed, it starts both recognizers
 automatically. Users do not need a language picker. Both models and TinyLID
-run in the browser. The live preview favors the reading with more recognized
-field names. The interface language breaks ties.
+run in the browser. The live preview combines Arabic and English as speech is
+recognized, with a brief delay. Words may be revised as more audio arrives.
+When recording ends, Voice to Form aligns field names from both readings and
+checks short text values before preparing the draft.
 
 ## Try a product entry
 
@@ -24,7 +26,7 @@ You can say the price and quantity without a currency. For example, “price twe
 
 ## Arabic and English in one recording
 
-Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. When you stop, Voice to Form aligns the field names it heard in each language. TinyLID helps it check short text values such as an English product name in an Arabic sentence. A name missing from the preview may appear in the final draft.
+The live preview combines Arabic and English as you speak, with a brief recognition delay. Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. When recording ends, Voice to Form aligns the field names it heard in each language and checks short text values such as an English product name in an Arabic sentence. The preview may be revised as more audio arrives, and the completed draft may include corrections. Review the fields before applying them.
 
 - Keep each number in the same language as its field name. Price and quantity use that language’s reading.
 - The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.

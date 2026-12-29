@@ -43,9 +43,14 @@ export class TranscriptManager {
         return TranscriptManager.wordsToText(this.provisional)
     }
 
+    /** Snapshot the current hypothesis without promoting provisional words. */
+    get words(): readonly Word[] {
+        return [...this.committed, ...this.provisional]
+    }
+
     /** The text that may be shown in the review UI. */
     get text(): string {
-        return TranscriptManager.wordsToText([...this.committed, ...this.provisional])
+        return TranscriptManager.wordsToText(this.words)
     }
 
     /** Final output after stop. Provisional hypotheses are never committed. */

@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,30 +18,31 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
 
-## الترقية إلى v0.6.1
+## الترقية إلى v0.6.2
 
 حدّث الاعتماد في بيئة التطوير واحفظ ملفّي Composer ضمن إصدار التطبيق.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.1'
+composer require 'jodeveloper/filament-voice-input:^0.6.2'
 ```
 
-يتيح الإصدار 0.6.1 لنموذج TinyASR المضمّن الاستماع إلى العربية والإنجليزية
-معًا في حقل واحد عند تفعيل اللغتين وتوفر حزمتَي النموذج. تستمر تعبئة النموذج
-بالصوت باستخدام النموذجين. لم تتغير ملفات النماذج عن v0.5.0؛ لذلك لا تحتاج
-إلى تنزيلها مجددًا إذا كانت مثبّتة وسليمة. للتأكد من توفر الحزمتين، شغّل:
+يجمع الإصدار 0.6.2 العربية والإنجليزية في المعاينة المباشرة أثناء الكلام.
+حدّث الملفات المنشورة والبيان دون تنزيل النماذج:
 
 ```sh
-php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:install --no-model --force --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
+
+لم تتغير ملفات النماذج عن v0.5.0. إذا كان أحد النموذجين المطلوبين مفقودًا،
+ثبّته أو استعده باتباع خطوات استعادة النماذج أدناه.
 
 إذا تعذّر تحميل أحد النموذجين المطلوبين، يستخدم الإملاء النموذج المتاح، ولن
 يتعرّف في ذلك التسجيل على اللغة المفقودة. إذا لم يتوفر أي نموذج، استعد
@@ -49,9 +50,10 @@ php artisan voice-input:doctor --all
 لتفعيل الإملاء باللغتين في حقل واحد، اضبطهما في الإضافة أو الحقل كما يوضح
 [دليل اللغات](languages.md).
 
-قد تعرض المعاينة أثناء الإملاء لغة واحدة فقط. أوقف التسجيل لعرض النص النهائي
-المدمج. تكلّم بطبيعتك، واذكر أسماء المنتجات الإنجليزية القصيرة ضمن الجملة
-العربية. راجع الأسماء والأرقام قبل استخدام النص. يحتفظ المتصفح بصوت التسجيل
+تعرض المعاينة العربية والإنجليزية معًا أثناء الكلام، مع تأخير قصير للتعرّف.
+قد تتغير الكلمات مع وصول المزيد من الصوت، وقد يصحح النص عند انتهاء التسجيل.
+تكلّم بطبيعتك، واذكر أسماء المنتجات الإنجليزية القصيرة ضمن الجملة العربية.
+راجع الأسماء والأرقام قبل استخدام النص. يحتفظ المتصفح بصوت التسجيل
 مؤقتًا في الذاكرة حتى المدة المحددة للحقل
 أو النموذج، ثم يمسحه بعد المعالجة أو الإلغاء.
 

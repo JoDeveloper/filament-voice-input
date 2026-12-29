@@ -14,6 +14,8 @@ export declare class TranscriptManager {
     applyAll(events: readonly RecognitionEvent[]): string;
     get committedText(): string;
     get provisionalText(): string;
+    /** Snapshot the current hypothesis without promoting provisional words. */
+    get words(): readonly Word[];
     /** The text that may be shown in the review UI. */
     get text(): string;
     /** Final output after stop. Provisional hypotheses are never committed. */

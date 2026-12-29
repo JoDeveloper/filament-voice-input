@@ -44,6 +44,7 @@ export declare class TinyAsrEngine implements SpeechEngine {
     constructor(manager: ModelManager | ModelManagerLike);
     get workletUrl(): string;
     get transcriptText(): string;
+    get previewWords(): readonly Word[];
     get finalTranscript(): string;
     initialize(options: EngineOptions): Promise<void>;
     loadModel(language: string): Promise<void>;

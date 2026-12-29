@@ -1,6 +1,7 @@
 import { VoiceModelError, type ModelManager } from '../models/ModelManager'
 import type { EngineOptions, SpeechEngine } from '../types'
-import { combineReadings, type Language } from '../voice-to-form/bilingual'
+import { combineReadings, type Language, type Reading } from '../voice-to-form/bilingual'
+import { BilingualPreview, type SpeechDecoder } from './BilingualPreview'
 import { fieldLabels, type VoiceField } from '../voice-to-form/parser'
 import { combineDictation } from './combineDictation'
 import { TinyAsrEngine } from './TinyAsrEngine'
@@ -73,7 +74,10 @@ export class BilingualEngine implements SpeechEngine {
     private signal?: AbortSignal
     private audio?: Float32Array
     private length = 0
+    private padding = 0
     private heardSpeech = false
+    private onPartial?: EngineOptions['onPartial']
+    private preview?: BilingualPreview
     maxDuration = 180
     fields: VoiceField[] = []
 
@@ -92,23 +96,15 @@ export class BilingualEngine implements SpeechEngine {
     async initialize(options: EngineOptions) {
         this.signal = options.signal
         this.active = []
-        const previews = { ar: '', en: '' }
-        const matches = { ar: 0, en: 0 }
-        let last = ''
+        this.onPartial = options.onPartial
         const progress = { ar: [0, 0], en: [0, 0] }
         await Promise.all(
             languages.map((lang) =>
                 this.engines[lang].initialize({
                     ...options,
                     onPartial: (text) => {
-                        previews[lang] = text
-                        matches[lang] = this.fields.length ? fieldLabels(text, this.fields).length : Number(!!text)
-                        const selected =
-                            matches.ar === matches.en ? this.preferred : matches.ar > matches.en ? 'ar' : 'en'
-                        if (previews[selected] !== last) {
-                            last = previews[selected]
-                            options.onPartial(last)
-                        }
+                        if (this.active.length === 1) options.onPartial(text)
+                        else this.preview?.changed()
                     },
                     onProgress: (loaded, total) => {
                         progress[lang] = [loaded, total]
@@ -145,12 +141,20 @@ export class BilingualEngine implements SpeechEngine {
         this.clearAudio()
         await Promise.all(this.active.map((lang) => this.engines[lang].start()))
         this.signal?.throwIfAborted()
-        if (this.active.length === 2) this.ensureAudioCapacity(0)
+        if (this.active.length === 2) {
+            this.ensureAudioCapacity(0)
+            this.preview = new BilingualPreview(
+                this.engines,
+                this.preferred,
+                (readings, audio, decoder) => this.combine(readings, audio, decoder),
+                this.onPartial!,
+                this.signal!,
+            )
+        }
     }
 
     async acceptAudio(samples: Float32Array) {
         if (this.active.length === 2) {
-            const maximum = this.maximumSamples()
             // Variable microphone warm-up time can shift a short word into
             // another decoder frame. Keep the same pre-roll for both models
             // and their timestamps. Never trim silence once speech begins.
@@ -158,14 +162,22 @@ export class BilingualEngine implements SpeechEngine {
             if (waiting) {
                 const onset = samples.findIndex((value) => Math.abs(value) >= 0.005)
                 const quiet = onset < 0 ? samples.length : onset
-                const preRoll = Math.min(maximum, RATE * 0.31)
+                const preRoll = Math.min(this.maximumSamples(), RATE * 0.31)
+                // When speech starts immediately, supply the missing left
+                // context without waiting or sacrificing the end of the recording.
+                if (onset >= 0 && this.length + quiet < preRoll) {
+                    this.padding = preRoll - this.length - quiet
+                    this.audio!.copyWithin(this.padding, 0, this.length)
+                    this.audio!.fill(0, 0, this.padding)
+                    this.length += this.padding
+                }
                 const drop = Math.max(0, this.length + quiet - preRoll)
                 if (drop && drop < this.length) this.audio?.copyWithin(0, drop, this.length)
                 this.length = Math.max(0, this.length - drop)
                 samples = samples.subarray(Math.max(0, quiet - preRoll))
                 this.heardSpeech = onset >= 0
             }
-            const count = Math.min(samples.length, Math.max(0, maximum - this.length))
+            const count = Math.min(samples.length, Math.max(0, this.maximumSamples() - this.length))
             if (count > 0) {
                 this.ensureAudioCapacity(this.length + count)
                 this.audio?.set(samples.subarray(0, count), this.length)
@@ -182,11 +194,13 @@ export class BilingualEngine implements SpeechEngine {
             }
         }
         await Promise.all(this.active.map((lang) => this.engines[lang].acceptAudio(samples)))
+        // Align only after both workers have processed the same microphone frame.
+        if (this.audio) this.preview?.update(this.audio, this.length)
     }
 
     private maximumSamples() {
         const duration = Number.isFinite(this.maxDuration) ? Math.max(0, this.maxDuration) : 180
-        return Math.floor(duration * RATE)
+        return Math.floor(duration * RATE) + this.padding
     }
 
     private ensureAudioCapacity(required: number) {
@@ -203,63 +217,58 @@ export class BilingualEngine implements SpeechEngine {
         this.audio = grown
     }
 
+    private combine(readings: Record<Language, Reading>, audio: Float32Array, decoder: SpeechDecoder) {
+        if (!this.fields.length || !languages.some((lang) => fieldLabels(readings[lang].text, this.fields).length))
+            return combineDictation(readings, this.preferred, audio, decoder.detect, decoder.decode)
+        return combineReadings(
+            readings,
+            this.fields,
+            this.preferred,
+            audio.length / RATE,
+            async ({ start, end, language, empty }) => {
+                if (end * RATE > audio.length) return
+                const raw = audio.subarray(Math.round(start * RATE), Math.round(end * RATE))
+                const value = isolateValue(raw)
+                const section = snapValueEdges(value)
+                const detected = await decoder.detect(section)
+                const selected = detected ?? (empty ? (language === 'ar' ? 'en' : 'ar') : undefined)
+                if (!selected || (selected === language && !empty)) return
+                const decoded = await decoder.decode(selected, section)
+                // Internal punctuation in a sub-second name can mark the
+                // following label leaking into the English reading.
+                const possibleOverlap =
+                    empty && selected === 'en' && section.length < RATE && /[,.;!?]\s/u.test(decoded)
+                if (decoded && !possibleOverlap) return decoded
+                const retry = snapValueEdges(value, true)
+                if (retry.byteOffset !== section.byteOffset || retry.length !== section.length) {
+                    const retried = await decoder.decode(selected, retry)
+                    if (retried) return retried
+                }
+                if (decoded) return decoded
+                if (!empty || selected !== language) return
+                const other = language === 'ar' ? 'en' : 'ar'
+                return decoder.decode(other, section)
+            },
+        )
+    }
+
     async stop() {
+        this.closePreview()
         try {
             const audio = this.audio
             if (!audio) return await this.engines[this.preferred].stop()
             const [ar, en] = await Promise.all(languages.map((lang) => this.engines[lang].stopWithWords()))
             this.signal?.throwIfAborted()
-            if (!this.fields.length) {
-                const result = await combineDictation(
-                    { ar, en },
-                    this.preferred,
-                    audio.subarray(0, this.length),
-                    (samples) => {
-                        this.signal?.throwIfAborted()
-                        return this.engines.en.detect(samples)
-                    },
-                    (language, samples) => {
-                        this.signal?.throwIfAborted()
-                        return this.engines[language].decodeSection(samples)
-                    },
-                )
-                this.signal?.throwIfAborted()
-                return { text: result.text, originalText: result.originalText }
-            }
-            const result = await combineReadings(
-                { ar, en },
-                this.fields,
-                this.preferred,
-                this.length / RATE,
-                async ({ start, end, language, empty }) => {
+            const result = await this.combine({ ar, en }, audio.subarray(0, this.length), {
+                detect: (samples) => {
                     this.signal?.throwIfAborted()
-                    if (end * RATE > this.length) return
-                    const raw = audio.subarray(Math.round(start * RATE), Math.round(end * RATE))
-                    const value = isolateValue(raw)
-                    const section = snapValueEdges(value)
-                    const detected = await this.engines.en.detect(section)
-                    this.signal?.throwIfAborted()
-                    const selected = detected ?? (empty ? (language === 'ar' ? 'en' : 'ar') : undefined)
-                    if (!selected || (selected === language && !empty)) return
-                    const decoded = await this.engines[selected].decodeSection(section)
-                    this.signal?.throwIfAborted()
-                    // Internal punctuation in a sub-second name can mark the
-                    // following label leaking into the English reading.
-                    const possibleOverlap =
-                        empty && selected === 'en' && section.length < RATE && /[,.;!?]\s/u.test(decoded)
-                    if (decoded && !possibleOverlap) return decoded
-                    const retry = snapValueEdges(value, true)
-                    if (retry.byteOffset !== section.byteOffset || retry.length !== section.length) {
-                        const retried = await this.engines[selected].decodeSection(retry)
-                        this.signal?.throwIfAborted()
-                        if (retried) return retried
-                    }
-                    if (decoded) return decoded
-                    if (!empty || selected !== language) return
-                    const other = language === 'ar' ? 'en' : 'ar'
-                    return this.engines[other].decodeSection(section)
+                    return this.engines.en.detect(samples)
                 },
-            )
+                decode: (lang, samples) => {
+                    this.signal?.throwIfAborted()
+                    return this.engines[lang].decodeSection(samples)
+                },
+            })
             this.signal?.throwIfAborted()
             return { text: result.text, originalText: result.originalText }
         } finally {
@@ -267,10 +276,17 @@ export class BilingualEngine implements SpeechEngine {
         }
     }
 
+    private closePreview() {
+        this.preview?.dispose()
+        this.preview = undefined
+    }
+
     private clearAudio() {
+        this.closePreview()
         this.audio?.fill(0)
         this.audio = undefined
         this.length = 0
+        this.padding = 0
         this.heardSpeech = false
     }
 
