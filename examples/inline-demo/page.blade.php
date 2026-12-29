@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>{{ $t('Voice to form', 'تعبئة النموذج بالصوت') }} · Filament Voice Input</title>
-    <meta name="description" content="{{ $t('Fill a product form by voice in English or Arabic. Try a sample or dictate in a single field.', 'جرّب تعبئة نموذج كامل أو الإملاء داخل حقل واحد بالعربية أو الإنجليزية.') }}">
+    <meta name="description" content="{{ $t('Fill a product form in one Arabic and English recording, or dictate in one field using your chosen language.', 'عبّئ نموذج المنتج بالعربية والإنجليزية في التسجيل نفسه، أو أمْلِ داخل حقل واحد باللغة التي تختارها.') }}">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/font/face.css">
     <link rel="stylesheet" href="/demo.css">
@@ -13,7 +13,7 @@
 </head>
 <body>
     <header>
-        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.4.2">v0.4.2</a></div>
+        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.5.0">v0.5.0</a></div>
         <nav>
             <a href="{{ $rtl ? '/' : '/ar/' }}" lang="{{ $rtl ? 'en' : 'ar' }}">{{ $t('العربية', 'English') }}</a>
             <a href="https://github.com/JoDeveloper/filament-voice-input">GitHub @svg('heroicon-m-arrow-up-right')</a>
@@ -21,14 +21,14 @@
     </header>
     <main>
         <h1>{{ $t('Fill a form with your voice', 'عبّئ النموذج بصوتك') }}</h1>
-        <p>{{ $t('Use one language per recording. Switch languages between recordings or try the example without a microphone.', 'استخدم لغة واحدة لكل تسجيل. يمكنك تبديل اللغة بين التسجيلات أو تجربة المثال دون ميكروفون.') }}</p>
+        <p>{{ $t('Use Arabic and English in one recording. Try an English product name in an Arabic sentence, then stop to see the combined draft.', 'تكلّم بالعربية والإنجليزية في تسجيل واحد. جرّب ذكر اسم منتج بالإنجليزية وسط جملة عربية، ثم أوقف التسجيل لمراجعة المسودة.') }}</p>
         <div class="toolbar">
             <div class="modes" role="group" aria-label="{{ $t('Demo mode', 'نوع التجربة') }}">
                 <button type="button" id="show-form" aria-controls="voice-to-form" aria-pressed="true">@svg('heroicon-o-squares-2x2') {{ $t('Voice to form', 'تعبئة النموذج') }}</button>
                 <button type="button" id="show-dictation" aria-controls="dictation" aria-pressed="false">@svg('heroicon-o-microphone') {{ $t('Single field', 'إملاء حقل واحد') }}</button>
             </div>
-            <div class="row">
-                <label for="language" class="language">@svg('heroicon-o-language') {{ $t('Dictation language', 'لغة الإملاء') }}</label>
+            <div class="row" id="dictation-language-control" hidden>
+                <label for="language" class="language">@svg('heroicon-o-language') {{ $t('Single-field language', 'لغة الإملاء في حقل واحد') }}</label>
                 <div class="select">
                     <select id="language">
                         <option value="en" @selected(!$rtl)>{{ $t('English', 'الإنجليزية') }}</option>
@@ -47,7 +47,9 @@
                         <button type="button" id="load-example">@svg('heroicon-o-document-duplicate') {{ $t('Use example', 'استخدم المثال') }}</button>
                     </div>
                     @foreach ($examples as $lang => $text)
-                        <p lang="{{ $lang }}" dir="{{ $lang === 'ar' ? 'rtl' : 'ltr' }}" @if ($lang !== $locale) hidden @endif>{{ $text }}</p>
+                        <p lang="ar" dir="rtl" data-example-locale="{{ $lang }}" @if ($lang !== $locale) hidden @endif><bdi data-phrase>{{ $text }}</bdi>
+                            @if ($lang === 'en')<span class="translation" lang="en" dir="ltr">Add a product named iPhone 15 Pro, price 3,500, quantity 1, with “new phone” in the notes.</span>@endif
+                        </p>
                     @endforeach
                 </div>
             </div>
@@ -95,7 +97,7 @@
         </section>
         <div class="privacy">@svg('heroicon-o-lock-closed') <div>
                 <strong>{{ $t('Audio and text stay on your device.', 'يبقى الصوت والنص على جهازك.') }}</strong>
-                <p>{{ $t('The first use downloads about 32–34 MB per language. Nothing is submitted.', 'يُحمّل المتصفح نحو ٣٢ إلى ٣٤ ميغابايت عند الاستخدام الأول لكل لغة. لا تُرسل بيانات الحقول.') }}</p>
+                <p>{{ $t('Voice to form downloads about 74 MB for both languages on first use. Nothing is submitted.', 'عند أول استخدام لتعبئة النموذج، يُحمّل المتصفح نحو ٧٤ ميغابايت للغتين معًا. لا تُرسل بيانات الحقول.') }}</p>
             </div></div>
         <details id="recording">
             <summary>@svg('heroicon-o-play-circle') {{ $t('Watch single-field dictation', 'شاهد الإملاء داخل حقل واحد') }} @svg('heroicon-m-chevron-down')</summary>
@@ -104,9 +106,9 @@
             </video>
             <p>{{ $t('Recorded in the Filament demo using a public speech sample. The waveform and transcript come from the local recognizer.', 'تسجيل من تطبيق Filament باستخدام عينة صوتية عامة. يولّد المحرك المحلي النص ويتحرك المؤشر مع الصوت.') }}</p>
         </details>
-        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.2/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.4.2">{{ $t('Source code', 'الكود المصدري') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.4.2/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
+        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.5.0/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.5.0">{{ $t('Source code', 'الكود المصدري') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.5.0/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
             <a href="/notices/LICENSE">GPL-3.0+</a></footer>
     </main>
 </body>

@@ -139,4 +139,5 @@ await copyBundledWasm()
 for (const model of models) {
     await downloadAsset(model.model)
     await downloadAsset(model.vad)
+    if (model.lid) await downloadAsset(model.lid)
 }

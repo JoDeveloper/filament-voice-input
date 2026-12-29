@@ -9,6 +9,7 @@ export interface ModelDescriptor {
     languages: string[];
     model: AssetDescriptor;
     vad: AssetDescriptor;
+    lid?: AssetDescriptor;
 }
 export interface AssetManifest {
     revision?: string;
@@ -44,7 +45,9 @@ export declare class VoiceModelError extends Error {
     readonly cause?: unknown;
     constructor(code: string, message: string, cause?: unknown);
 }
-type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>;
+type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer> & {
+    lid?: ArrayBuffer;
+};
 /**
  * Downloads and verifies TinyASR model bundles. Duplicate callers share an
  * in-flight operation per model/version while different language bundles can

@@ -1,4 +1,5 @@
 const language = document.querySelector('#language')
+const uiLocale = document.documentElement.lang
 const fields = document.querySelectorAll('[data-voice-input]')
 const form = document.querySelector('#voice-to-form')
 const draft = form.querySelector('[data-vtf-draft]')
@@ -22,14 +23,18 @@ form.querySelector('[data-vtf-apply]').addEventListener('click', () => {
 function useLanguage() {
     for (const field of fields) {
         const options = JSON.parse(field.dataset.voiceInput)
-        options.language = language.value
-        options.languages = [language.value]
+        const isVoiceToForm = Boolean(field.closest('#voice-to-form'))
+        options.language = isVoiceToForm ? uiLocale : language.value
+        // Voice to Form can hear either language in one recording. Keep the
+        // selected language as its primary locale for preview and review UI.
+        options.languages = isVoiceToForm ? ['ar', 'en'] : [language.value]
         field.dataset.voiceInput = JSON.stringify(options)
         const input = field.querySelector('input, textarea')
-        input.lang = language.value
-        input.dir = language.value === 'en' ? 'ltr' : 'rtl'
+        const fieldLanguage = isVoiceToForm ? uiLocale : language.value
+        input.lang = fieldLanguage
+        input.dir = isVoiceToForm ? 'auto' : fieldLanguage === 'en' ? 'ltr' : 'rtl'
         if (input === draft) continue
-        const english = language.value === 'en'
+        const english = fieldLanguage === 'en'
         input.placeholder =
             input.id === 'title'
                 ? english
@@ -39,10 +44,10 @@ function useLanguage() {
                   ? 'What should the team check?'
                   : 'ما الذي ينبغي على الفريق التحقق منه؟'
     }
-    for (const example of examples) example.hidden = example.lang !== language.value
+    for (const example of examples) example.hidden = example.dataset.exampleLocale !== uiLocale
     const targets = JSON.parse(form.querySelector('fvi-voice-to-form').dataset.fields)
     form.querySelectorAll('.vtf-hints bdi').forEach((hint, i) => {
-        hint.textContent = targets[i].aliases[language.value][0]
+        hint.textContent = targets[i].aliases[uiLocale][0]
     })
 }
 
@@ -52,6 +57,7 @@ function showMode(id) {
         panel.hidden = panel.id !== id
         button.setAttribute('aria-pressed', String(!panel.hidden))
     }
+    document.querySelector('#dictation-language-control').hidden = id !== 'dictation'
 }
 
 for (const button of modes) {
@@ -66,7 +72,7 @@ useLanguage()
 language.addEventListener('change', useLanguage)
 
 sample.addEventListener('click', () => {
-    draft.value = form.querySelector('.example p:not([hidden])').textContent
+    draft.value = form.querySelector('.example p:not([hidden]) [data-phrase]').textContent
     draft.dispatchEvent(new Event('input', { bubbles: true }))
     draft.focus()
 })

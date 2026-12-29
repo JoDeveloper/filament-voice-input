@@ -2,11 +2,12 @@ import { TinyAsrRuntime } from '../engines/TinyAsrRuntime'
 import type { RecognitionEvent } from '../engines/TinyAsrRuntime'
 
 type Message = {
-    type: 'init' | 'start' | 'audio' | 'stop' | 'cancel' | 'dispose'
+    type: 'init' | 'start' | 'audio' | 'stop' | 'detect' | 'section' | 'cancel' | 'dispose'
     requestId: number
     wasm?: ArrayBuffer
     model?: ArrayBuffer
     vad?: ArrayBuffer
+    lid?: ArrayBuffer
     language?: string
     arabicFieldHints?: string[]
     samples?: ArrayBuffer
@@ -42,14 +43,16 @@ scope.onmessage = async ({ data }) => {
     try {
         if (data.type === 'init') {
             runtime?.dispose()
-            const [model, vad] = await Promise.all([
+            const [model, vad, lid] = await Promise.all([
                 decompress(data.model as ArrayBuffer),
                 decompress(data.vad as ArrayBuffer),
+                data.lid ? decompress(data.lid) : undefined,
             ])
             runtime = new TinyAsrRuntime(
                 new Uint8Array(data.wasm as ArrayBuffer),
                 new Uint8Array(model),
                 new Uint8Array(vad),
+                lid ? new Uint8Array(lid) : undefined,
             )
             send('ready', data.requestId)
             return
@@ -59,8 +62,22 @@ scope.onmessage = async ({ data }) => {
             runtime.start(data.language ?? 'ar', data.arabicFieldHints)
             send('started', data.requestId)
         } else if (data.type === 'audio') {
-            const events = runtime.push(new Float32Array(data.samples as ArrayBuffer))
-            send('events', data.requestId, { events })
+            const samples = new Float32Array(data.samples as ArrayBuffer)
+            try {
+                send('events', data.requestId, { events: runtime.push(samples) })
+            } finally {
+                samples.fill(0)
+            }
+        } else if (data.type === 'detect' || data.type === 'section') {
+            const samples = new Float32Array(data.samples as ArrayBuffer)
+            try {
+                const result = data.type === 'detect'
+                    ? { language: runtime.detect(samples) }
+                    : { text: runtime.decodeSection(samples, data.language ?? '') }
+                send(data.type, data.requestId, result)
+            } finally {
+                samples.fill(0)
+            }
         } else if (data.type === 'stop') {
             const events = runtime.finish()
             send('stopped', data.requestId, { events })

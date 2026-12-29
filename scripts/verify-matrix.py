@@ -112,7 +112,7 @@ def copy_assets(project: Path, source: Path) -> None:
     target = project / ".work/tinyasr-assets"
     target.mkdir(parents=True, exist_ok=True)
     models = json.loads((project / "resources/models.json").read_text())["models"]
-    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad")}:
+    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad", "lid") if key in b}:
         item = source / name
         if not item.is_file():
             raise VerifyError(f"Missing staged asset: {item}")

@@ -73,6 +73,24 @@ describe('Arabic numeric field vocabulary', () => {
 })
 
 describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () => {
+    it('detects and decodes a short English value with the verified language model', () => {
+        const runtime = new TinyAsrRuntime(
+            new Uint8Array(asset('tinyasr.wasm')),
+            gunzipSync(asset('en-ru-uk.tzf.gz')),
+            gunzipSync(asset('silero_vad.onnx.gz')),
+            gunzipSync(asset('tinylid.bin.gz')),
+        )
+        const english = fixtureSamples(readFileSync(resolve(root, 'tests/Fixtures/audio/english_cc0_available_16khz.wav')))
+        try {
+            expect(runtime.detect(english)).toBe('en')
+            expect(runtime.decodeSection(english, 'en')).toMatch(/^available$/i)
+            expect(runtime.detect(fixtureSamples(fixture))).not.toBe('en')
+            expect(runtime.detect(english.subarray(0, 100))).toBeUndefined()
+        } finally {
+            runtime.dispose()
+        }
+    })
+
     it.each([
         ['available', /^available[.!]*$/i],
         ['conquered', /^i came,? i saw,? i conquered[.!]*$/i],

@@ -25,8 +25,8 @@ final class ModelManager
     }
 
     /**
-     * Install a verified model from a directory containing the manifest's
-     * compressed model and VAD files. The source is copied atomically.
+     * Install a verified model bundle from its manifest's compressed assets.
+     * The source files are copied atomically.
      */
     public function installFromDirectory(string $language, string $directory, bool $force = false): array
     {
@@ -40,7 +40,7 @@ final class ModelManager
         }
 
         $files = [];
-        foreach (['model', 'vad'] as $key) {
+        foreach ($this->assetKeys($model) as $key) {
             $metadata = $model[$key] ?? null;
             if (! is_array($metadata) || ! is_string($metadata['file'] ?? null)) {
                 throw new RuntimeException("Model manifest entry [{$key}] is invalid.");
@@ -61,7 +61,7 @@ final class ModelManager
      * Download the pinned files. A downloader may be supplied by tests or by
      * an air-gapped integration. No latest or branch URL is ever constructed.
      *
-     * @return array{model: string, vad: string, version: string, id: string}
+     * @return array{model: string, vad: string, lid?: string, version: string, id: string}
      */
     public function download(string $language, bool $force = false, int $retries = 3): array
     {
@@ -69,18 +69,13 @@ final class ModelManager
         $model = $this->registry->get($id);
         $version = (string) ($model['version'] ?? $this->registry->revision());
         if (! $force && $this->isInstalled($language)) {
-            return [
-                'id' => $id,
-                'version' => $version,
-                'model' => $this->paths->modelFile($id, $version, (string) $model['model']['file']),
-                'vad' => $this->paths->modelFile($id, $version, (string) $model['vad']['file']),
-            ];
+            return $this->installedPaths($id, $version);
         }
         $files = [];
         $temporaryPaths = [];
 
         try {
-            foreach (['model', 'vad'] as $key) {
+            foreach ($this->assetKeys($model) as $key) {
                 $metadata = $model[$key] ?? null;
                 if (! is_array($metadata) || ! is_string($metadata['url'] ?? null)) {
                     throw new RuntimeException("Model manifest entry [{$key}] has no pinned URL.");
@@ -109,7 +104,7 @@ final class ModelManager
         }
     }
 
-    /** @return array{model: string, vad: string, version: string, id: string} */
+    /** @return array{model: string, vad: string, lid?: string, version: string, id: string} */
     private function installFiles(string $id, string $version, array $files, bool $force = false): array
     {
         $targetDirectory = $this->paths->modelRoot($id, $version);
@@ -118,7 +113,7 @@ final class ModelManager
         return $this->withModelLock($targetDirectory, fn (): array => $this->installFilesLocked($id, $version, $files, $force, $targetDirectory));
     }
 
-    /** @return array{model: string, vad: string, version: string, id: string} */
+    /** @return array{model: string, vad: string, lid?: string, version: string, id: string} */
     private function installFilesLocked(string $id, string $version, array $files, bool $force, string $targetDirectory): array
     {
         $this->assertModelDirectory($id, $targetDirectory);
@@ -132,12 +127,7 @@ final class ModelManager
         if (! $force && is_dir($targetDirectory)) {
             $verification = (new AssetVerifier($this->paths, $this->registry))->verifyModel($id);
             if ($verification['ok']) {
-                return [
-                    'id' => $id,
-                    'version' => $version,
-                    'model' => $this->paths->modelFile($id, $version, $this->registry->get($id)['model']['file']),
-                    'vad' => $this->paths->modelFile($id, $version, $this->registry->get($id)['vad']['file']),
-                ];
+                return $this->installedPaths($id, $version);
             }
 
             throw new RuntimeException("Model [{$id}] is already installed but failed verification. Use --force to replace it.");
@@ -151,8 +141,7 @@ final class ModelManager
         $backup = null;
 
         try {
-            $result = [];
-            foreach ($files as $key => [$source, $metadata]) {
+            foreach ($files as [$source, $metadata]) {
                 $file = (string) $metadata['file'];
                 $target = $staging.'/'.$file;
                 if (! copy($source, $target)) {
@@ -167,8 +156,6 @@ final class ModelManager
                 if (isset($metadata['sha256']) && strtolower((string) $metadata['sha256']) !== strtolower((string) $actualHash)) {
                     throw new RuntimeException("SHA-256 verification failed for [{$file}].");
                 }
-
-                $result[$key] = $this->paths->modelFile($id, $version, $file);
             }
 
             if ($targetExists) {
@@ -188,8 +175,8 @@ final class ModelManager
             // and server-side cleanup is intentionally explicit.
             if ($backup !== null && $this->pathExists($backup)) {
                 try {
-                    // A same-version backup with exactly the two package-owned
-                    // files can be removed. Unknown entries or links remain
+                    // A same-version backup with only package-owned files
+                    // can be removed. Unknown entries or links remain
                     // untouched for an administrator to review.
                     $this->assertModelDirectory($id, $backup);
                     $this->removeDirectory($backup);
@@ -199,7 +186,7 @@ final class ModelManager
                 }
             }
 
-            return ['id' => $id, 'version' => $version, 'model' => $result['model'], 'vad' => $result['vad']];
+            return $this->installedPaths($id, $version);
         } catch (\Throwable $exception) {
             if ($this->pathExists($staging)) {
                 try {
@@ -302,6 +289,9 @@ final class ModelManager
         }
         $model = $this->registry->get($id);
         $allowed = ['.', '..', $model['model']['file'], $model['vad']['file']];
+        if (isset($model['lid'])) {
+            $allowed[] = $model['lid']['file'];
+        }
         $entries = scandir($directory);
         if ($entries === false || array_diff($entries, $allowed)) {
             throw new RuntimeException("Unrecognized files in [{$directory}]. Move them before modifying the model.");
@@ -338,6 +328,26 @@ final class ModelManager
     private function pathExists(string $path): bool
     {
         return file_exists($path) || is_link($path);
+    }
+
+    /** @return array{model: string, vad: string, lid?: string, version: string, id: string} */
+    private function installedPaths(string $id, string $version): array
+    {
+        $model = $this->registry->get($id);
+        $paths = ['id' => $id, 'version' => $version];
+        foreach ($this->assetKeys($model) as $key) {
+            $paths[$key] = $this->paths->modelFile($id, $version, (string) $model[$key]['file']);
+        }
+
+        return $paths;
+    }
+
+    /** @param array<string, mixed> $model
+     * @return array<int, string>
+     */
+    private function assetKeys(array $model): array
+    {
+        return isset($model['lid']) ? ['model', 'vad', 'lid'] : ['model', 'vad'];
     }
 
     /** @template T of mixed

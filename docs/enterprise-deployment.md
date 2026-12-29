@@ -7,22 +7,30 @@ network, authentication, Livewire, and database behavior.
 
 The package includes the compiled frontend. Its manifest records the pinned TinyASR revision and digests for the
 WASM, worker, AudioWorklet, CSS, and JavaScript assets. The package ships the
-small WASM runtime. Install [the selected speech models](languages.md) separately. Each requires about 30–32 MiB plus VAD and runtime files.
+small WASM runtime. Install [the selected speech models](languages.md) separately. The compressed Arabic bundle has about 29.8 MiB of ASR data plus 1.8 MiB of VAD data. The English bundle has about 31.9 MiB of ASR data, 3.7 MiB of TinyLID data and 1.8 MiB of VAD data. Voice to Form uses both bundles together.
 
 ## Internal network installation
 
-Follow the [installation guide](installation.md) to add the package to your lock file. On a staging host with download access, install Arabic and verify the release.
+Follow the [installation guide](installation.md) to add the package to your lock file. On a staging host with download access, install both language bundles and verify the release.
 
 ```sh
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
-php artisan voice-input:install --language=ar --no-interaction
-php artisan voice-input:verify ar
-php artisan voice-input:doctor --language=ar
+php artisan voice-input:install --language=ar --language=en --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 ```
 
-When upgrading with previously installed models, use
-`php artisan voice-input:install --no-model --force` instead of the install step
-above. This skips model downloads. Verify before switching traffic.
+For Voice to Form, install both bundles during an upgrade so the English bundle
+also supplies TinyLID:
+
+```sh
+php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+`--no-model` skips model installation and downloads, so it does not add TinyLID
+to an existing English installation. Verify before switching traffic.
 
 The package rejects external asset URLs. Put a reverse
 proxy or internal CDN in front of the application only when it preserves the
@@ -38,6 +46,7 @@ approved media process, and place them in one directory:
 /srv/tinyasr-assets/
 ├── ar.tzf.gz
 ├── en-ru-uk.tzf.gz
+├── tinylid.bin.gz
 └── silero_vad.onnx.gz
 ```
 
@@ -101,8 +110,8 @@ field-specific authorization.
 
 للنشر الداخلي، ثبّت ملفات الأصول على نفس نطاق تطبيق Filament وشغّل أوامر
 `voice-input:verify` و`voice-input:doctor` بعد النشر. في البيئة المعزولة انقل
-`ar.tzf.gz` و`silero_vad.onnx.gz` بعد التحقق من SHA-256 ثم استخدم
-`--model-path`.
+`ar.tzf.gz` و`silero_vad.onnx.gz` وملفات حزمة الإنجليزية `en-ru-uk.tzf.gz`
+و`tinylid.bin.gz` بعد التحقق من SHA-256 ثم استخدم `--model-path`.
 
 يجب على كل متصفح تثبيت الملفات في Cache Storage حتى يعمل التعرف دون اتصال.
 هذا لا يوفر وضعًا كاملًا دون اتصال لتطبيق Laravel أو Livewire. احتفظ بمصدر

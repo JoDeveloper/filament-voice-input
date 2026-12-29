@@ -1,6 +1,9 @@
 import type { ModelManager } from '../models/ModelManager';
 import type { EngineOptions, SpeechEngine } from '../types';
-type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>;
+import type { Word } from './TinyAsrRuntime';
+type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer> & {
+    lid?: ArrayBuffer;
+};
 interface ModelManagerLike {
     resolve(language: string): {
         id: string;
@@ -50,6 +53,13 @@ export declare class TinyAsrEngine implements SpeechEngine {
         text: string;
         originalText?: string;
     }>;
+    stopWithWords(): Promise<{
+        text: string;
+        originalText?: string;
+        words: readonly Word[];
+    }>;
+    detect(samples: Float32Array): Promise<"ar" | "en" | undefined>;
+    decodeSection(samples: Float32Array): Promise<string>;
     cancel(): Promise<void>;
     dispose(): Promise<void>;
     private applyEvents;

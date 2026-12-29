@@ -11,6 +11,7 @@ export interface ModelDescriptor {
     languages: string[]
     model: AssetDescriptor
     vad: AssetDescriptor
+    lid?: AssetDescriptor
 }
 
 export interface AssetManifest {
@@ -61,7 +62,9 @@ export class VoiceModelError extends Error {
 }
 
 type RuntimeAssetName = 'wasm' | 'worker' | 'worklet' | 'js' | 'css'
-type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>
+type LoadedAssets = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer> & {
+    lid?: ArrayBuffer
+}
 type ProgressCallback = NonNullable<LoadOptions['onProgress']>
 
 interface CacheMarker {
@@ -373,14 +376,20 @@ export class ModelManager {
             marker &&
             marker.version === resolved.model.version &&
             marker.modelId === resolved.id &&
-            marker.files.length === descriptors.length &&
-            descriptors.every(
-                ({ key }) => marker.files.includes(key) && SHA256.test(String(marker.digests[key])),
+            marker.files.length <= descriptors.length &&
+            marker.files.every(
+                (key) =>
+                    descriptors.some((entry) => entry.key === key) &&
+                    SHA256.test(String(marker.digests[key])),
             )
         ) {
             for (const { key, url, descriptor } of descriptors) {
                 this.throwIfAborted(options.signal)
-                if (marker.digests[key].toLowerCase() !== descriptor.sha256.toLowerCase()) continue
+                if (
+                    !marker.files.includes(key) ||
+                    marker.digests[key]?.toLowerCase() !== descriptor.sha256.toLowerCase()
+                )
+                    continue
                 const response = await cache.match(url)
                 if (!response) continue
                 const bytes = await response.arrayBuffer()
@@ -394,7 +403,7 @@ export class ModelManager {
         const complete = downloaded.size === descriptors.length
         let loaded = [...downloaded.values()].reduce((sum, data) => sum + data.byteLength, 0)
         if (loaded) options.onProgress?.(loaded, total)
-        // One bounded set of five files. Only the shared operation may cancel
+        // One bounded set of model and runtime files. Only the shared operation may cancel
         // them. Each subscriber still owns its own cancellation signal.
         const transfers = new AbortController()
         const cancel = () => transfers.abort()
@@ -434,6 +443,7 @@ export class ModelManager {
             worklet: downloaded.get('worklet') ?? EMPTY,
             model: downloaded.get('model') ?? EMPTY,
             vad: downloaded.get('vad') ?? EMPTY,
+            ...(downloaded.has('lid') ? { lid: downloaded.get('lid') } : {}),
         }
     }
 
@@ -473,6 +483,13 @@ export class ModelManager {
             url: this.modelUrl(resolved, resolved.model.vad),
             descriptor: this.safeDescriptor(resolved.model.vad),
         })
+        const lid = resolved.model.lid
+        if (lid)
+            entries.push({
+                key: 'lid',
+                url: this.modelUrl(resolved, lid),
+                descriptor: this.safeDescriptor(lid),
+            })
         return entries
     }
 

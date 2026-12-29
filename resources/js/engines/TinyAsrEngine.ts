@@ -1,9 +1,9 @@
 import type { ModelManager } from '../models/ModelManager'
 import type { EngineOptions, SpeechEngine } from '../types'
-import type { RecognitionEvent } from './TinyAsrRuntime'
+import type { RecognitionEvent, Word } from './TinyAsrRuntime'
 import { TranscriptManager } from './TranscriptManager'
 
-type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer>
+type AssetBuffers = Record<'wasm' | 'worker' | 'worklet' | 'model' | 'vad', ArrayBuffer> & { lid?: ArrayBuffer }
 
 const INIT_TIMEOUT_MS = 120_000
 const START_TIMEOUT_MS = 5_000
@@ -15,6 +15,8 @@ interface WorkerMessage {
     type: string
     requestId?: number
     events?: RecognitionEvent[]
+    language?: 'en' | 'ar'
+    text?: string
     error?: { code?: string; message?: string }
 }
 
@@ -200,15 +202,31 @@ export class TinyAsrEngine implements SpeechEngine {
     }
 
     async stop(): Promise<{ text: string; originalText?: string }> {
-        if (!this.active || !this.worker) return { text: '' }
+        const { text, originalText } = await this.stopWithWords()
+        return originalText === undefined ? { text } : { text, originalText }
+    }
+
+    async stopWithWords(): Promise<{ text: string; originalText?: string; words: readonly Word[] }> {
+        if (!this.active || !this.worker) return { text: '', words: [] }
         const response = await this.request('stop', {}, [], STOP_TIMEOUT_MS)
         this.applyEvents(response.events ?? [])
         this.active = false
         const text = this.transcript.finalText
         const originalText = this.transcript.originalText
+        const words = this.transcript.committedWords
         this.transcript.reset()
         this.options = null
-        return originalText === undefined ? { text } : { text, originalText }
+        return { text, originalText, words }
+    }
+
+    async detect(samples: Float32Array) {
+        const copy = samples.slice().buffer
+        return (await this.request('detect', { samples: copy }, [copy], AUDIO_TIMEOUT_MS)).language
+    }
+
+    async decodeSection(samples: Float32Array) {
+        const copy = samples.slice().buffer
+        return (await this.request('section', { samples: copy, language: this.language }, [copy], STOP_TIMEOUT_MS)).text ?? ''
     }
 
     async cancel(): Promise<void> {
@@ -284,8 +302,9 @@ export class TinyAsrEngine implements SpeechEngine {
                     wasm: assets.wasm,
                     model: assets.model,
                     vad: assets.vad,
+                    lid: assets.lid,
                 },
-                [assets.wasm, assets.model, assets.vad],
+                [assets.wasm, assets.model, assets.vad, ...(assets.lid ? [assets.lid] : [])],
                 INIT_TIMEOUT_MS,
             )
             if (worker !== this.worker || generation !== this.workerGeneration)

@@ -9,6 +9,7 @@ export declare class Dictation {
     private engine?;
     private engineName?;
     private preparing?;
+    private formFields?;
     private field?;
     private options?;
     private identity?;

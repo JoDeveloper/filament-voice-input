@@ -1,3 +1,4 @@
+import { BilingualEngine } from './engines/BilingualEngine'
 import { AudioCapture } from './audio/AudioCapture'
 import {
     captureFieldIdentity,
@@ -20,6 +21,7 @@ export class Dictation {
     private engine?: SpeechEngine
     private engineName?: string
     private preparing?: Promise<void>
+    private formFields?: string
     private field?: FieldAdapter
     private options?: VoiceOptions
     private identity?: FieldIdentity
@@ -109,6 +111,11 @@ export class Dictation {
         this.field = field
         this.identity = captureFieldIdentity(field.element)
         this.options = options
+        this.formFields = extensions.engines.get(options.engine) === defaultEngine &&
+            options.languages.includes('ar') && options.languages.includes('en') &&
+            field.element.matches('[data-vtf-draft]')
+            ? field.element.closest<HTMLElement>('fvi-voice-to-form')?.dataset.fields
+            : undefined
         this.committed = false
         this.dialog = new VoiceDialog(
             this.config,
@@ -140,7 +147,7 @@ export class Dictation {
             if (this.session || this.preparing) void this.close()
             else this.dialog?.warn('invalidField')
         }, 250)
-        if (options.languages.length > 1) this.dialog.choose()
+        if (!this.formFields && options.languages.length > 1) this.dialog.choose()
         else void this.record()
     }
 
@@ -150,19 +157,27 @@ export class Dictation {
         const element = field.element
         try {
             dialog.preparing()
-            if (this.engine && this.engineName !== options.engine) await this.release()
+            if (this.engine && (this.engineName !== options.engine ||
+                (this.engine instanceof BilingualEngine) !== !!this.formFields)) await this.release()
             if (this.preparing) await this.preparing
             if (dialog !== this.dialog) return
             if (!this.valid()) return void this.close()
             const create = extensions.engines.get(options.engine)
             if (!create) throw new Error('unsupported')
-            this.engine ??= create(this.models)
+            this.engine ??= this.formFields ? new BilingualEngine(this.models) : create(this.models)
+            if (this.engine instanceof BilingualEngine && this.formFields)
+                this.engine.fields = JSON.parse(this.formFields)
             this.engineName = options.engine
             const session = new RecognitionSession(this.engine, new AudioCapture(), options, {
                 state: (state) => {
                     if (this.session !== session) return
                     if (state === 'preparing') emit(element, 'model-loading')
                     else if (state === 'ready') {
+                        if (this.engine instanceof BilingualEngine) {
+                            const languages = this.engine.recordingLanguages
+                            dialog.showLanguages(languages)
+                            if (languages.length === 1) options.language = languages[0]
+                        }
                         dialog.ready()
                         emit(element, 'model-ready', { language: options.language })
                     } else if (state === 'listening') {
@@ -301,6 +316,7 @@ export class Dictation {
         this.dialog?.close()
         this.dialog = undefined
         this.field = undefined
+        this.formFields = undefined
         this.session = undefined
         this.identity = undefined
         this.options = undefined

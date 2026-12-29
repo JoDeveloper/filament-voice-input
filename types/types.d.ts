@@ -8,6 +8,7 @@ export interface Model {
     languages: string[];
     model: Asset;
     vad: Asset;
+    lid?: Asset;
 }
 export interface Manifest {
     revision: string;

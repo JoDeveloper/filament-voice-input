@@ -21,6 +21,12 @@ export type ParseResult = {
         reason: ParseIssueReason;
     }>;
 };
+/** Source offsets of the same labels used by the review parser, including attached Arabic conjunctions. */
+export declare function fieldLabels(text: string, fields: VoiceField[]): {
+    field: VoiceField | undefined;
+    start: number;
+    end: number;
+}[];
 /**
  * Parse a spoken command into configured form fields.
  *

@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "release"
-ZIP = OUT / "filament-voice-input-0.4.2.zip"
+ZIP = OUT / "filament-voice-input-0.5.0.zip"
 
 
 def source_files():
@@ -23,7 +23,7 @@ def source_files():
                      ".env", ".idea", ".vscode", "__pycache__", "playwright-report"}
         if (name == "composer.lock" or forbidden.intersection(path.parts)
                 or path.suffix in {".key", ".log", ".sqlite", ".pem"}
-                or name.endswith((".tzf.gz", ".onnx.gz"))
+                or name.endswith((".tzf.gz", ".onnx.gz", ".bin.gz"))
                 or (path.name.startswith(".env") and path.name != ".env.example")
                 or path.name in {"auth.json", ".npmrc", ".netrc"}):
             raise ValueError(f"Check distribution exclusions for {name}")

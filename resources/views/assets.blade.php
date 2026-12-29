@@ -4,7 +4,7 @@
         $base = $paths->baseUrl();
         $manifest = json_decode(file_get_contents($paths->packageDist().'/manifest.json'), true, 512, JSON_THROW_ON_ERROR);
         $manifest['models'] = array_map(static function (array $bundle): array {
-            unset($bundle['model']['url'], $bundle['vad']['url']);
+            unset($bundle['model']['url'], $bundle['vad']['url'], $bundle['lid']['url']);
             return $bundle;
         }, app(\JoDeveloper\FilamentVoiceInput\Support\ModelRegistry::class)->all());
         $locale = str_starts_with(app()->getLocale(), 'en') ? 'en' : 'ar';

@@ -25,6 +25,7 @@ does not replace it with a permissive license.
 | --- | --- | --- | --- |
 | Arabic model (installed separately) | `models/ar.tzf.gz` | GPL-3.0-or-later per the pinned GitHub README. The model card uses GPL-3.0. | `5fe1ead077de58c3ad899b9ca8f25bf64797872ca8f8a380d41a8ed927e8cbb4` |
 | English model (installed separately) | `models/en-ru-uk.tzf.gz` | GPL-3.0-or-later per the [pinned README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license) | `5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53` |
+| Language identification model (installed with English bundle) | `models/tinylid.bin.gz` | GPL-3.0-or-later per the [pinned README](https://github.com/dkaraush/tinyasr/blob/39021c5372df3d311c9968583c60331e03ab097b/README.md#license) | `3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79` |
 | VAD model | `models/silero_vad.onnx.gz` | MIT, per TinyASR and Silero notices | `4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13` |
 | Single-thread WASM | `web/tinyasr.wasm` | GPL-3.0-or-later | `feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7` |
 | Relaxed-SIMD WASM (optional sibling) | `dist/tinyasr-relaxed.wasm` | GPL-3.0-or-later | `59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d` |

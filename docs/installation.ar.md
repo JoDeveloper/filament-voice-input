@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,33 +18,39 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
 
-## الترقية من v0.3.1
+## الترقية إلى v0.5.0
 
 لم تتغيّر النماذج. حدّث الحزمة في مشروعك واحفظ التغييرات في ملفّي
 `composer.json` و`composer.lock` معًا.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 ```
 
-على خادم توجد فيه النماذج السابقة في مساراتها الصحيحة، حدّث ملفات المتصفح.
-**يتخطّى الخيار `--no-model` تنزيل النماذج وتثبيتها بالكامل.** يحتاج الإملاء
-إلى نماذج مثبّتة مسبقًا أو مستعادة من نسخة محفوظة.
+تستخدم تعبئة النموذج بالصوت الآن نموذجي العربية والإنجليزية وTinyLID.
+ثبّت الحزمتين لاستخدام الإملاء الثنائي، حتى لو كان التطبيق يستخدم العربية فقط
+قبل الترقية. يتضمن تنزيل حزمة الإنجليزية نموذج TinyLID.
 
 ```sh
-php artisan voice-input:install --no-model --force --no-interaction
-php artisan voice-input:verify ar
-php artisan voice-input:doctor --language=ar
+php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
 ```
 
-للتحقق من اللغتين، استخدم `php artisan voice-input:verify --all` و
-`php artisan voice-input:doctor --all`. احتفظ بإعدادات التطبيق الحالية.
+عند إنشاء مجلد إصدار جديد أو النشر على خادم معزول، اتّبع [خطوات حفظ النماذج
+للنشر](installation.md#preserve-models-across-deployments) وثبّتها من المجلد
+المحلي. إذا كنت ستستخدم الإملاء العادي بالعربية فقط، ثبّت نموذج العربية
+وتحقق منه وحده.
+
+يتخطّى الخيار `--no-model` تثبيت النماذج وتنزيلها، بما في ذلك نسخها من
+`--model-path`. استخدمه فقط إذا كانت النماذج المطلوبة موجودة بالفعل في مجلد
+النشر العام. وإلا فقد ينجح الأمر دون وجود الملفات التي يحتاج إليها الإملاء.
 
 ## النشر في مجلد جديد
 
@@ -53,7 +59,7 @@ php artisan voice-input:doctor --language=ar
 `.gitignore` في جذر التطبيق كما هو.
 
 عند النشر في مجلد إصدار جديد، احتفظ [بنسخة من ملفات النماذج بعد التحقّق منها](installation.md#preserve-models-across-deployments)
-خارج مجلد الإصدار. ضع الملفات `ar.tzf.gz` و`en-ru-uk.tzf.gz` و`silero_vad.onnx.gz`
+خارج مجلد الإصدار. ضع الملفات `ar.tzf.gz` و`en-ru-uk.tzf.gz` و`tinylid.bin.gz` و`silero_vad.onnx.gz`
 معًا في `/srv/tinyasr-assets`. استخدم مجلدات فعلية للملفات العامة وتجنّب
 الروابط الرمزية. على جهاز بناء متصل بالشبكة، ثبّت الاعتماديات من ملف القفل.
 
@@ -75,8 +81,9 @@ php artisan voice-input:doctor --all
 ## استعادة نموذج مفقود أو تالف
 
 إذا كانت ملفات التشغيل مفقودة، أعد نشرها بأمر الترقية أعلاه. على خادم متصل
-بالشبكة، افحص النماذج المثبّتة ثم أعد تنزيل النموذج المتأثر. استبدل `ar` بـ
-`en` لإصلاح الإنجليزية. على خادم معزول، أعد التثبيت باستخدام `--model-path`.
+بالشبكة، افحص النماذج المثبّتة ثم أعد تنزيل الحزمة المتأثرة. يتضمن إصلاح
+حزمة `en` تنزيل نموذج الإنجليزية وTinyLID. على خادم معزول، أعد التثبيت
+باستخدام `--model-path`.
 
 ```sh
 php artisan voice-input:models
