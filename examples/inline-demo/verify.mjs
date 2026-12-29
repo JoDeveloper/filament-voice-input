@@ -58,12 +58,11 @@ for (const [locale, clip, pattern, width] of [
             assert.equal(await page.locator('#voice-to-form').isVisible(), true)
             assert.equal(await page.locator('#dictation').isVisible(), false)
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
-            assert.equal(await page.locator('#language').inputValue(), locale)
             const formOptions = JSON.parse(
                 await page.locator('#voice-to-form [data-voice-input]').getAttribute('data-voice-input'),
             )
             assert.equal(formOptions.language, locale, 'form preview follows the selected locale')
-            assert.deepEqual(formOptions.languages, ['ar', 'en'], 'form recognizes both languages')
+            assert.deepEqual(formOptions.languages.slice().sort(), ['ar', 'en'], 'form recognizes both languages')
             await snap('ready')
 
             // Exercise the bundled examples, review, draft edits and all four targets.
@@ -112,17 +111,16 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#voice-to-form [type=submit]').click()
             assert.deepEqual(await page.locator('#snapshot dd').allTextContents(), Object.values(targets))
 
-            // The single-field picker does not change the form's page locale.
-            const other = locale === 'ar' ? 'en' : 'ar'
+            // Both modes keep the page locale and listen in both languages.
             await page.locator('#show-dictation').click()
-            await page.locator('#language').selectOption(other)
+            assert.equal(await page.locator('#dictation-language-control').isVisible(), true)
             await page.locator('#show-form').click()
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             const switchedFormOptions = JSON.parse(
                 await page.locator('#voice-to-form [data-voice-input]').getAttribute('data-voice-input'),
             )
             assert.equal(switchedFormOptions.language, locale, 'form remains on the page locale')
-            assert.deepEqual(switchedFormOptions.languages, ['ar', 'en'])
+            assert.deepEqual(switchedFormOptions.languages.slice().sort(), ['ar', 'en'])
             await page.locator('#load-example').click()
             assert.equal(await draft.inputValue(), examples[locale])
             await page.locator('[data-vtf-review]').click()
@@ -137,7 +135,6 @@ for (const [locale, clip, pattern, width] of [
             )
             assert.equal(await page.locator('[data-voice-form-target=notes]').inputValue(), targets.notes)
             await page.locator('#show-dictation').click()
-            await page.locator('#language').selectOption(locale)
             await page.locator('#show-form').click()
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             await page.locator('#reset-product').click()
@@ -168,7 +165,6 @@ for (const [locale, clip, pattern, width] of [
             const dictatedDraft = await draft.inputValue()
             console.log(locale, 'voice-to-form draft', dictatedDraft)
             assert.match(dictatedDraft, pattern)
-            assert.equal(await page.locator('#language').inputValue(), locale)
             await page.locator('#voice-to-form [data-vtf-clear]').click()
             assert.equal(await draft.inputValue(), '')
 
@@ -176,12 +172,22 @@ for (const [locale, clip, pattern, width] of [
             assert.equal(await page.locator('#dictation').isVisible(), true)
             assert.equal(await page.locator('#voice-to-form').isVisible(), false)
             assert.equal(await page.locator('#dictation-language-control').isVisible(), true)
+            const mixedExamples = page.locator('#dictation [data-bilingual-examples]')
+            const mixedCopy = await mixedExamples.textContent()
+            assert.match(mixedCopy, /أريد شراء iPhone 15 Pro باللون الأسود/u)
+            assert.match(mixedCopy, /طلبت عطر Blue Rose من المتجر اليوم/u)
+            assert.match(mixedCopy, /numbers before inserting|الأرقام قبل إدراجها/u)
+            assert.deepEqual(
+                await mixedExamples.locator('bdi[lang=en]').allTextContents(),
+                ['iPhone 15 Pro', 'Blue Rose'],
+                'English names are isolated inside the Arabic examples',
+            )
             for (const id of ['title', 'notes']) {
                 const field = page.locator('#' + id)
                 const singleField = page.locator('#dictation .field').filter({ has: field })
                 const singleOptions = JSON.parse(await singleField.getAttribute('data-voice-input'))
                 assert.equal(singleOptions.language, locale)
-                assert.deepEqual(singleOptions.languages, [locale], 'single-field dictation keeps one language')
+                assert.deepEqual(singleOptions.languages.slice().sort(), ['ar', 'en'], 'single-field dictation listens in both languages')
                 const trigger = singleField.locator('[data-voice-trigger]')
                 await trigger.click()
                 await page
@@ -189,7 +195,6 @@ for (const [locale, clip, pattern, width] of [
                     .first()
                     .waitFor({ timeout: 75000 })
                 assert.equal(await page.locator('.fvi-warning').textContent(), '')
-                assert.equal(await page.locator('#language').isDisabled(), true)
                 await page.waitForFunction(
                     () => document.querySelector('.fvi-partial')?.textContent?.trim().length,
                     null,
@@ -222,9 +227,9 @@ for (const [locale, clip, pattern, width] of [
                 'Arabic form hints include the expanded price aliases',
             )
             assert.deepEqual(
-                starts.slice(2).map(({ language }) => language),
-                [locale, locale],
-                'each single-field recording starts only its selected language',
+                starts.slice(2).map(({ language }) => language).sort(),
+                ['ar', 'ar', 'en', 'en'],
+                'each single-field recording starts Arabic and English together',
             )
             await page.locator('summary').click()
             const duration = await page.evaluate(async () => {

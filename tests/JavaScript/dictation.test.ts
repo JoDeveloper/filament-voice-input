@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const controls = vi.hoisted(() => ({
     browserIssue: null as string | null,
     numericReview: false,
+    englishNumericReview: false,
+    numericReviewLanguages: [] as string[],
     notify: vi.fn(),
     engines: [] as MockEngine[],
     dialogs: [] as MockDialog[],
@@ -49,6 +51,7 @@ type MockDialog = {
 }
 
 type MockSession = {
+    engine: unknown
     hooks: SessionHooks
     reachedLimit: boolean
     start: ReturnType<typeof vi.fn>
@@ -64,6 +67,7 @@ vi.mock('../../resources/js/audio/AudioCapture', () => ({
 
 vi.mock('../../resources/js/RecognitionSession', () => ({
     RecognitionSession: class {
+        readonly engine: unknown
         readonly hooks: SessionHooks
         readonly reachedLimit = false
         readonly start = vi.fn(async () => {})
@@ -72,7 +76,8 @@ vi.mock('../../resources/js/RecognitionSession', () => ({
         readonly resume = vi.fn()
         readonly cancel = vi.fn(async () => {})
 
-        constructor(_engine: unknown, _capture: unknown, _options: unknown, hooks: SessionHooks) {
+        constructor(engine: unknown, _capture: unknown, _options: unknown, hooks: SessionHooks) {
+            this.engine = engine
             this.hooks = hooks
             controls.sessions.push(this as unknown as MockSession)
         }
@@ -113,7 +118,19 @@ vi.mock('../../resources/js/arabic/ArabicTextProcessor', () => ({
 
 vi.mock('../../resources/js/arabic/NumericReview', () => ({
     NumericReview: {
-        requiresReview: () => controls.numericReview,
+        requiresReview: () => {
+            controls.numericReviewLanguages.push('ar')
+            return controls.numericReview
+        },
+    },
+}))
+
+vi.mock('../../resources/js/english/EnglishNumericReview', () => ({
+    EnglishNumericReview: {
+        requiresReview: () => {
+            controls.numericReviewLanguages.push('en')
+            return controls.englishNumericReview
+        },
     },
 }))
 
@@ -127,6 +144,7 @@ vi.mock('../../resources/js/ui/elements', async () => {
 import { Dictation } from '../../resources/js/Dictation'
 import { extensions } from '../../resources/js/extensions'
 import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
+import { BilingualEngine } from '../../resources/js/engines/BilingualEngine'
 import type { FieldAdapter } from '../../resources/js/adapters/FieldAdapter'
 import type { SpeechEngine, VoiceConfig, VoiceOptions } from '../../resources/js/types'
 
@@ -203,6 +221,8 @@ async function settle(): Promise<void> {
 beforeEach(() => {
     controls.browserIssue = null
     controls.numericReview = false
+    controls.englishNumericReview = false
+    controls.numericReviewLanguages.length = 0
     controls.notify.mockReset()
     controls.engines.length = 0
     controls.dialogs.length = 0
@@ -230,6 +250,62 @@ afterEach(async () => {
 })
 
 describe('Dictation lifecycle', () => {
+    it('starts bilingual recognition automatically for a single field when Arabic and English are enabled', async () => {
+        const dictation = new Dictation(config(), {} as never)
+        const target = field()
+        const bilingualOptions = options({ engine: 'tinyasr', languages: ['ar', 'en'] })
+
+        dictation.open(target, bilingualOptions)
+        await settle()
+
+        expect(controls.dialogs[0].choose).not.toHaveBeenCalled()
+        expect(controls.sessions[0].engine).toBeInstanceOf(BilingualEngine)
+        expect((controls.sessions[0].engine as BilingualEngine).fields).toEqual([])
+    })
+
+    it('waits for confirmation and uses only the selected model in diagnostics', async () => {
+        const dictation = new Dictation(config(), {} as never)
+        const diagnostic = options({ engine: 'tinyasr', language: 'en', languages: ['ar', 'en'] })
+        dictation.open(field(), diagnostic, undefined, true)
+        await settle()
+
+        expect(controls.dialogs[0].choose).toHaveBeenCalledOnce()
+        expect(controls.sessions).toHaveLength(0)
+        controls.dialogs[0].actions.again('en')
+        await settle()
+
+        expect(controls.sessions).toHaveLength(1)
+        expect(controls.sessions[0].engine).not.toBeInstanceOf(BilingualEngine)
+        expect(diagnostic.languages).toEqual(['en'])
+    })
+
+    it('keeps voice-to-form field labels while enabling bilingual recognition', async () => {
+        const dictation = new Dictation(config(), {} as never)
+        const target = field()
+        const wrapper = document.createElement('fvi-voice-to-form')
+        wrapper.dataset.fields = '[{"type":"text","name":"name","labels":{"ar":["الاسم"],"en":["name"]}}]'
+        target.element.setAttribute('data-vtf-draft', '')
+        wrapper.append(target.element)
+        document.body.append(wrapper)
+
+        dictation.open(target, options({ engine: 'tinyasr', languages: ['ar', 'en'] }))
+        await settle()
+
+        expect(controls.dialogs[0].choose).not.toHaveBeenCalled()
+        expect((controls.sessions[0].engine as BilingualEngine).fields).toEqual([
+            { type: 'text', name: 'name', labels: { ar: ['الاسم'], en: ['name'] } },
+        ])
+    })
+
+    it('keeps the language chooser for custom engines with Arabic and English enabled', async () => {
+        const { dictation } = setup()
+        dictation.open(field(), options({ languages: ['ar', 'en'] }))
+        await settle()
+
+        expect(controls.dialogs[0].choose).toHaveBeenCalledOnce()
+        expect(controls.sessions).toHaveLength(0)
+    })
+
     it('opens a valid field, forwards session state, and reviews final text', async () => {
         const { dictation, target } = setup()
         const events: string[] = []
@@ -305,6 +381,7 @@ describe('Dictation lifecycle', () => {
 
     it('uses the chosen language for English dictionary and spoken number review', async () => {
         const { dictation, target } = setup()
+        controls.englishNumericReview = true
         dictation.open(
             target,
             options({
@@ -326,6 +403,30 @@ describe('Dictation lifecycle', () => {
             undefined,
         )
         expect(target.insert).not.toHaveBeenCalled()
+    })
+
+    it('checks both numeric analyzers for automatic mixed-language single-field recognition', async () => {
+        const dictation = new Dictation(config(), {} as never)
+        vi.spyOn(BilingualEngine.prototype, 'recordingLanguages', 'get').mockReturnValue(['ar', 'en'])
+        controls.englishNumericReview = true
+        dictation.open(field(), options({ engine: 'tinyasr', languages: ['ar', 'en'], language: 'ar' }))
+        await settle()
+        controls.sessions[0].hooks.final('invoice ID')
+
+        expect(controls.numericReviewLanguages).toEqual(['ar', 'en'])
+        expect(controls.dialogs[0].review.mock.calls[0]?.[4]).toBe(true)
+    })
+
+    it('checks the Arabic analyzer for numberless cues when English is preferred', async () => {
+        const dictation = new Dictation(config(), {} as never)
+        vi.spyOn(BilingualEngine.prototype, 'recordingLanguages', 'get').mockReturnValue(['ar', 'en'])
+        controls.numericReview = true
+        dictation.open(field(), options({ engine: 'tinyasr', languages: ['ar', 'en'], language: 'en' }))
+        await settle()
+        controls.sessions[0].hooks.final('رقم المعاملة')
+
+        expect(controls.numericReviewLanguages).toContain('ar')
+        expect(controls.dialogs[0].review.mock.calls[0]?.[4]).toBe(true)
     })
 
     it('requires review for numeric speech and never auto-inserts it', async () => {
@@ -500,6 +601,27 @@ describe('Dictation lifecycle', () => {
         dictation.open(target, preloadOptions)
         await settle()
         expect(controls.sessions).toHaveLength(1)
+        await dictation.close()
+        expect(dispose).toHaveBeenCalledOnce()
+    })
+
+    it('preloads both models for bilingual single-field dictation and reuses that engine', async () => {
+        const initialize = vi.spyOn(BilingualEngine.prototype, 'initialize').mockResolvedValue()
+        const loadModel = vi.spyOn(BilingualEngine.prototype, 'loadModel').mockResolvedValue()
+        const dispose = vi.spyOn(BilingualEngine.prototype, 'dispose').mockResolvedValue()
+        const dictation = new Dictation(config(), {} as never)
+        const preloadOptions = options({ engine: 'tinyasr', languages: ['ar', 'en'], privacyMode: false })
+
+        await dictation.preload(preloadOptions, new AbortController().signal)
+        expect(initialize).toHaveBeenCalledOnce()
+        expect(loadModel).toHaveBeenCalledWith('ar')
+        const warmed = (dictation as unknown as { engine: BilingualEngine }).engine
+        expect(warmed).toBeInstanceOf(BilingualEngine)
+
+        dictation.open(field(), preloadOptions)
+        await settle()
+        expect(controls.dialogs[0].choose).not.toHaveBeenCalled()
+        expect(controls.sessions[0].engine).toBe(warmed)
         await dictation.close()
         expect(dispose).toHaveBeenCalledOnce()
     })

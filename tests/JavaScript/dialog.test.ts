@@ -405,6 +405,38 @@ describe('VoiceDialog public API', () => {
     })
 })
 
+it('checks both active languages when reviewing edited mixed-language text', () => {
+    const { dialog, root } = createDialog({ language: 'ar', languages: ['ar', 'en'] })
+    dialog.showLanguages(['ar', 'en'])
+    dialog.review('ملاحظة', 'ملاحظة', false, false, false)
+    const value = root.querySelector<HTMLTextAreaElement>('.fvi-transcript')!
+    value.value = 'invoice ID'
+    value.dispatchEvent(new Event('input'))
+    expect(root.dataset.numericReview).toBe('true')
+})
+
+it('checks Arabic numeric cues in edited text when English is the preferred language', () => {
+    const { dialog, root } = createDialog({ language: 'en', languages: ['ar', 'en'] })
+    dialog.showLanguages(['ar', 'en'])
+    dialog.review('note', 'note', false, false, false)
+    const value = root.querySelector<HTMLTextAreaElement>('.fvi-transcript')!
+    value.value = 'رقم المعاملة'
+    value.dispatchEvent(new Event('input'))
+    expect(root.dataset.numericReview).toBe('true')
+})
+
+it('offers Arabic spoken-number suggestions when English is preferred in mixed mode', () => {
+    const { dialog, root } = createDialog({ language: 'en', languages: ['ar', 'en'] })
+    dialog.showLanguages(['ar', 'en'])
+    dialog.review('note', 'note', false, false, false)
+    const value = root.querySelector<HTMLTextAreaElement>('.fvi-transcript')!
+    value.value = 'صفر صفر اثنان ثمانية'
+    value.dispatchEvent(new Event('input'))
+
+    expect(root.dataset.numericReview).toBe('true')
+    expect(root.querySelector('[data-voice-action="replaceNumber"]')?.textContent).toContain('→ 0')
+})
+
 it('offers number review when a user adds a number to an initially nonnumeric transcript', () => {
     const { dialog, root, actions } = createDialog()
     dialog.review('الرقم معروف', 'الرقم معروف', false, false, false)

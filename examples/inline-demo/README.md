@@ -2,7 +2,7 @@
 
 [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [العربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording)
 
-Choose **Use example**, **Review fields**, then **Apply selected** to fill a product name, price, quantity and notes. With the microphone, try “الاسم Blue Rose السعر عشرون والكمية ثلاثة” in one recording. Voice to Form uses both languages on either page. Existing values require an explicit selection to replace them. [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) shows dictation and Undo in a text input and a textarea.
+Both modes recognize Arabic and English together in one recording. In [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation), try “أريد شراء iPhone 15 Pro باللون الأسود” in the title or “طلبت عطر Blue Rose من المتجر اليوم” in the notes. A brief pause around an English name can help. The preview may favor one language. Stop to see the combined text and review any numbers before inserting. Voice to Form accepts phrases such as “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Review changes before applying them. Existing values require an explicit selection to replace them.
 
 The builder renders the Laravel demo's voice-to-form component and two Filament fields with Blade. The Worker serves static files and verified models. TinyASR runs in the browser. Saving shows a snapshot on the page and sends no form data to a server.
 
@@ -26,7 +26,7 @@ npx playwright install chromium
 node examples/inline-demo/verify.mjs
 ```
 
-The checks feed recorded English and Arabic speech into the draft and both individual fields. They also exercise sample review, selective replacement, local saving, reset, Undo and video playback, and check for unexpected requests. Pass a deployed HTTPS origin as the first argument to test a public build. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium browser.
+The checks feed recorded speech through Voice to Form and the individual fields configured for Arabic and English together. They also exercise sample review, selective replacement, local saving, reset, Undo and video playback, and check for unexpected requests. Pass a deployed HTTPS origin as the first argument to test a public build. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium browser.
 
 ## Recording
 

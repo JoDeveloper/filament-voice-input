@@ -9,8 +9,8 @@ return [
     | Voice input and languages
     |--------------------------------------------------------------------------
     |
-    | Set the default language and the choices in the language picker.
-    | Use ['ar', 'en'] to offer Arabic and English before recording.
+    | Set the default language and enabled languages. Built-in TinyASR
+    | listens for both when Arabic and English are configured and installed.
     |
     */
 

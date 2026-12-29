@@ -1,13 +1,17 @@
 # English and Arabic dictation
 
 See [installation and upgrades](installation.md) to prepare the models.
-Ordinary fields use one language per recording and default to Arabic.
-[Voice to Form](voice-to-form.md) listens for both languages automatically when both bundles are installed.
-Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” in one recording, then check the product name and numbers before applying them.
+Fields default to Arabic. With built-in TinyASR, enabling and installing both
+Arabic and English lets one field recognize both in the same recording, with
+no language picker. [Voice to Form](voice-to-form.md) also listens for both.
+Try “أريد شراء iPhone 15 Pro باللون الأسود” in the [single-field demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation).
+The live preview may show one language; stop to see the combined final text.
+A short pause around the English product name can help. Review names and
+numbers before using the transcript.
 
 ## Choose a default and available languages
 
-For an English panel with a choice of languages, install both bundles and register the plugin in your panel provider.
+To enable bilingual recognition across a panel, install both bundles and register the plugin in your panel provider.
 
 ```php
 use JoDeveloper\FilamentVoiceInput\VoiceInputPlugin;
@@ -35,21 +39,37 @@ Textarea::make('summary')
     ->voiceReviewBeforeInsert();
 ```
 
-By default, recording starts in Arabic without a picker. To offer both languages across your app, set these two options in `config/filament-voice-input.php`.
+By default, recording starts in Arabic without a picker. To enable both
+languages across your app, set these options in `config/filament-voice-input.php`.
 
 ```php
 'language' => 'ar',
 'languages' => ['ar', 'en'],
 ```
 
-Multiple choices open a picker, with the default first. The Laravel locale controls button labels and the direction of the inline controls. The transcript uses its own language tag and automatic text direction. An Arabic panel can collect English text and vice versa.
+When the built-in TinyASR has exactly `ar` and `en` enabled, it listens for
+both automatically without a picker. This applies whether the settings come
+from the panel plugin or a field, and both model bundles must be installed.
+If only one of the two models is available, recognition uses that model and
+cannot recognize the missing language; if neither is available, recording
+cannot start. Other multi-language choices can still show a picker, with the
+default first. The Laravel locale controls button labels and the direction of
+the inline controls. Transcript direction follows the recognized text.
+
+In bilingual mode, the current recording is held in a transient in-memory
+buffer for the final pass, up to the configured maximum recording duration.
+The buffer is cleared after recognition. The Laravel locale does not constrain
+the spoken language.
 
 | Language | Setting | Compressed model |
 | --- | --- | --- |
 | Arabic | `ar` | `ar.tzf.gz`, 29.84 MiB |
 | English | `en` | `en-ru-uk.tzf.gz`, 31.85 MiB |
 
-Existing regional settings resolve to their base language. The picker shows each language once. Each bundle also uses Silero VAD (1.85 MiB) and the verified runtime. The English bundle includes TinyLID (3.70 MiB) to identify the language of short field values. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
+Existing regional settings resolve to their base language. A picker shows
+each language once when one is used. Each bundle also uses Silero VAD
+(1.85 MiB) and the verified runtime. The English bundle includes TinyLID
+(3.70 MiB) to identify the language of short field values. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
 
 ## Install and cache
 

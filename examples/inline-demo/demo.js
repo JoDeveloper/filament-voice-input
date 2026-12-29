@@ -1,4 +1,3 @@
-const language = document.querySelector('#language')
 const uiLocale = document.documentElement.lang
 const fields = document.querySelectorAll('[data-voice-input]')
 const form = document.querySelector('#voice-to-form')
@@ -23,26 +22,13 @@ form.querySelector('[data-vtf-apply]').addEventListener('click', () => {
 function useLanguage() {
     for (const field of fields) {
         const options = JSON.parse(field.dataset.voiceInput)
-        const isVoiceToForm = Boolean(field.closest('#voice-to-form'))
-        options.language = isVoiceToForm ? uiLocale : language.value
-        // Voice to Form can hear either language in one recording. Keep the
-        // selected language as its primary locale for preview and review UI.
-        options.languages = isVoiceToForm ? ['ar', 'en'] : [language.value]
+        // Both modes listen in Arabic and English together. Keep the page
+        // locale as the initial preview language and as the field's text direction.
+        options.language = uiLocale
         field.dataset.voiceInput = JSON.stringify(options)
         const input = field.querySelector('input, textarea')
-        const fieldLanguage = isVoiceToForm ? uiLocale : language.value
-        input.lang = fieldLanguage
-        input.dir = isVoiceToForm ? 'auto' : fieldLanguage === 'en' ? 'ltr' : 'rtl'
-        if (input === draft) continue
-        const english = fieldLanguage === 'en'
-        input.placeholder =
-            input.id === 'title'
-                ? english
-                    ? 'Schedule a farm visit'
-                    : 'تحديد موعد لزيارة المزرعة'
-                : english
-                  ? 'What should the team check?'
-                  : 'ما الذي ينبغي على الفريق التحقق منه؟'
+        input.lang = uiLocale
+        input.dir = 'auto'
     }
     for (const example of examples) example.hidden = example.dataset.exampleLocale !== uiLocale
     const targets = JSON.parse(form.querySelector('fvi-voice-to-form').dataset.fields)
@@ -57,7 +43,11 @@ function showMode(id) {
         panel.hidden = panel.id !== id
         button.setAttribute('aria-pressed', String(!panel.hidden))
     }
-    document.querySelector('#dictation-language-control').hidden = id !== 'dictation'
+    const single = id === 'dictation'
+    document.querySelector('#dictation-language-control').hidden = !single
+    document.querySelector('[data-field-heading]').hidden = !single
+    document.querySelector('[data-form-heading]').hidden = single
+    document.querySelector('[data-locale-switch]').hash = single ? 'dictation' : ''
 }
 
 for (const button of modes) {
@@ -69,7 +59,6 @@ for (const button of modes) {
 }
 showMode(location.hash === '#dictation' ? 'dictation' : 'voice-to-form')
 useLanguage()
-language.addEventListener('change', useLanguage)
 
 sample.addEventListener('click', () => {
     draft.value = form.querySelector('.example p:not([hidden]) [data-phrase]').textContent
@@ -99,7 +88,7 @@ form.addEventListener('submit', (event) => {
 const main = document.querySelector('main')
 new MutationObserver(() => {
     const busy = Boolean(main.querySelector('.fvi-inline'))
-    for (const control of [language, sample, reset, ...modes, form.querySelector('[type=submit]')]) {
+    for (const control of [sample, reset, ...modes, form.querySelector('[type=submit]')]) {
         control.disabled = busy
     }
 }).observe(main, { childList: true, subtree: true })

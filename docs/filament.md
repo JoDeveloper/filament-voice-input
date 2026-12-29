@@ -27,7 +27,7 @@ The panel plugin uses `PanelsRenderHook::HEAD_END` for the package stylesheet, c
 activation is opt-in through the plugin settings and should be limited to
 eligible textual fields.
 
-For [multilingual dictation](languages.md), add `->languages(['ar', 'en'])` to the panel plugin to offer a choice before recording. Use `->language('en')` to set the initial language. A field can override those settings with `->voiceLanguage('en')` and `->voiceLanguages(['en', 'ar'])`.
+For [Arabic and English dictation](languages.md), add `->languages(['ar', 'en'])` to the panel plugin and install both model bundles. Built-in TinyASR listens for both languages together without a picker, in single fields and Voice to Form. `->language('en')` sets the preferred language for tie breaking. A field can override the panel settings with `->voiceLanguage('en')` and `->voiceLanguages(['en', 'ar'])`.
 
 ## Field-level usage
 

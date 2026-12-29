@@ -23,8 +23,9 @@ export declare class Dictation {
     preload(options: VoiceOptions, signal: AbortSignal): Promise<void>;
     private detachEngine;
     private release;
+    private usesBilingualEngine;
     private valid;
-    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement): void;
+    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement, diagnostic?: boolean): void;
     private record;
     private fail;
     private insert;

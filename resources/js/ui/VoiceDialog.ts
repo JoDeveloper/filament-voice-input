@@ -22,6 +22,7 @@ interface Actions {
 
 /** The session UI stays in the form's layout, including inside Filament actions. */
 export class VoiceDialog {
+    private activeLanguages: string[]
     private root = el('div', 'inline')
     private wrapper?: HTMLElement
     private mirror?: LivePreview
@@ -52,6 +53,7 @@ export class VoiceDialog {
         field?: FieldAdapter,
         private trigger?: HTMLButtonElement,
     ) {
+        this.activeLanguages = [options.language]
         const { root, title, network, hint, content, controls, warning, timer } = this
         this.messages = config.messages
         this.icons = config.icons
@@ -224,12 +226,13 @@ export class VoiceDialog {
     }
 
     showLanguages(languages: readonly string[]) {
+        this.activeLanguages = [...new Set(languages)]
         this.language.textContent = languages.map(language => this.languageLabel(language)).join(' + ')
     }
 
     preparing() {
         this.screen('preparing', 'privacy')
-        this.language.textContent = this.languageLabel(this.options.language)
+        this.showLanguages([this.options.language])
         this.partial.lang = this.root.lang
         this.partial.textContent = ''
         this.download.textContent = ''
@@ -420,7 +423,9 @@ export class VoiceDialog {
             copy.textContent = this.messages.copy
             // A reviewer can supply a number the recognizer missed entirely.
             // Keep any earlier warning and never insert an edited value here.
-            if (!numericReview && requiresNumericReview(value.value, undefined, this.options.language)) {
+            if (!numericReview && this.activeLanguages.some(language =>
+                requiresNumericReview(value.value, undefined, language)
+            )) {
                 numericReview = true
                 this.root.dataset.numericReview = 'true'
                 this.warning.textContent = [this.warning.textContent, this.messages.numericReview]
@@ -437,7 +442,7 @@ export class VoiceDialog {
         if (text !== raw || hasDifferentRecognition || numericReview) tools.append(restore)
         const renderNumberSuggestions = () => {
             suggestions.replaceChildren()
-            if (!numericReview || !isArabicLanguage(this.options.language)) {
+            if (!numericReview || !this.activeLanguages.some(isArabicLanguage)) {
                 suggestions.hidden = true
                 return
             }

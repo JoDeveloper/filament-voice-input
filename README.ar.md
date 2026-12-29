@@ -4,9 +4,9 @@
 [![Filament 4 and 5](https://img.shields.io/badge/Filament-4.x%20%7C%205.x-f59e0b)](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/compatibility.md)
 [![PHP](https://img.shields.io/packagist/php-v/jodeveloper/filament-voice-input?label=PHP&color=6478bb)](https://packagist.org/packages/jodeveloper/filament-voice-input)
 
-عبّئ عدة حقول في Filament من تسجيل واحد، أو أملِ النص في حقل `TextInput` أو `Textarea` **بالعربية أو الإنجليزية**. يحوّل TinyASR الكلام إلى نص داخل المتصفح، فيبقى الصوت على جهازك.
+عبّئ عدة حقول في Filament من تسجيل واحد، أو أملِ النص في حقل `TextInput` أو `Textarea` بالعربية أو الإنجليزية أو بكلتيهما في التسجيل نفسه. عند تفعيل نموذجي اللغتين وتثبيتهما، يتعرّف TinyASR عليهما معًا دون قائمة لاختيار اللغة. يبقى الصوت على جهازك.
 
-[**جرّب الإملاء**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [شاهد التسجيل](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#recording) · [دليل الحزمة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [English](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.md)
+[**جرّب الإملاء في حقل واحد**](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation) · [جرّب تعبئة النموذج بالصوت](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [دليل الحزمة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [English](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.md)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-ar.png" width="592" alt="الإملاء بالعربية داخل حقل متعدد الأسطر مع مؤشر الصوت وأزرار التحكم">
@@ -23,7 +23,7 @@
 الصوت TinyLID للتعرّف على الأسماء الإنجليزية القصيرة ضمن الكلام العربي.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.5.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -43,7 +43,7 @@ $panel->plugin(VoiceInputPlugin::make());
 
 ### ٣. فعّل الإملاء في الحقل
 
-أضف `->voiceInput()` إلى الحقل في مخطط النموذج. يمكنك إضافة `->voiceLanguages()` ليختار المستخدم اللغة قبل كل تسجيل.
+أضف `->voiceInput()` إلى الحقل في مخطط النموذج. لاستخدام العربية والإنجليزية في التسجيل نفسه، فعّل اللغتين في الإضافة أو الحقل وثبّت حزمتَي النماذج. مثال ذلك
 
 ```php
 use Filament\Forms\Components\Textarea;
@@ -53,7 +53,7 @@ Textarea::make('notes')
     ->voiceLanguages(['ar', 'en']);
 ```
 
-افتح النموذج واضغط على الميكروفون. اختر اللغة إذا كان الحقل يعرض قائمة اختيار. يظهر النص أثناء الكلام. عند الانتهاء من الإملاء، اضغط **تم** في الحقل متعدد الأسطر أو **إيقاف** في الحقل القصير. اضغط **إلغاء** لتجاهل المسودة أو **تراجع** لاستعادة النص السابق.
+لتفعيل اللغتين افتراضيًا للوحة، استخدم `VoiceInputPlugin::make()->languages(['ar', 'en'])`. يستمع المحرك المضمّن للغتين معًا دون قائمة اختيار، ويلزم تثبيت حزمتَي النموذج. قد تعرض المعاينة لغة واحدة فقط، لذا أوقف التسجيل لرؤية النص المدمج. قد تساعد وقفة قصيرة حول الاسم الإنجليزي.
 
 ## خيارات الحقل
 
@@ -63,7 +63,7 @@ Textarea::make('notes')
 | مراجعة كل مسودة قبل إدراجها | `->voiceReviewBeforeInsert()` |
 | إضافة النص إلى نهاية المحتوى الحالي | `->voiceInsertMode('append')` |
 
-العربية هي اللغة الافتراضية للإملاء في الحقول المفردة. احذف `->voiceLanguages()` لبدء التسجيل مباشرة. يمكنك ضبط [لغة الإملاء](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) بمعزل عن لغة الواجهة.
+في الإعداد الافتراضي، تبدأ الحقول بالعربية وحدها عند حذف `->voiceLanguages()`. فعّل `ar` و`en` في اللوحة أو الحقل وثبّت حزمتَي النموذج لاستخدام اللغتين معًا. يشرح [دليل اللغات](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/languages.md) الرجوع إلى النموذج المتاح ومراجعة النص.
 
 يُدرج النص العادي عند انتهاء التسجيل. تظهر خطوة للمراجعة عند وجود أرقام أو عند استبدال نص يتطلب تأكيدًا.
 
@@ -73,14 +73,16 @@ Textarea::make('notes')
 
 جرّب تعبئة النموذج [بالعربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) أو [بالإنجليزية](https://filament-voice-input-demo.jodeveloper8.workers.dev/) دون ميكروفون. اختر **استخدم المثال** ثم **مراجعة الحقول**. راجع اسم المنتج والسعر والكمية والملاحظات، ثم اختر **تطبيق المحدد**. لاستبدال قيمة موجودة، حدّد الحقل بنفسك.
 
-**استخدم اللغتين في تسجيل واحد.** ثبّت النموذجين واذكر اسم منتج بالإنجليزية وسط جملة عربية دون تبديل اللغة. عند إيقاف التسجيل، يفحص المتصفح الأسماء والقيم النصية القصيرة على جهازك. قد يظهر اسم المنتج في المسودة النهائية حتى لو غاب عن المعاينة أثناء الكلام. راجع المسودة قبل تطبيق التغييرات.
+**تعبئة النموذج بالصوت.** اذكر اسم منتج بالإنجليزية وسط جملة عربية. عند إيقاف التسجيل، يفحص المتصفح الأسماء القصيرة على جهازك. قد يظهر اسم لم يظهر في المعاينة ضمن المسودة النهائية. راجع التغييرات قبل تطبيقها.
+
+للإملاء في حقل واحد، جرّب «أريد شراء iPhone 15 Pro باللون الأسود» في [العرض المباشر](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation). توقّف قليلًا حول اسم المنتج ثم أوقف التسجيل لعرض النص المدمج. راجع الأسماء والأرقام قبل الإدراج.
 
 جرّب قول «الاسم Blue Rose السعر عشرون والكمية ثلاثة» أو «أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١». يشرح [دليل تعبئة النموذج بالصوت](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.ar.md) كيفية مراجعة الحقول وتطبيقها.
 
 ## النشر والعمل دون اتصال
 
 - **النشر في مجلد جديد** — يتجاهل Git الملفات المولّدة في `public/vendor/filament-voice-input`. [استعد النماذج أو ثبّتها](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#النشر-في-مجلد-جديد) قبل تشغيل الإصدار الجديد. استخدم `--model-path` للتثبيت من نسخة محلية.
-- **الترقية** — [ثبّت حزمتي اللغتين](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v050) لاستخدام تعبئة النموذج بالصوت. تتضمن حزمة الإنجليزية TinyLID.
+- **الترقية** — [رقِّ إلى v0.6.0](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v060). يستخدم الإملاء باللغتين في الحقل المفرد وتعبئة النموذج حزمتَي النماذج نفسيهما المتاحتين منذ v0.5.0.
 - **الإملاء دون اتصال** — [حمّل نموذج كل لغة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) أثناء الاتصال بالإنترنت وأبقِ الصفحة مفتوحة. أعِد الاتصال قبل إدراج المسودة في حقل Livewire.
 
 [استعادة النماذج المفقودة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#استعادة-نموذج-مفقود-أو-تالف) · [حل المشكلات](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [الخصوصية](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [سجل التغييرات](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

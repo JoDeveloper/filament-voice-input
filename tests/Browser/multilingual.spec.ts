@@ -3,62 +3,73 @@ import { readFileSync } from 'node:fs'
 import { expectInlineRecording } from './inline'
 
 const english = readFileSync('tests/Fixtures/audio/english_cc0_available_16khz.wav').toString('base64')
+const arabic = readFileSync('tests/Fixtures/audio/arabic_cc0_almais_16khz.wav').toString('base64')
 const field = (page: Page) => page.locator('[id="form.multilingual_notes"]')
 const action = (page: Page, name: string) => page.locator('[data-voice-action="' + name + '"]')
 const transcript = (page: Page) => page.locator('.fvi-inline .fvi-transcript')
 
-// Keep the real microphone path for the Arabic fixture. Swap only the input
-// stream for English, leaving the worklet, worker and WASM unchanged.
+// Feed one or both CC0 clips into one MediaStream, keeping the real worklet,
+// worker and WASM recognition path active.
 async function configureMicrophone(page: Page) {
-    await page.evaluate((audio) => {
-        const getMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
-        window.tracks = []
-        navigator.mediaDevices.getUserMedia = async (constraints) => {
-            let stream: MediaStream
-            if (document.querySelector('.fvi-language')?.textContent === 'الإنجليزية') {
+    await page.evaluate(
+        ({ englishAudio, arabicAudio }) => {
+            const audioByLanguage = { en: englishAudio, ar: arabicAudio }
+            window.nextVoiceLanguage = 'ar'
+            window.tracks = []
+            navigator.mediaDevices.getUserMedia = async () => {
                 const context = new AudioContext()
+                const language = window.nextVoiceLanguage
+                const encoded = audioByLanguage[language === 'mixed' ? 'ar' : language]
+                const data = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))
+                const buffer = await context.decodeAudioData(data.buffer)
                 const source = context.createBufferSource()
-                const data = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0))
-                source.buffer = await context.decodeAudioData(data.buffer)
+                source.buffer = buffer
                 const destination = context.createMediaStreamDestination()
                 source.connect(destination)
                 await context.resume()
                 source.start(context.currentTime + 0.2)
-                source.onended = () => void context.close()
-                stream = destination.stream
-            } else {
-                stream = await getMedia(constraints)
+                let last = source
+                if (language === 'mixed') {
+                    const second = context.createBufferSource()
+                    const bytes = Uint8Array.from(atob(englishAudio), (c) => c.charCodeAt(0))
+                    second.buffer = await context.decodeAudioData(bytes.buffer)
+                    second.connect(destination)
+                    second.start(context.currentTime + 0.3 + buffer.duration)
+                    last = second
+                }
+                last.onended = () => void context.close()
+                window.tracks.push(...destination.stream.getTracks())
+                return destination.stream
             }
-            window.tracks.push(...stream.getTracks())
-            return stream
-        }
-    }, english)
+        },
+        { englishAudio: english, arabicAudio: arabic },
+    )
 }
 
-async function choose(page: Page, language: 'ar' | 'en') {
+async function record(page: Page, language: 'ar' | 'en' | 'mixed', activeLanguages = 'العربية + الإنجليزية') {
+    await page.evaluate((nextLanguage) => {
+        window.nextVoiceLanguage = nextLanguage
+    }, language)
     await field(page)
         .locator('xpath=ancestor::*[@data-voice-input][1]')
         .locator('[data-voice-trigger]')
         .click()
-    const select = page.locator('.fvi-inline select')
-    await expect(select.locator('option')).toHaveText(['العربية', 'الإنجليزية'])
-    await select.selectOption(language)
-    await action(page, 'startNow').click()
-}
-
-async function record(page: Page, language: 'ar' | 'en') {
-    await choose(page, language)
+    await expect(page.locator('.fvi-inline select')).toHaveCount(0)
     await expectInlineRecording(page)
-    // Both recorded clips finish within 1.5 seconds, including the quiet lead-in.
-    await page.waitForTimeout(2000)
+    await expect(page.locator('.fvi-language')).toHaveText(activeLanguages)
+    await page.waitForTimeout(language === 'mixed' ? 3400 : 2000)
     await action(page, 'stop').click()
-    await expect(transcript(page)).toHaveValue(language === 'en' ? /^available[.!]*$/i : /الم[اي]+س/u)
-    await expect(transcript(page)).toHaveAttribute('lang', language)
+    const expected = {
+        en: /available/i,
+        ar: /الم[اي]+س/u,
+        mixed: /الم[اي]+س.*available/iu,
+    }
+    await expect(transcript(page)).toHaveValue(expected[language])
     await expect(transcript(page)).toHaveAttribute('dir', 'auto')
     expect(await page.evaluate(() => window.tracks.every((track) => track.readyState === 'ended'))).toBe(true)
 }
 
-test('switches real English and Arabic on one RTL form and reuses both caches offline', async ({
+test('recognizes Arabic and English without switching and reuses both caches offline', async ({
     page,
     context,
 }) => {
@@ -76,7 +87,7 @@ test('switches real English and Arabic on one RTL form and reuses both caches of
     })
     await configureMicrophone(page)
     await record(page, 'en')
-    expect(models).toEqual(['en-ru-uk.tzf.gz'])
+    expect(models.sort()).toEqual(['ar.tzf.gz', 'en-ru-uk.tzf.gz'])
     await transcript(page).fill('Please ship twelve boxes')
     await expect(page.locator('.fvi-inline')).toHaveAttribute('data-numeric-review', 'true')
     await expect(action(page, 'replaceNumber')).toHaveCount(0)
@@ -95,32 +106,38 @@ test('switches real English and Arabic on one RTL form and reuses both caches of
     await action(page, 'insert').click()
     await expect(field(page)).toHaveValue('')
     await action(page, 'cancel').click()
+    await record(page, 'mixed')
+    // Offline speech stays in the draft until the form can reconnect.
+    await context.setOffline(false)
+    await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true)
+    await action(page, 'insert').click()
+    await expect(field(page)).toHaveValue(/الم[اي]+س.*available/iu)
+    await action(page, 'undo').click()
+    await expect(field(page)).toHaveValue('')
+    await context.setOffline(true)
     await record(page, 'ar')
     await transcript(page).fill('رقم المعاملة صفر صفر اثنان ثمانية')
     await action(page, 'replaceNumber').click()
     await expect(transcript(page)).toHaveValue('رقم المعاملة 0028')
     await action(page, 'cancel').click()
-    expect(models).toEqual(['en-ru-uk.tzf.gz', 'ar.tzf.gz'])
+    expect(models.sort()).toEqual(['ar.tzf.gz', 'en-ru-uk.tzf.gz'])
     expect(unexpected).toEqual([])
     expect(errors).toEqual([])
 })
 
-test('a missing English bundle never opens the mic or invalidates cached Arabic', async ({
+test('a missing English bundle falls back to Arabic and preserves its offline cache', async ({
     page,
     context,
 }) => {
     await page.goto('/voice-input')
     await configureMicrophone(page)
-    await record(page, 'ar')
-    await action(page, 'cancel').click()
-    await page.route('**/en-ru-uk.tzf.gz', (route) => route.fulfill({ status: 404 }))
-    await choose(page, 'en')
-    await expect(page.locator('.fvi-warning')).toContainText('مفقود على الخادم')
-    await expect(page.locator('.fvi-warning')).not.toContainText('en-ru-uk.tzf.gz')
-    expect(await page.evaluate(() => window.tracks.length)).toBe(1)
+    await page.route('**/en-ru-uk.tzf.gz', async (route) => {
+        await route.fulfill({ status: 404 })
+    })
+    await record(page, 'ar', 'العربية')
     await action(page, 'cancel').click()
     await context.setOffline(true)
-    await record(page, 'ar')
+    await record(page, 'ar', 'العربية')
     await action(page, 'cancel').click()
     await expect(field(page)).toHaveValue('')
 })

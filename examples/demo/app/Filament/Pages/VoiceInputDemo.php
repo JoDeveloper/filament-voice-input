@@ -128,7 +128,7 @@ final class VoiceInputDemo extends Page
                                     ->voiceReviewBeforeInsert(),
                                 Textarea::make('multilingual_notes')
                                     ->label('ملاحظات بالعربية أو الإنجليزية')
-                                    ->helperText('اختر لغة الإملاء قبل بدء التسجيل')
+                                    ->helperText('تحدّث بالعربية والإنجليزية في التسجيل نفسه، ثم أوقف التسجيل لإدراج النص كاملًا.')
                                     ->extraInputAttributes(['dir' => 'auto'])
                                     ->rows(4)
                                     ->voiceInput()
@@ -136,6 +136,7 @@ final class VoiceInputDemo extends Page
                                     ->voiceReviewBeforeInsert(),
                                 Textarea::make('field_report')
                                     ->label('تقرير زيارة ميدانية')
+                                    ->helperText('تحدّث بالعربية والإنجليزية في التسجيل نفسه، ثم أوقف التسجيل لمراجعة النص كاملًا.')
                                     ->voiceLanguages(['ar', 'en'])
                                     ->rows(4)
                                     ->voiceInput()

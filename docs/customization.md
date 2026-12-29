@@ -30,7 +30,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | --- | --- |
 | `enabled` / `VOICE_INPUT_ENABLED` | Turn off rendered assets and field hooks. Enforce business permissions on the server as usual. |
 | `engine` | Defaults to `tinyasr`. Unknown names fail locally. |
-| `language`, `languages` | Default `ar`. With multiple choices an inline picker appears before recording. Use only tested identifiers in [the registry](../resources/models.json). English regional tags resolve to `en`. See [English and Arabic settings](languages.md) for default and regional Arabic handling. |
+| `language`, `languages` | Default `ar`. Built-in TinyASR listens for Arabic and English together without a picker when exactly `ar` and `en` are enabled and both bundles are installed. Other multiple-language choices can show an inline picker. Use only tested identifiers in [the registry](../resources/models.json). English regional tags resolve to `en`. See [English and Arabic settings](languages.md). |
 | `offline` | Cache and reuse verified resources. False uses the current session's local engine without persistent voice caching. |
 | `assets.base_url` | Absolute path on the application origin. Checksums, same-origin fetches and worker isolation are mandatory. |
 | `models.preload` | False. True prepares verified assets for eligible offline fields. With the built-in engine, a positive idle timeout and privacy mode off, it also prepares one worker. Recording and microphone permission wait for an explicit action. |
@@ -46,7 +46,7 @@ Pass the returned array to your resource schema. Hard exclusions, disabled state
 | `privacy_mode`, `idle_timeout` | Destroy the worker on close or after idle seconds (default 300). Zero releases immediately. Clearing the browser model cache is separate. |
 | `debug` | False. When enabled, logs local error codes without transcript or audio. |
 
-## Configure only the language picker
+## Configure language behavior
 
 Laravel merges your top-level settings with the package defaults. To keep Arabic as the default and offer both choices, put this in `config/filament-voice-input.php`.
 
@@ -59,7 +59,7 @@ return [
 ];
 ```
 
-The picker uses the configured list even when model files are missing. Arabic and English each need their own bundle. Run `php artisan voice-input:verify --all` during deployment to check both.
+With built-in TinyASR, `['ar', 'en']` enables both models together and does not show a picker. Install and verify both bundles with `php artisan voice-input:verify --all`. If one bundle is missing, recognition falls back to the available model and cannot recognize the missing language. Other multi-language configurations can use a picker.
 
 ## UI and keyboard
 
