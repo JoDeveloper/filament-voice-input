@@ -20,7 +20,7 @@ php artisan voice-input:doctor --all
 php artisan serve --host=127.0.0.1 --port=8137 --no-reload
 ```
 
-For an offline setup, supply the three verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
+For an offline setup, supply the four verified gzip files in `.work/tinyasr-assets` from a controlled machine and install Composer dependencies from a local cache or mirror. Use `--force` when intentionally replacing an earlier published asset build.
 
 Open [the Arabic panel](http://127.0.0.1:8137/voice-input). Use **ملاحظات بالعربية أو الإنجليزية** to choose English or Arabic. The separate field report also offers Arabic and English. Check readiness in the diagnostics section, load the model, click the microphone next to a field and speak. Use the review dialog to edit, insert, cancel or copy. The validation action shows a notification without writing a record. The advanced section exercises nested repeaters, a builder, tabs and a slide-over. The separate [resource fixture](http://127.0.0.1:8137/voice-fixtures) uses request-local SQLite for automated integration checks.
 

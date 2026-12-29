@@ -1,8 +1,9 @@
 # English and Arabic dictation
 
 See [installation and upgrades](installation.md) to prepare the models.
-The default install and existing fields stay in Arabic. Each recording has one
-language. There is no language detection, translation or mid-recording switch.
+Ordinary fields use one language per recording and default to Arabic.
+[Voice to Form](voice-to-form.md) listens for both languages automatically when both bundles are installed.
+Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” in one recording, then check the product name and numbers before applying them.
 
 ## Choose a default and available languages
 
@@ -48,7 +49,7 @@ Multiple choices open a picker, with the default first. The Laravel locale contr
 | Arabic | `ar` | `ar.tzf.gz`, 29.84 MiB |
 | English | `en` | `en-ru-uk.tzf.gz`, 31.85 MiB |
 
-Existing regional settings resolve to their base language. The picker shows each language once. Each bundle also uses Silero VAD (1.85 MiB) and the verified runtime. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
+Existing regional settings resolve to their base language. The picker shows each language once. Each bundle also uses Silero VAD (1.85 MiB) and the verified runtime. The English bundle includes TinyLID (3.70 MiB) to identify the language of short field values. The [registry](../resources/models.json) pins the model files. Weights are excluded from the source ZIP.
 
 ## Install and cache
 

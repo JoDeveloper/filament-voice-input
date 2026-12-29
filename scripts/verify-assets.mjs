@@ -17,7 +17,7 @@ async function verify(dir, { file, bytes, sha256 }) {
 assert.equal(manifest.assets.wasmRelaxed.sha256, '59f9c0d0d0231f232d64e9db55cb5eb927b66f96d487f736dc3d13cebc86191d')
 for (const key of ['wasm', 'wasmRelaxed', 'js', 'css', 'worker', 'worklet']) await verify('dist', manifest.assets[key])
 for (const entry of Object.values(pinned.models)) {
-    for (const item of [entry.model, entry.vad]) {
+    for (const item of [entry.model, entry.vad, ...(entry.lid ? [entry.lid] : [])]) {
         assert.equal(
             item.url,
             'https://raw.githubusercontent.com/dkaraush/tinyasr/' + entry.version + '/models/' + item.file,

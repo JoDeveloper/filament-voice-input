@@ -16,7 +16,7 @@ final class VoiceToFormDemoTest extends TestCase
 
         $response->assertSuccessful();
         $response->assertSee('data-voice-to-form-example', false);
-        $response->assertSee('Add a product named iPhone 15', false);
+        $response->assertSee('أضف منتج iPhone 15 Pro', false);
     }
 
     public function test_the_arabic_voice_to_form_demo_is_rtl(): void
@@ -26,7 +26,7 @@ final class VoiceToFormDemoTest extends TestCase
         $response->assertSuccessful();
         $response->assertSee('إضافة منتج', false);
         $response->assertSee('dir="rtl"', false);
-        $response->assertSee('أضف منتج اسمه آيفون 15', false);
+        $response->assertSee('المنتج اسمه Blue Rose', false);
     }
 
     public function test_saved_values_are_only_exposed_in_the_demo_session(): void

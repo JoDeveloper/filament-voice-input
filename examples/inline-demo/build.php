@@ -42,7 +42,7 @@ foreach ($manifest['assets'] as $file) {
 
 $models = [];
 foreach ($manifest['models'] as $id => $bundle) {
-    foreach (['model', 'vad'] as $kind) {
+    foreach (['model', 'vad', ... (isset($bundle['lid']) ? ['lid'] : [])] as $kind) {
         $file = $bundle[$kind];
         $bytes = file_get_contents($root.'/.work/tinyasr-assets/'.$file['file']);
         if (! hash_equals($file['sha256'], hash('sha256', $bytes))) {

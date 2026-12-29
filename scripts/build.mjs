@@ -38,5 +38,6 @@ const registry = JSON.parse(await readFile('resources/models.json', 'utf8'))
 for (const model of Object.values(registry.models)) {
     delete model.model.url
     delete model.vad.url
+    if (model.lid) delete model.lid.url
 }
 await writeFile('dist/manifest.json', JSON.stringify({ ...registry, assets }, null, 2) + '\n')

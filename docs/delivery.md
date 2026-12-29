@@ -1,16 +1,16 @@
-# Filament Voice Input · 0.4.2
+# Filament Voice Input · 0.5.0
 
-The [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos open on voice-to-form. Try “السعر عشرون والكمية ثلاثة” in Arabic to enter a price of 20 and a quantity of 3 without naming a currency. Both use the same component and product field definitions as the Laravel demo. Choose **Single field** for inline dictation.
+The [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos open on voice-to-form. Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” once to enter an English product name, a price of 20 and a quantity of 3. Review the draft after you stop recording. Both use the same component and product field definitions as the Laravel demo. Choose **Single field** for inline dictation.
 
-Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.4.2.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
+Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.5.0.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
 
 ## Earlier release · 0.4.0
 
 The picker offers Arabic and English. Older language settings resolve to a single choice per language.
 [Voice-to-form](voice-to-form.md) lets people review several fields from one recording before applying changes.
-Keep the verified models and [refresh the browser files](installation.md#upgrading-from-v031).
+Keep the verified models and [refresh the browser files](installation.md#upgrading-to-v050).
 
-Local release checks covered 73 PHP tests, 6 demo tests, 427 JavaScript tests and 41 browser scenarios, including bilingual recording and older field settings. See the [change log](../CHANGELOG.md) and [compatibility matrix](compatibility.md) for details and prior framework checks.
+Local release checks covered 73 PHP tests, 6 demo tests, 427 JavaScript tests and 41 browser scenarios, including the language picker and older field settings. See the [change log](../CHANGELOG.md) and [compatibility matrix](compatibility.md) for details and prior framework checks.
 
 ## Earlier release · 0.3.0
 

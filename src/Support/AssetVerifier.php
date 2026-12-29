@@ -88,7 +88,8 @@ final class AssetVerifier
         $version = (string) ($model['version'] ?? $this->models->revision());
         $checks = [];
 
-        foreach (['model', 'vad'] as $key) {
+        $keys = isset($model['lid']) ? ['model', 'vad', 'lid'] : ['model', 'vad'];
+        foreach ($keys as $key) {
             $metadata = $model[$key] ?? null;
             if (! is_array($metadata) || ! is_string($metadata['file'] ?? null)) {
                 $checks[] = ['name' => $key, 'ok' => false, 'message' => 'invalid model manifest entry'];

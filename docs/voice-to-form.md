@@ -2,21 +2,33 @@
 
 [Quick start](../README.md#quick-start) · [Run the demo locally](../examples/demo/README.md) · [العربية](voice-to-form.ar.md)
 
-`VoiceToForm` ships with v0.4.0 and uses the same `VoiceInputPlugin` as ordinary dictation.
+`VoiceToForm` uses the same `VoiceInputPlugin` as ordinary dictation. When the
+Arabic and English bundles are installed, it starts both recognizers
+automatically. Users do not need a language picker. Both models and TinyLID
+run in the browser. The live preview favors the reading with more recognized
+field names. The interface language breaks ties.
 
 ## Try a product entry
 
 Say or paste this sentence into the draft, then choose **Review fields**.
 
-> Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone
+> Add a product named iPhone 15 Pro priced at 3,500, quantity one
 
 | Product name | Price | Quantity | Notes |
 | --- | --- | --- | --- |
-| iPhone 15 | 3500 | 20 | new phone |
+| iPhone 15 Pro | 3500 | 1 | |
 
 You can say the price and quantity without a currency. For example, “price twenty, quantity three” fills **20** and **3**. The field labels keep the numbers separate.
 
-**Using both languages** — The draft accepts both Arabic and English labels. The microphone uses one language per recording and may skip or mishear words in the other language. For a product with an English name, dictate the price and quantity in Arabic, review and apply them, then switch to English and say “product name Blue Rose”. You can also edit the draft before applying it.
+## Arabic and English in one recording
+
+Say the field name, pause briefly, then say its value. When you stop, Voice to Form aligns the field names it heard in each language. TinyLID helps it check short text values such as an English product name in an Arabic sentence. A name missing from the preview may appear in the final draft.
+
+- Keep each number in the same language as its field name. Price and quantity use that language’s reading.
+- The second pass checks up to 12 short sections in the first 60 seconds. Each section can last up to 12 seconds.
+- Review names and numbers before applying them. Very short names and frequent language changes within a value can be missed.
+
+Try either “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. Currency words are optional when the price and quantity labels identify their values.
 
 ## Configure the form
 

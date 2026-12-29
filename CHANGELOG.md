@@ -1,5 +1,13 @@
 # Changes
 
+## 0.5.0 · 2026-12-29
+
+- Use Arabic and English together in one Voice to Form recording. Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” and review the name and amounts after stopping.
+- Recognize short text values in the other language on the device. Both speech models listen to the same microphone. TinyLID checks the language of each short text value between field labels.
+- Try the mixed examples in the [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) and [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) demos. Ordinary single-field dictation keeps its language selection.
+
+**Upgrading from 0.4.x** — run `composer require 'jodeveloper/filament-voice-input:^0.5.0'`, then `php artisan voice-input:install --language=ar --language=en --force` and `php artisan voice-input:verify --all`. The English bundle now includes `tinylid.bin.gz`.
+
 ## 0.4.2 · 2026-12-29
 
 - Use Arabic field names to help the recognizer separate price and quantity without a currency. Try “السعر عشرون والكمية ثلاثة” for a price of 20 and a quantity of 3.

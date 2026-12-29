@@ -32,10 +32,10 @@ for (const lang of ['en', 'ar']) {
             await page.screenshot({ path: '.work/' + lang + '.png', fullPage: true })
         await page.locator(apply).click()
         const expected = {
-            name: arabic ? 'آيفون 15' : 'iPhone 15',
-            price: '3500',
-            quantity: '20',
-            notes: arabic ? 'هاتف جديد' : 'new phone',
+            name: arabic ? 'Blue Rose' : 'iPhone 15 Pro',
+            price: arabic ? '20' : '3500',
+            quantity: arabic ? '3' : '1',
+            notes: 'هاتف جديد',
         }
         for (const [key, value] of Object.entries(expected))
             await expect(target(page, key)).toHaveValue(value)
@@ -119,18 +119,19 @@ test('the sample button only opens review and stays in scope after a Livewire re
     await page.locator(boxes).check()
     await page.locator(apply).click()
     await expect(target(page, 'quantity')).toHaveValue('5')
-    await expect(page.locator('[data-saved-field="quantity"]')).toHaveText('20')
+    await expect(page.locator('[data-saved-field="quantity"]')).toHaveText('1')
 })
 
-test('offline draft is never applied automatically and the microphone supports either language', async ({
+test('starts Arabic and English together and never applies an offline draft automatically', async ({
     page,
     context,
 }) => {
     await page.goto('/voice-to-form')
     await page.locator('[data-voice-trigger]').click()
-    const picker = page.locator('.fvi-inline select')
-    await expect(picker.locator('option')).toHaveCount(2)
-    await picker.selectOption('ar')
+    await expect(page.locator('.fvi-inline select')).toHaveCount(0)
+    await expect(page.locator('.fvi-inline .fvi-language')).toHaveText(/Arabic.*\+.*English/i, {
+        timeout: 30000,
+    })
     await page.locator('[data-voice-action=cancel]').click()
     await context.setOffline(true)
     await page.locator(draft).fill('name Pen quantity 2')

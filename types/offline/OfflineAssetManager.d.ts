@@ -6,12 +6,8 @@ import type { VoiceModelConfig, LoadOptions, ModelCheck, ResolvedModel } from '.
  */
 export declare class OfflineAssetManager extends ModelManager {
     constructor(config: VoiceModelConfig);
-    install(language?: string, options?: LoadOptions): Promise<{
-        worklet: ArrayBuffer;
-        wasm: ArrayBuffer;
-        worker: ArrayBuffer;
-        model: ArrayBuffer;
-        vad: ArrayBuffer;
+    install(language?: string, options?: LoadOptions): Promise<Record<"worklet" | "wasm" | "worker" | "model" | "vad", ArrayBuffer> & {
+        lid?: ArrayBuffer;
     }>;
     status(language?: string): Promise<ModelCheck>;
     model(language?: string): ResolvedModel;

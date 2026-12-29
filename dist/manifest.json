@@ -27,6 +27,11 @@
         "bytes": 33400935,
         "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53"
       },
+      "lid": {
+        "file": "tinylid.bin.gz",
+        "bytes": 3878012,
+        "sha256": "3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79"
+      },
       "vad": {
         "file": "silero_vad.onnx.gz",
         "bytes": 1936861,
@@ -47,13 +52,13 @@
     },
     "js": {
       "file": "voice-input.js",
-      "bytes": 116656,
-      "sha256": "95330f307b065c17ddcb5c243726e7226642311a379913ad6af8d968018ed027"
+      "bytes": 122462,
+      "sha256": "775147a7f3281065ad31da58464a94e1fc9456e0412329fea794dda5bea0ed30"
     },
     "worker": {
       "file": "tinyasr-worker.js",
-      "bytes": 6504,
-      "sha256": "fccc0ebc60a665b3c0353cf67a7182bb0c17677810a9b4b90cd2d1f4027cbea5"
+      "bytes": 8332,
+      "sha256": "0a5b64b21f16c7de0f132f77b1cc4fc3e74e29565e6b74e1610b68b68bd5d0fc"
     },
     "worklet": {
       "file": "capture-worklet.js",

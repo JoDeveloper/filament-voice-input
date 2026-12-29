@@ -191,6 +191,17 @@ function findCandidates(text: string, fields: VoiceField[]): Candidate[] {
     return selected
 }
 
+/** Source offsets of the same labels used by the review parser, including attached Arabic conjunctions. */
+export function fieldLabels(text: string, fields: VoiceField[]) {
+    if (text.length > 2000) return []
+    const normalized = normalizeWithMap(text)
+    return findCandidates(normalized.text, fields).map(candidate => ({
+        field: candidate.ambiguousFields ? undefined : fields[candidate.field],
+        start: normalized.starts[candidate.start],
+        end: normalized.ends[candidate.end - 1],
+    }))
+}
+
 function sourceSlice(original: string, normalized: Normalized, start: number, end: number): string {
     if (start >= end || start >= normalized.starts.length) return ''
     const sourceStart = normalized.starts[start]

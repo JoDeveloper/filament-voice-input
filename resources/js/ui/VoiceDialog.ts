@@ -223,6 +223,10 @@ export class VoiceDialog {
         select.focus()
     }
 
+    showLanguages(languages: readonly string[]) {
+        this.language.textContent = languages.map(language => this.languageLabel(language)).join(' + ')
+    }
+
     preparing() {
         this.screen('preparing', 'privacy')
         this.language.textContent = this.languageLabel(this.options.language)

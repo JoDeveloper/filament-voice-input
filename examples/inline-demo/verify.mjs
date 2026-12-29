@@ -27,7 +27,12 @@ for (const [locale, clip, pattern, width] of [
             window.recognitionStarts = []
             const post = Worker.prototype.postMessage
             Worker.prototype.postMessage = function (message, ...args) {
-                if (message.type === 'start') window.recognitionStarts.push(message.arabicFieldHints ?? [])
+                if (message.type === 'start') {
+                    window.recognitionStarts.push({
+                        language: message.language,
+                        hints: message.arabicFieldHints ?? [],
+                    })
+                }
                 return post.call(this, message, ...args)
             }
         })
@@ -52,7 +57,13 @@ for (const [locale, clip, pattern, width] of [
             await page.waitForSelector('[data-voice-trigger]', { timeout: 6000 })
             assert.equal(await page.locator('#voice-to-form').isVisible(), true)
             assert.equal(await page.locator('#dictation').isVisible(), false)
+            assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             assert.equal(await page.locator('#language').inputValue(), locale)
+            const formOptions = JSON.parse(
+                await page.locator('#voice-to-form [data-voice-input]').getAttribute('data-voice-input'),
+            )
+            assert.equal(formOptions.language, locale, 'form preview follows the selected locale')
+            assert.deepEqual(formOptions.languages, ['ar', 'en'], 'form recognizes both languages')
             await snap('ready')
 
             // Exercise the bundled examples, review, draft edits and all four targets.
@@ -60,8 +71,8 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#load-example').click()
             const draft = page.locator('#voice-to-form [data-vtf-draft]')
             const examples = {
-                en: 'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone',
-                ar: 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ والكمية ٢٠ وملاحظات هاتف جديد',
+                en: 'أضف منتج iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١ وملاحظات هاتف جديد',
+                ar: 'المنتج اسمه Blue Rose السعر ٢٠ والكمية ٣ وملاحظات هاتف جديد',
             }
             assert.equal(await draft.inputValue(), examples[locale])
             await page.locator('#voice-to-form [data-vtf-review]').click()
@@ -70,15 +81,13 @@ for (const [locale, clip, pattern, width] of [
             assert.equal(await results.count(), 4)
             const replacement = locale === 'en' ? 'Pixel 9' : 'بيكسل ٩'
             await draft.fill(
-                examples[locale].replace(locale === 'en' ? 'iPhone 15' : 'آيفون 15', replacement),
+                examples[locale].replace(locale === 'en' ? 'iPhone 15 Pro' : 'Blue Rose', replacement),
             )
             assert.equal(await results.count(), 0, 'editing the draft clears the previous review')
             await page.locator('#voice-to-form [data-vtf-review]').click()
             assert.deepEqual(
                 await results.locator('bdi').allTextContents(),
-                locale === 'en'
-                    ? ['Pixel 9', '3500', '20', 'new phone']
-                    : ['بيكسل ٩', '3500', '20', 'هاتف جديد'],
+                locale === 'en' ? [replacement, '3500', '1', 'هاتف جديد'] : [replacement, '20', '3', 'هاتف جديد'],
             )
             assert.deepEqual(
                 await results
@@ -95,19 +104,27 @@ for (const [locale, clip, pattern, width] of [
             )
             assert.deepEqual(targets, {
                 name: replacement,
-                price: '3500',
-                quantity: '20',
-                notes: locale === 'en' ? 'new phone' : 'هاتف جديد',
+                price: locale === 'en' ? '3500' : '20',
+                quantity: locale === 'en' ? '1' : '3',
+                notes: 'هاتف جديد',
             })
             assert.equal(await draft.inputValue(), '')
             await page.locator('#voice-to-form [type=submit]').click()
             assert.deepEqual(await page.locator('#snapshot dd').allTextContents(), Object.values(targets))
 
-            // Switching dictation language keeps the UI locale and protects existing values.
+            // The single-field picker does not change the form's page locale.
             const other = locale === 'ar' ? 'en' : 'ar'
+            await page.locator('#show-dictation').click()
             await page.locator('#language').selectOption(other)
+            await page.locator('#show-form').click()
+            assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
+            const switchedFormOptions = JSON.parse(
+                await page.locator('#voice-to-form [data-voice-input]').getAttribute('data-voice-input'),
+            )
+            assert.equal(switchedFormOptions.language, locale, 'form remains on the page locale')
+            assert.deepEqual(switchedFormOptions.languages, ['ar', 'en'])
             await page.locator('#load-example').click()
-            assert.equal(await draft.inputValue(), examples[other])
+            assert.equal(await draft.inputValue(), examples[locale])
             await page.locator('[data-vtf-review]').click()
             assert.equal(await results.count(), 4)
             assert.equal(await results.locator('input:checked').count(), 0)
@@ -116,10 +133,13 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('[data-vtf-apply]').click()
             assert.equal(
                 await page.locator('[data-voice-form-target=name]').inputValue(),
-                other === 'en' ? 'iPhone 15' : 'آيفون 15',
+                locale === 'en' ? 'iPhone 15 Pro' : 'Blue Rose',
             )
             assert.equal(await page.locator('[data-voice-form-target=notes]').inputValue(), targets.notes)
+            await page.locator('#show-dictation').click()
             await page.locator('#language').selectOption(locale)
+            await page.locator('#show-form').click()
+            assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             await page.locator('#reset-product').click()
             assert.equal(await page.locator('#snapshot').isVisible(), false)
             assert.deepEqual(
@@ -155,9 +175,14 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#show-dictation').click()
             assert.equal(await page.locator('#dictation').isVisible(), true)
             assert.equal(await page.locator('#voice-to-form').isVisible(), false)
+            assert.equal(await page.locator('#dictation-language-control').isVisible(), true)
             for (const id of ['title', 'notes']) {
                 const field = page.locator('#' + id)
-                const trigger = page.locator('.field').filter({ has: field }).locator('[data-voice-trigger]')
+                const singleField = page.locator('#dictation .field').filter({ has: field })
+                const singleOptions = JSON.parse(await singleField.getAttribute('data-voice-input'))
+                assert.equal(singleOptions.language, locale)
+                assert.deepEqual(singleOptions.languages, [locale], 'single-field dictation keeps one language')
+                const trigger = singleField.locator('[data-voice-trigger]')
                 await trigger.click()
                 await page
                     .locator('.fvi-inline[data-state="listening"],.fvi-warning:not(:empty)')
@@ -182,8 +207,25 @@ for (const [locale, clip, pattern, width] of [
                 await page.locator('[data-voice-action="undo"]').click()
                 assert.equal(await field.inputValue(), '')
             }
-            const hints = locale === 'ar' ? ['السعر', 'سعر', 'بسعر', 'الكمية', 'كمية'] : []
-            assert.deepEqual(await page.evaluate(() => window.recognitionStarts), [hints, [], []])
+            const hints = locale === 'en'
+                ? ['Price', 'السعر', 'سعر', 'بسعر', 'سعره', 'Quantity', 'الكمية', 'كمية']
+                : ['السعر', 'سعر', 'بسعر', 'سعره', 'الكمية', 'كمية']
+            const starts = await page.evaluate(() => window.recognitionStarts)
+            assert.deepEqual(
+                starts.slice(0, 2).map(({ language }) => language).sort(),
+                ['ar', 'en'],
+                'voice to form starts both recognizers in either UI locale',
+            )
+            assert.deepEqual(
+                starts.find(({ language }) => language === 'ar').hints,
+                hints,
+                'Arabic form hints include the expanded price aliases',
+            )
+            assert.deepEqual(
+                starts.slice(2).map(({ language }) => language),
+                [locale, locale],
+                'each single-field recording starts only its selected language',
+            )
             await page.locator('summary').click()
             const duration = await page.evaluate(async () => {
                 const video = document.querySelector('video')

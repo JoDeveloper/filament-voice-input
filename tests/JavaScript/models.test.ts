@@ -78,6 +78,7 @@ function responses() {
         ['voice-worklet.js', data(3)],
         ['ar.tzf.gz', data(4)],
         ['silero_vad.onnx.gz', data(5)],
+        ['tinylid.bin.gz', data(6)],
     ])
     return vi.fn(async (url: string) => {
         const name = String(url).split('/').pop()!
@@ -100,6 +101,21 @@ describe('ModelManager', () => {
         for (const tag of ['ar-XX', 'AR_xx', 'ar-Arab-XX', 'ar-XX-u-nu-arab'])
             expect(manager.resolve(tag)).toMatchObject({ id: 'ar', language: 'ar' })
         expect(manager.resolve('ar')).toMatchObject({ id: 'ar', language: 'ar' })
+    })
+
+    it('verifies and caches language detection weights alongside a speech model', async () => {
+        const value = await manifest()
+        value.models.ar.lid = { file: 'tinylid.bin.gz', bytes: 1, sha256: await sha256(data(6)) }
+        vi.stubGlobal('caches', new MemoryCaches())
+        const request = responses()
+        vi.stubGlobal('fetch', request)
+        const manager = new ModelManager({ baseUrl: '/vendor/voice/', manifest: value })
+        expect((await manager.load('ar')).lid).toEqual(data(6))
+        expect((await manager.check('ar')).status).toBe('ready')
+        expect((await manager.load('ar')).lid).toEqual(data(6))
+        expect(request).toHaveBeenCalledTimes(6)
+        value.models.ar.lid.sha256 = await sha256(data(9))
+        await expect(manager.load('ar', { force: true })).rejects.toMatchObject({ code: 'integrity' })
     })
 
     it('reports missing without downloading', async () => {
@@ -186,6 +202,27 @@ describe('ModelManager', () => {
         expect(new Uint8Array(loaded.worker)[0]).toBe(6)
         expect(request).toHaveBeenCalledTimes(1)
         expect(request.mock.calls[0][0]).toMatch(/voice-worker\.js$/u)
+        expect(
+            (await new ModelManager({ baseUrl: '/vendor/voice/', manifest: updated }).check('ar')).status,
+        ).toBe('ready')
+    })
+
+    it('reuses verified cached assets when an optional model asset is added', async () => {
+        const storage = new MemoryCaches()
+        Object.defineProperty(globalThis, 'caches', { configurable: true, value: storage })
+        const original = await manifest()
+        vi.stubGlobal('fetch', responses())
+        await new ModelManager({ baseUrl: '/vendor/voice/', manifest: original }).load('ar')
+
+        const updated = structuredClone(original)
+        updated.models.ar.lid = { file: 'tinylid.bin.gz', bytes: 1, sha256: await sha256(data(6)) }
+        const request = responses()
+        vi.stubGlobal('fetch', request)
+        const loaded = await new ModelManager({ baseUrl: '/vendor/voice/', manifest: updated }).load('ar')
+
+        expect(loaded.lid).toEqual(data(6))
+        expect(request).toHaveBeenCalledTimes(1)
+        expect(request.mock.calls[0][0]).toMatch(/tinylid\.bin\.gz$/u)
         expect(
             (await new ModelManager({ baseUrl: '/vendor/voice/', manifest: updated }).check('ar')).status,
         ).toBe('ready')

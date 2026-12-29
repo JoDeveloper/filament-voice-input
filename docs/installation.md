@@ -1,8 +1,10 @@
 # Installation and production deployment
 
 The package includes the TinyASR browser runtime. Install the speech models
-separately with Artisan. Arabic is the default. Configure a language picker when you want to offer
-Arabic and English together. Each language uses one model.
+separately with Artisan. Ordinary single-field dictation can use one language.
+Built-in Voice to Form starts Arabic and English together when both bundles are
+installed. The English bundle also supplies TinyLID for recognizing short
+names spoken in the other language without a language picker.
 
 Run the commands from the Laravel application root. See [compatibility](compatibility.md)
 for the PHP, Laravel, Filament and Livewire combinations. Laravel discovers
@@ -16,7 +18,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -25,7 +27,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -34,42 +36,40 @@ php artisan voice-input:doctor --all
 For English only, select `--language=en` and use `voice-input:verify en`
 and `voice-input:doctor --language=en`. Use `--all` only when both bundles
 are expected. Without a language option, install, verify and doctor select
-the configured default. Installing English does not change the language picker.
+the configured default. For bilingual Voice to Form, install both bundles.
+The browser downloads the models on first use.
 [Register the plugin and enable a field](../README.md#quick-start), then
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
 
-## Upgrading from v0.3.1
+## Upgrading to v0.5.0
 
 Update the dependency in development and include both Composer files in
 the application release.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.4.2'
+composer require 'jodeveloper/filament-voice-input:^0.5.0'
 ```
 
-The pinned models are unchanged. If the existing models are present in the
-target release, refresh only the runtime. For an Arabic installation run
+Voice to Form now uses both language models and TinyLID. Install both bundles
+to use bilingual form dictation, including on an application that previously
+installed only Arabic. The English bundle includes the new detector.
 
 ```sh
-php artisan voice-input:install --no-model --force --no-interaction
-php artisan voice-input:verify ar
-php artisan voice-input:doctor --language=ar
-```
-
-For bilingual installations replace the last two commands with
-
-```sh
+php artisan voice-input:install --language=ar --language=en --force --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
 
-**`--no-model` skips model installation and downloads**, including local
-`--model-path` copies. The command can succeed with no models present.
-Dictation still needs previously installed or restored files. A new public
-directory needs the [production steps](#preserve-models-across-deployments).
-If files are missing, [restore the affected bundle](#recover-missing-or-damaged-files)
-before switching traffic.
+For a new public release directory or an air-gapped server, follow
+[preserve models across deployments](#preserve-models-across-deployments) and
+install from the prepared local directory. To keep using ordinary Arabic-only
+single-field dictation, install and verify only Arabic.
+
+`--no-model` skips model installation and downloads, including local
+`--model-path` copies. Use it only if the required models are already present
+in the target public directory. Otherwise the command can succeed without the
+files that dictation needs. Restore missing bundles before switching traffic.
 
 `--force` replaces changed runtime files. If you published the configuration,
 keep `language` set to `ar`. Set `languages` to `['ar']` for immediate Arabic
@@ -86,7 +86,7 @@ Ordinary speech now inserts when recording ends. To review every draft, use
 with `ui.review_before_insert` set to `true` keeps review enabled. Set it to
 `false` to adopt the new default. Review stays inline.
 
-Follow the [upgrade steps](#upgrading-from-v031) above. The models are unchanged.
+Follow the [upgrade steps](#upgrading-to-v050) above.
 
 <a id="stable-v020"></a>
 <a id="stable-v030"></a>
@@ -108,7 +108,7 @@ composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
 **Prepare the model files once** from a verified bilingual installation.
 The directory below is an example persistent location writable by the
-deployment user. Versions v0.3.0 through v0.4.2 use the same model revision.
+deployment user. Version v0.5.0 pins these model assets to one TinyASR revision.
 
 ```sh
 set -e
@@ -119,12 +119,16 @@ mkdir -p /srv/tinyasr-assets
 cp "$models/ar/$revision/ar.tzf.gz" /srv/tinyasr-assets/
 cp "$models/ar/$revision/silero_vad.onnx.gz" /srv/tinyasr-assets/
 cp "$models/en/$revision/en-ru-uk.tzf.gz" /srv/tinyasr-assets/
+cp "$models/en/$revision/tinylid.bin.gz" /srv/tinyasr-assets/
 ```
 
-For Arabic only, verify `ar` and skip the last copy. You can also preserve
-the entire versioned `models/` tree as a deployment artifact and restore it
-to the same public path before the runtime-only upgrade. Use real directories
-under the public path. The installer rejects symlinked asset and model paths.
+The compressed English bundle contains about 31.9 MiB of ASR model data,
+3.7 MiB of TinyLID data and 1.8 MiB of VAD data. Arabic uses about 29.8 MiB
+of ASR model data and 1.8 MiB of VAD data. For Arabic only, verify `ar` and
+skip the English and TinyLID copies. You can also preserve the entire versioned
+`models/` tree as a deployment artifact. A tree created before v0.5.0 may not
+contain `tinylid.bin.gz`. Include that file before installing the English bundle. Use real directories under the public path. The installer rejects
+symlinked asset and model paths.
 
 ## Offline installation and fresh release directories
 
@@ -166,7 +170,7 @@ php artisan voice-input:doctor --language=ar
 ```
 
 - **Missing or stale runtime** — republish with `php artisan voice-input:install --no-model --force`. This refreshes the runtime and manifest only.
-- **Missing model or VAD** — download the affected bundle. An existing damaged directory requires `--force`. On a disconnected host repeat the offline installation.
+- **Missing model, VAD or TinyLID** — download the affected bundle. TinyLID ships with English. An existing damaged directory requires `--force`. On a disconnected host repeat the offline installation.
 - **Checksum or size mismatch** — replace the affected bundle and check for proxy decompression or an HTML error page served instead of the binary file.
 - **Download failure** — check connectivity to the pinned source. `--retries=3` allows up to three attempts per file.
 - **Server checks pass but the browser reports missing files** — confirm the public URL serves the expected files. HTTP 404 and 410 indicate missing server files. Check [browser diagnostics](troubleshooting.md) and reinstall the affected language in the browser while online if its cache is missing or corrupt.
@@ -201,11 +205,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.4.2.zip.sha256
+shasum -a 256 -c filament-voice-input-0.5.0.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.4.2.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.4.2"}}}'
-composer require 'jodeveloper/filament-voice-input:0.4.2'
+unzip filament-voice-input-0.5.0.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.5.0"}}}'
+composer require 'jodeveloper/filament-voice-input:0.5.0'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes
@@ -214,12 +218,14 @@ dependencies and model weights. Follow the Artisan steps above.
 ## Model administration
 
 An explicit update accepts only the pinned version for the selected language.
-For v0.4.2 the Arabic update command is
+For v0.5.0, these commands update both bundles to the pinned revision,
+including TinyLID in the English bundle.
 
 ```sh
 php artisan voice-input:models
-php artisan voice-input:update ar --model-version=39021c5372df3d311c9968583c60331e03ab097b
-php artisan voice-input:verify ar
+php artisan voice-input:update ar --model-version=39021c5372df3d311c9968583c60331e03ab097b --force
+php artisan voice-input:update en --model-version=39021c5372df3d311c9968583c60331e03ab097b --force
+php artisan voice-input:verify --all
 ```
 
 Add `--model-path=/srv/tinyasr-assets` to the update command for a local

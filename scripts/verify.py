@@ -138,7 +138,7 @@ def verify(temp, options):
     assets = source / ".work/tinyasr-assets"
     assets.mkdir(parents=True)
     models = json.loads((source / "resources/models.json").read_text())["models"]
-    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad")}:
+    for name in {"tinyasr.wasm"} | {b[key]["file"] for b in models.values() for key in ("model", "vad", "lid") if key in b}:
         shutil.copyfile(MODELS / name, assets / name)
 
     dependencies(source)

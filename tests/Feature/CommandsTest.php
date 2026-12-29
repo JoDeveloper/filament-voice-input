@@ -260,6 +260,7 @@ it('honors an English configured default and only installs explicitly selected b
     $paths = new VoiceInputPaths;
     $version = $manifest['models']['en']['version'];
     expect(is_dir($paths->modelRoot('en', $version)))->toBeTrue()
+        ->and(is_file($paths->modelFile('en', $version, 'tinylid.bin.gz')))->toBeTrue()
         ->and(is_dir($paths->modelRoot('ar', $version)))->toBeFalse();
 
     $this->artisan('voice-input:verify', ['language' => 'en-US'])->assertExitCode(0);
@@ -296,9 +297,7 @@ it('targets English bundles across download, update, verify, models and removal 
     ])->assertExitCode(0);
 
     Http::fake(function (Request $request) use ($source) {
-        $file = str_contains($request->url(), 'silero_vad.onnx.gz')
-            ? $source.'/silero_vad.onnx.gz'
-            : $source.'/en-ru-uk.tzf.gz';
+        $file = $source.'/'.basename($request->url());
 
         return Http::response(file_get_contents($file), 200);
     });
@@ -307,7 +306,7 @@ it('targets English bundles across download, update, verify, models and removal 
         '--language' => ['en'],
         '--force' => true,
     ])->assertExitCode(0);
-    Http::assertSentCount(2);
+    Http::assertSentCount(3);
 
     $version = $manifest['models']['en']['version'];
     $this->artisan('voice-input:verify', [

@@ -88,6 +88,7 @@ footer { margin:1.65rem auto 0; justify-content:center; flex-wrap:wrap; font-siz
 #voice-to-form .vtf-intro { line-height:1.6 }
 .example { margin-top:.85rem; background:#ebf7f2; border:1px solid #cfe9dd; border-radius:1rem; padding:.85rem 1.3rem 1.1rem; font-size:.94rem }
 .example p { color:#204537; line-height:1.65; margin-top:.25rem }
+.example .translation { display:block; color:var(--gray-600); font-size:.88rem; margin-top:.2rem }
 .example strong { color:#065f46; font-size:.88rem; font-weight:600 }
 .example button, #reset-product { color:var(--primary-700); font-weight:600; font-size:.875rem; padding:.4rem 0 }
 .example button:hover, #reset-product:hover { text-decoration:underline }

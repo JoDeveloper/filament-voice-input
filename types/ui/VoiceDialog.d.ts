@@ -44,6 +44,7 @@ export declare class VoiceDialog {
     private screen;
     private languageLabel;
     choose(): void;
+    showLanguages(languages: readonly string[]): void;
     preparing(): void;
     progressValue(loaded: number, total: number): void;
     ready(): void;

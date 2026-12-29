@@ -62,10 +62,10 @@ final class VoiceToFormDemo extends Page
                     ->fields([
                         VoiceField::text('name')->aliases(
                             en: ['name', 'product name', 'named', 'called'],
-                            ar: ['الاسم', 'اسمه', 'اسم المنتج', 'اسم'],
+                            ar: ['الاسم', 'اسمه', 'اسم المنتج', 'اسم', 'منتج', 'المنتج', 'منتج اسمه', 'المنتج اسمه', 'منتجا اسمه'],
                         ),
                         VoiceField::decimal('price')
-                            ->aliases(en: ['price', 'priced at'], ar: ['السعر', 'سعر', 'بسعر'])
+                            ->aliases(en: ['price', 'priced at'], ar: ['السعر', 'سعر', 'بسعر', 'سعره'])
                             ->units(['ريال', 'ريالات', 'riyals', 'riyal', 'SAR']),
                         VoiceField::integer('quantity')->aliases(en: ['quantity', 'qty'], ar: ['الكمية', 'كمية']),
                         VoiceField::text('notes')->aliases(en: ['notes'], ar: ['ملاحظات', 'الملاحظات']),
@@ -120,8 +120,8 @@ final class VoiceToFormDemo extends Page
     public function example(): string
     {
         return $this->language === 'ar'
-            ? 'أضف منتج اسمه آيفون 15 بسعر ٣٥٠٠ والكمية ٢٠ وملاحظات هاتف جديد'
-            : 'Add a product named iPhone 15 priced at 3,500 riyals, quantity twenty, notes new phone';
+            ? 'المنتج اسمه Blue Rose السعر ٢٠ والكمية ٣ وملاحظات هاتف جديد'
+            : 'أضف منتج iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١ وملاحظات هاتف جديد';
     }
 
     public function isArabic(): bool

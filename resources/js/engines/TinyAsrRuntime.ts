@@ -130,6 +130,11 @@ interface Exports {
         error: number,
         capacity: number,
     ): number
+    tinylid_load(ptr: number, length: number): number
+    tinylid_num_languages(model: number): number
+    tinylid_language(model: number, index: number): number
+    tinylid_predict(model: number, audio: number, count: number, rate: number, exact: number, output: number): number
+    tinylid_free(model: number): void
     tinyasr_clock(): number
     tinyasr_session_new(
         model: number,
@@ -179,13 +184,15 @@ export function arabicFieldContext(hints?: readonly string[]): string {
 export class TinyAsrRuntime {
     private readonly api: Exports
     private model = 0
+    private detector = 0
+    private readonly languages: string[] = []
     private session = 0
     private recent?: IdentifierWindow
     private language = ''
     private readonly encoder = new TextEncoder()
     private readonly decoder = new TextDecoder()
 
-    constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array) {
+    constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array, lid?: Uint8Array) {
         const module = new WebAssembly.Module(wasm)
         this.api = new WebAssembly.Instance(module, {
             env: { now: () => performance.now() / 1000 },
@@ -198,6 +205,17 @@ export class TinyAsrRuntime {
             ),
         )
         if (!this.model) throw new Error('corrupted')
+        if (lid) {
+            this.detector = this.withBytes(lid, p => this.api.tinylid_load(p, lid.length))
+            if (!this.detector) throw new Error('corrupted')
+            const count = this.api.tinylid_num_languages(this.detector)
+            for (let i = 0; i < count; i++) {
+                const ptr = this.api.tinylid_language(this.detector, i)
+                const view = new Uint8Array(this.api.memory.buffer)
+                this.languages.push(this.decoder.decode(view.subarray(ptr, view.indexOf(0, ptr))))
+            }
+            if (!this.languages.includes('ar') || !this.languages.includes('en')) throw new Error('corrupted')
+        }
     }
 
     // Memory can grow across any allocation. Never retain views across calls.
@@ -266,9 +284,63 @@ export class TinyAsrRuntime {
         })
     }
 
-    private decodeIdentifier(samples: Float32Array): string {
+    /** Compare only the two installed languages. Short names often have low absolute scores. */
+    detect(samples: Float32Array): 'ar' | 'en' | undefined {
+        if (!this.detector || samples.length < RATE * 0.25) return
         const api = this.api
-        const file = this.withBytes(this.encoder.encode(this.language + '\0'), (p) =>
+        return this.withBytes(new Uint8Array(this.languages.length * 4), output =>
+            this.withAudio(samples, audio => {
+                if (api.tinylid_predict(this.detector, audio, samples.length, RATE, 0, output) !== 0) return
+                const scores = new Float32Array(api.memory.buffer, output, this.languages.length)
+                const ar = scores[this.languages.indexOf('ar')]
+                const en = scores[this.languages.indexOf('en')]
+                if (Math.max(ar, en) < 0.02) return
+                if (en > ar * 4) return 'en'
+                if (ar > en * 4) return 'ar'
+            }),
+        )
+    }
+
+    decodeSection(samples: Float32Array, language: string): string {
+        if (this.session || !['ar', 'en'].includes(language)) throw new Error('conflict')
+        const padded = new Float32Array(samples.length + RATE * 0.7)
+        try {
+            padded.set(samples, RATE * ENGLISH_LEAD_IN)
+            let text = this.decodeShortPhrase(padded, language)
+            // A coarse word boundary can include the onset of the next label,
+            // causing the file decoder to return two utterances. Retry just inside it.
+            if (!text && samples.length > RATE * 0.6) {
+                const edge = RATE * 0.08
+                // A pause before the name can be longer than the speech itself.
+                // Retain 60 ms of context before the first audible frame.
+                const block = RATE * 0.02
+                let onset = 0
+                while (onset + block <= Math.min(samples.length / 2, RATE * 0.5)) {
+                    let energy = 0
+                    for (let i = onset; i < onset + block; i++) energy += samples[i] ** 2
+                    if (energy / block >= 0.005 ** 2) break
+                    onset += block
+                }
+                const starts = [Math.max(edge, onset - 3 * block)]
+                // A faint leading sound can mask a short value. Only retry if the
+                // first two passes found no words and a distinct pause was present.
+                if (onset > edge) starts.push(onset + block)
+                for (const start of starts) {
+                    padded.fill(0)
+                    padded.set(samples.subarray(start, samples.length - edge), RATE * ENGLISH_LEAD_IN)
+                    text = this.decodeShortPhrase(padded, language)
+                    if (text) break
+                }
+            }
+            return text.replace(/[.…،,!?؟]+$/u, '').trim()
+        } finally {
+            padded.fill(0)
+        }
+    }
+
+    private decodeShortPhrase(samples: Float32Array, language: string): string {
+        const api = this.api
+        const file = this.withBytes(this.encoder.encode(language + '\0'), (p) =>
             api.tinyasr_file_new(this.model, p, 4, 0, 0),
         )
         if (!file) return ''
@@ -300,7 +372,7 @@ export class TinyAsrRuntime {
                     }
                 }
             } else if (event.type === 'commit')
-                this.recent?.inspect(event.words, (audio) => this.decodeIdentifier(audio))
+                this.recent?.inspect(event.words, (audio) => this.decodeShortPhrase(audio, this.language))
         }
         return events
     }
@@ -332,6 +404,8 @@ export class TinyAsrRuntime {
 
     dispose() {
         this.cancel()
+        if (this.detector) this.api.tinylid_free(this.detector)
+        this.detector = 0
         if (this.model) this.api.tinyasr_free(this.model)
         this.model = 0
     }

@@ -2,7 +2,7 @@
 
 [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [العربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording)
 
-Choose **Use example**, **Review fields**, then **Apply selected** to fill a product name, price, quantity and notes. Switch the dictation language to try the second example or speak into the microphone. Existing values require an explicit selection to replace them. [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) shows dictation and Undo in a text input and a textarea.
+Choose **Use example**, **Review fields**, then **Apply selected** to fill a product name, price, quantity and notes. With the microphone, try “الاسم Blue Rose السعر عشرون والكمية ثلاثة” in one recording. Voice to Form uses both languages on either page. Existing values require an explicit selection to replace them. [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) shows dictation and Undo in a text input and a textarea.
 
 The builder renders the Laravel demo's voice-to-form component and two Filament fields with Blade. The Worker serves static files and verified models. TinyASR runs in the browser. Saving shows a snapshot on the page and sends no form data to a server.
 
