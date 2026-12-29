@@ -2,6 +2,7 @@ import { VoiceModelError, type ModelManager } from '../models/ModelManager'
 import type { EngineOptions, SpeechEngine } from '../types'
 import { combineReadings, type Language } from '../voice-to-form/bilingual'
 import { fieldLabels, type VoiceField } from '../voice-to-form/parser'
+import { combineDictation } from './combineDictation'
 import { TinyAsrEngine } from './TinyAsrEngine'
 
 const RATE = 16_000
@@ -35,6 +36,7 @@ export class BilingualEngine implements SpeechEngine {
     private signal?: AbortSignal
     private audio?: Float32Array
     private length = 0
+    maxDuration = 180
     fields: VoiceField[] = []
 
     constructor(models: ModelManager) {
@@ -62,7 +64,7 @@ export class BilingualEngine implements SpeechEngine {
                     ...options,
                     onPartial: (text) => {
                         previews[lang] = text
-                        matches[lang] = fieldLabels(text, this.fields).length
+                        matches[lang] = this.fields.length ? fieldLabels(text, this.fields).length : Number(!!text)
                         const selected =
                             matches.ar === matches.en ? this.preferred : matches.ar > matches.en ? 'ar' : 'en'
                         if (previews[selected] !== last) {
@@ -105,15 +107,39 @@ export class BilingualEngine implements SpeechEngine {
         this.clearAudio()
         await Promise.all(this.active.map((lang) => this.engines[lang].start()))
         this.signal?.throwIfAborted()
-        // Bound transient PCM to 60 seconds (3.84 MB), even if the form permits longer dictation.
-        if (this.active.length === 2) this.audio = new Float32Array(RATE * 60)
+        if (this.active.length === 2) this.ensureAudioCapacity(0)
     }
 
     async acceptAudio(samples: Float32Array) {
-        if (this.audio && this.length < this.audio.length)
-            this.audio.set(samples.subarray(0, this.audio.length - this.length), this.length)
-        this.length += samples.length
+        if (this.active.length === 2) {
+            const maximum = this.maximumSamples()
+            const count = Math.min(samples.length, Math.max(0, maximum - this.length))
+            if (count > 0) {
+                this.ensureAudioCapacity(this.length + count)
+                this.audio?.set(samples.subarray(0, count), this.length)
+                this.length += count
+            }
+        }
         await Promise.all(this.active.map((lang) => this.engines[lang].acceptAudio(samples)))
+    }
+
+    private maximumSamples() {
+        const duration = Number.isFinite(this.maxDuration) ? Math.max(0, this.maxDuration) : 180
+        return Math.floor(duration * RATE)
+    }
+
+    private ensureAudioCapacity(required: number) {
+        const maximum = this.maximumSamples()
+        const target = Math.min(maximum, Math.max(0, Math.ceil(required)))
+        if (this.audio && this.audio.length >= target) return
+        const previous = this.audio
+        const capacity = Math.min(maximum, Math.max(target, RATE, (previous?.length ?? 0) * 2))
+        const grown = new Float32Array(capacity)
+        if (previous) {
+            grown.set(previous.subarray(0, this.length))
+            previous.fill(0)
+        }
+        this.audio = grown
     }
 
     async stop() {
@@ -122,6 +148,23 @@ export class BilingualEngine implements SpeechEngine {
             if (!audio) return await this.engines[this.preferred].stop()
             const [ar, en] = await Promise.all(languages.map((lang) => this.engines[lang].stopWithWords()))
             this.signal?.throwIfAborted()
+            if (!this.fields.length) {
+                const result = await combineDictation(
+                    { ar, en },
+                    this.preferred,
+                    audio.subarray(0, this.length),
+                    (samples) => {
+                        this.signal?.throwIfAborted()
+                        return this.engines.en.detect(samples)
+                    },
+                    (language, samples) => {
+                        this.signal?.throwIfAborted()
+                        return this.engines[language].decodeSection(samples)
+                    },
+                )
+                this.signal?.throwIfAborted()
+                return { text: result.text, originalText: result.originalText }
+            }
             const result = await combineReadings(
                 { ar, en },
                 this.fields,
@@ -129,7 +172,7 @@ export class BilingualEngine implements SpeechEngine {
                 this.length / RATE,
                 async ({ start, end, language, empty }) => {
                     this.signal?.throwIfAborted()
-                    if (end * RATE > audio.length) return
+                    if (end * RATE > this.length) return
                     const section = isolateValue(
                         audio.subarray(Math.round(start * RATE), Math.round(end * RATE)),
                     )

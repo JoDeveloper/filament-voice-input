@@ -7,6 +7,7 @@ declare global {
         voiceTimes: Record<string, number>
         voiceFrames: number[]
         tracks: MediaStreamTrack[]
+        nextVoiceLanguage: 'ar' | 'en' | 'mixed'
         detachSearch(): void
         endVoiceTrack(): void
         simulateIdleCrash(): void

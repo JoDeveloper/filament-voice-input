@@ -2,6 +2,8 @@
 
 [Quick start](../README.md#quick-start) · [Run the demo locally](../examples/demo/README.md) · [العربية](voice-to-form.ar.md)
 
+[Try Voice to Form live](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Try single-field bilingual dictation](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation)
+
 `VoiceToForm` uses the same `VoiceInputPlugin` as ordinary dictation. When the
 Arabic and English bundles are installed, it starts both recognizers
 automatically. Users do not need a language picker. Both models and TinyLID
@@ -25,7 +27,7 @@ You can say the price and quantity without a currency. For example, “price twe
 Say the field name, pause briefly, then say its value. When you stop, Voice to Form aligns the field names it heard in each language. TinyLID helps it check short text values such as an English product name in an Arabic sentence. A name missing from the preview may appear in the final draft.
 
 - Keep each number in the same language as its field name. Price and quantity use that language’s reading.
-- The second pass checks up to 12 short sections in the first 60 seconds. Each section can last up to 12 seconds.
+- The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.
 - Review names and numbers before applying them. Very short names and frequent language changes within a value can be missed.
 
 Try either “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. Currency words are optional when the price and quantity labels identify their values.

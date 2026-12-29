@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.5.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,11 +18,45 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.5.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
+
+## الترقية إلى v0.6.0
+
+حدّث الاعتماد في بيئة التطوير واحفظ ملفّي Composer ضمن إصدار التطبيق.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
+```
+
+يتيح الإصدار 0.6.0 لنموذج TinyASR المضمّن الاستماع إلى العربية والإنجليزية
+معًا في حقل واحد عند تفعيل اللغتين وتوفر حزمتَي النموذج. تستمر تعبئة النموذج
+بالصوت باستخدام النموذجين. لم تتغير ملفات النماذج عن v0.5.0؛ لذلك لا تحتاج
+إلى تنزيلها مجددًا إذا كانت مثبّتة وسليمة. للتأكد من توفر الحزمتين، شغّل:
+
+```sh
+php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+إذا تعذّر تحميل أحد النموذجين المطلوبين، يستخدم الإملاء النموذج المتاح، ولن
+يتعرّف في ذلك التسجيل على اللغة المفقودة. إذا لم يتوفر أي نموذج، استعد
+الحزمتين قبل التسجيل. يبقى الإملاء بالعربية وحدها هو الإعداد الافتراضي.
+لتفعيل الإملاء باللغتين في حقل واحد، اضبطهما في الإضافة أو الحقل كما يوضح
+[دليل اللغات](languages.md).
+
+قد تعرض المعاينة أثناء الإملاء لغة واحدة فقط. أوقف التسجيل لعرض النص النهائي
+المدمج. تساعد وقفة قصيرة حول اسم المنتج. راجع الأسماء والأرقام قبل استخدام
+النص. يحتفظ المتصفح بصوت التسجيل مؤقتًا في الذاكرة حتى المدة المحددة للحقل
+أو النموذج، ثم يمسحه بعد المعالجة أو الإلغاء.
+
+عند إنشاء مجلد إصدار جديد أو النشر على خادم معزول، اتّبع [خطوات حفظ النماذج
+للنشر](installation.md#preserve-models-across-deployments) وثبّتها من المجلد
+المحلي.
 
 ## الترقية إلى v0.5.0
 

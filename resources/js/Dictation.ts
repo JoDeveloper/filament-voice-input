@@ -43,7 +43,9 @@ export class Dictation {
     /** Prepare the built-in model only. A user action still owns session and microphone startup. */
     async preload(options: VoiceOptions, signal: AbortSignal) {
         if (this.field || this.engine || this.closing || signal.aborted) return
-        const engine = defaultEngine(this.models)
+        const engine = this.usesBilingualEngine(options)
+            ? new BilingualEngine(this.models)
+            : defaultEngine(this.models)
         this.engine = engine
         this.engineName = options.engine
         this.preparing = engine
@@ -86,6 +88,16 @@ export class Dictation {
         await this.detachEngine()?.dispose()
     }
 
+    private usesBilingualEngine(options: VoiceOptions): boolean {
+        const languages = new Set(options.languages.map((language) => language.toLowerCase().split(/[-_]/u)[0]))
+        return (
+            extensions.engines.get(options.engine) === defaultEngine &&
+            languages.size === 2 &&
+            languages.has('ar') &&
+            languages.has('en')
+        )
+    }
+
     private valid() {
         const el = this.field?.element
         return (
@@ -99,7 +111,7 @@ export class Dictation {
         )
     }
 
-    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement) {
+    open(field: FieldAdapter, options: VoiceOptions, trigger?: HTMLButtonElement, diagnostic = false) {
         const messages = this.config.messages
         if (this.field || this.closing) return notify(messages.conflict)
         const issue = BrowserCompatibility.issue()
@@ -111,9 +123,7 @@ export class Dictation {
         this.field = field
         this.identity = captureFieldIdentity(field.element)
         this.options = options
-        this.formFields = extensions.engines.get(options.engine) === defaultEngine &&
-            options.languages.includes('ar') && options.languages.includes('en') &&
-            field.element.matches('[data-vtf-draft]')
+        this.formFields = this.usesBilingualEngine(options) && field.element.matches('[data-vtf-draft]')
             ? field.element.closest<HTMLElement>('fvi-voice-to-form')?.dataset.fields
             : undefined
         this.committed = false
@@ -131,6 +141,8 @@ export class Dictation {
                 },
                 again: (language) => {
                     options.language = language
+                    // Diagnostics exercise only the model confirmed in the picker.
+                    if (diagnostic) options.languages = [language]
                     void this.record()
                 },
                 insert: (text, mode) => {
@@ -147,7 +159,7 @@ export class Dictation {
             if (this.session || this.preparing) void this.close()
             else this.dialog?.warn('invalidField')
         }, 250)
-        if (!this.formFields && options.languages.length > 1) this.dialog.choose()
+        if ((diagnostic || !this.usesBilingualEngine(options)) && options.languages.length > 1) this.dialog.choose()
         else void this.record()
     }
 
@@ -158,15 +170,17 @@ export class Dictation {
         try {
             dialog.preparing()
             if (this.engine && (this.engineName !== options.engine ||
-                (this.engine instanceof BilingualEngine) !== !!this.formFields)) await this.release()
+                (this.engine instanceof BilingualEngine) !== this.usesBilingualEngine(options))) await this.release()
             if (this.preparing) await this.preparing
             if (dialog !== this.dialog) return
             if (!this.valid()) return void this.close()
             const create = extensions.engines.get(options.engine)
             if (!create) throw new Error('unsupported')
-            this.engine ??= this.formFields ? new BilingualEngine(this.models) : create(this.models)
-            if (this.engine instanceof BilingualEngine && this.formFields)
-                this.engine.fields = JSON.parse(this.formFields)
+            this.engine ??= this.usesBilingualEngine(options) ? new BilingualEngine(this.models) : create(this.models)
+            if (this.engine instanceof BilingualEngine) {
+                this.engine.fields = this.formFields ? JSON.parse(this.formFields) : []
+                this.engine.maxDuration = options.maxDuration
+            }
             this.engineName = options.engine
             const session = new RecognitionSession(this.engine, new AudioCapture(), options, {
                 state: (state) => {
@@ -207,8 +221,12 @@ export class Dictation {
                     if (this.session !== session) return
                     let text = processTranscript(raw, options)
                     for (const processor of extensions.processors) text = processor(text, options)
-                    const numericReview =
-                        originalText !== undefined || requiresNumericReview(raw, text, options.language)
+                    const reviewLanguages =
+                        this.engine instanceof BilingualEngine && this.engine.recordingLanguages.length
+                            ? this.engine.recordingLanguages
+                            : [options.language]
+                    const numericReview = originalText !== undefined ||
+                        reviewLanguages.some(language => requiresNumericReview(raw, text, language))
                     this.session = undefined
                     emit(element, 'completed', { length: text.length })
                     if (this.dialog !== dialog) return

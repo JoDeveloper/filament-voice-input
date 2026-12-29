@@ -12,7 +12,7 @@
 ## Configure dictation
 
 - [Panel and field options](filament.md) cover permissions, sensitive fields and insertion modes.
-- [Language selection](languages.md) explains defaults, the language picker and English voice commands.
+- [Language behavior](languages.md) explains the Arabic default, automatic Arabic and English dictation in one field, model fallback and English voice commands.
 - [Arabic](arabic.md) covers normalization and number review.
 - [Voice-to-form](voice-to-form.md) · [تعبئة النموذج بالصوت](voice-to-form.ar.md) — review and apply several values from one recording.
 - [Offline use](offline.md) explains what the browser caches and when a connection is required.

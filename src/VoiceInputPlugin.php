@@ -59,11 +59,10 @@ final class VoiceInputPlugin implements Plugin
     }
 
     /**
-     * Advertise the language choices shown by the browser dialog.
+     * Set the languages available to dictation.
      *
-     * `language()` remains the single-language default. Calling this method
-     * only adds the available choices and does not silently change that
-     * default.
+     * `language()` sets the preferred language. Built-in TinyASR can listen
+     * for Arabic and English together when both are configured and installed.
      *
      * @param  array<int, string>  $languages
      */

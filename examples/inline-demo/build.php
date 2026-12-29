@@ -42,7 +42,7 @@ foreach ($manifest['assets'] as $file) {
 
 $models = [];
 foreach ($manifest['models'] as $id => $bundle) {
-    foreach (['model', 'vad', ... (isset($bundle['lid']) ? ['lid'] : [])] as $kind) {
+    foreach (['model', 'vad', ...(isset($bundle['lid']) ? ['lid'] : [])] as $kind) {
         $file = $bundle[$kind];
         $bytes = file_get_contents($root.'/.work/tinyasr-assets/'.$file['file']);
         if (! hash_equals($file['sha256'], hash('sha256', $bytes))) {
@@ -81,7 +81,7 @@ foreach (['en', 'ar'] as $locale) {
         $field->container(Schema::make()->statePath('data'));
         $options = new VoiceInputOptions;
         $options->language = $locale;
-        $options->languages = [$locale];
+        $options->languages = ['ar', 'en'];
         $options->tooltip = $field instanceof TextInput ? $t('Dictate title', 'إملاء العنوان') : $t('Dictate notes', 'إملاء الملاحظات');
 
         return json_encode($options->toArray($field), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

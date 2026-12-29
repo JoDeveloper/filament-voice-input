@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.0 · 2026-12-29
+
+- Dictate Arabic and English in the same text input or textarea when both built-in models are enabled. Both listen to one recording. The final transcript combines the two readings on your device after you stop.
+- Review spoken numbers and identifiers in either language, including edits to the draft. Keep the alternative reading when the models disagree about digits.
+- Try “طلبت عطر Blue Rose من المتجر اليوم” in the [Arabic demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation) or [English demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation). Short names and rapid language changes can still be misheard. A brief pause around a name helps.
+
+**Upgrading from 0.5.0** — run `composer require 'jodeveloper/filament-voice-input:^0.6.0'`, then `php artisan voice-input:install --language=ar --language=en --force` and `php artisan voice-input:verify --all`. Enable both languages on the field or panel. Single-language installations still work.
+
 ## 0.5.0 · 2026-12-29
 
 - Use Arabic and English together in one Voice to Form recording. Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” and review the name and amounts after stopping.

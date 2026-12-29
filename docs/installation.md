@@ -1,10 +1,11 @@
 # Installation and production deployment
 
 The package includes the TinyASR browser runtime. Install the speech models
-separately with Artisan. Ordinary single-field dictation can use one language.
-Built-in Voice to Form starts Arabic and English together when both bundles are
-installed. The English bundle also supplies TinyLID for recognizing short
-names spoken in the other language without a language picker.
+separately with Artisan. Arabic-only dictation remains the default for a field.
+When built-in TinyASR has both `ar` and `en` enabled and installed, a single
+field or Voice to Form can recognize both languages in one recording, without
+a language picker. The English bundle supplies TinyLID to help recognize short
+names spoken in the other language.
 
 Run the commands from the Laravel application root. See [compatibility](compatibility.md)
 for the PHP, Laravel, Filament and Livewire combinations. Laravel discovers
@@ -18,7 +19,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.5.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -27,7 +28,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.5.0'
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -41,6 +42,44 @@ The browser downloads the models on first use.
 [Register the plugin and enable a field](../README.md#quick-start), then
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
+
+## Upgrading to v0.6.0
+
+Update the dependency in development and include both Composer files in
+the application release.
+
+```sh
+composer require 'jodeveloper/filament-voice-input:^0.6.0'
+```
+
+Version 0.6.0 enables built-in TinyASR to listen for Arabic and English
+together in a single field when both are configured and both model bundles
+are available. Voice to Form continues to use both models. The model files
+are unchanged from v0.5.0, so an intact verified installation does not need
+to download them again. To ensure both bundles are present, run:
+
+```sh
+php artisan voice-input:install --language=ar --language=en --force --no-interaction
+php artisan voice-input:verify --all
+php artisan voice-input:doctor --all
+```
+
+If one requested model is unavailable, dictation uses the available model;
+that recording will not recognize the missing language. If neither is
+available, restore the bundles before recording. Arabic-only configuration
+continues to start in Arabic. To enable bilingual field dictation, configure
+both languages on the panel or field, as described in [language settings](languages.md).
+
+During mixed-language dictation, the preview may show only one language.
+Stop the recording to see the combined final text. A short pause around a
+product name can help; review names and numbers before using the transcript.
+The bilingual pass holds the current recording in a transient in-memory audio
+buffer up to the configured maximum recording duration. The buffer is cleared
+after recognition.
+
+For a new public release directory or an air-gapped server, follow
+[preserve models across deployments](#preserve-models-across-deployments) and
+install from the prepared local directory.
 
 ## Upgrading to v0.5.0
 
@@ -86,7 +125,7 @@ Ordinary speech now inserts when recording ends. To review every draft, use
 with `ui.review_before_insert` set to `true` keeps review enabled. Set it to
 `false` to adopt the new default. Review stays inline.
 
-Follow the [upgrade steps](#upgrading-to-v050) above.
+Follow the [v0.5.0 upgrade steps](#upgrading-to-v050) above.
 
 <a id="stable-v020"></a>
 <a id="stable-v030"></a>
@@ -205,11 +244,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.5.0.zip.sha256
+shasum -a 256 -c filament-voice-input-0.6.0.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.5.0.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.5.0"}}}'
-composer require 'jodeveloper/filament-voice-input:0.5.0'
+unzip filament-voice-input-0.6.0.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.0"}}}'
+composer require 'jodeveloper/filament-voice-input:0.6.0'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes

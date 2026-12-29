@@ -1,8 +1,20 @@
-# Filament Voice Input · 0.5.0
+# Filament Voice Input · 0.6.0
 
-The [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) and [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demos open on voice-to-form. Say “الاسم Blue Rose السعر عشرون والكمية ثلاثة” once to enter an English product name, a price of 20 and a quantity of 3. Review the draft after you stop recording. Both use the same component and product field definitions as the Laravel demo. Choose **Single field** for inline dictation.
+The [single-field demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) and [Arabic demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation) demonstrate bilingual dictation. Say “أريد شراء iPhone 15 Pro باللون الأسود” without switching languages. The preview may show one language; stop recording to see the combined final text. A short pause around the English product name can help. Review uncertain names and numbers. The [Voice to Form demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/) also supports mixed Arabic and English.
 
-Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.5.0.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
+Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.6.0.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
+
+Version 0.6.0 adds simultaneous Arabic and English recognition for a single
+field when both languages are configured and installed. The model bundles are
+the same as v0.5.0. The live preview may favor one language; after Stop, the
+final pass can combine both. In bilingual mode, audio stays in a temporary
+in-memory buffer for the configured recording duration and is cleared after
+recognition. If one model is missing, dictation can use the other model and
+will not recognize the missing language. Arabic-only field defaults remain
+unchanged.
+
+See the [upgrade instructions](installation.md#upgrading-to-v060) and the
+[language guide](languages.md) for configuration and model requirements.
 
 ## Earlier release · 0.4.0
 
@@ -10,7 +22,7 @@ The picker offers Arabic and English. Older language settings resolve to a singl
 [Voice-to-form](voice-to-form.md) lets people review several fields from one recording before applying changes.
 Keep the verified models and [refresh the browser files](installation.md#upgrading-to-v050).
 
-Local release checks covered 73 PHP tests, 6 demo tests, 427 JavaScript tests and 41 browser scenarios, including the language picker and older field settings. See the [change log](../CHANGELOG.md) and [compatibility matrix](compatibility.md) for details and prior framework checks.
+Run the current repository checks listed in [CONTRIBUTING](../CONTRIBUTING.md#local-verification) against the release checkout. Test totals change as coverage is updated; the compatibility matrix lists the supported framework combinations.
 
 ## Earlier release · 0.3.0
 

@@ -8,7 +8,7 @@ online/offline architecture.
 
 ## Switching languages
 
-Choose a model in diagnostics to install, check or remove it. Arabic profiles share `ar`. English locales share `en`. Cache keys include the model ID and version. Switching from Arabic to English loads a separate verified bundle. An unavailable language fails before microphone access. It never falls back to another language. Prepare each required model while online.
+Choose a model in diagnostics to install, check or remove it. Arabic profiles share `ar`. English locales share `en`. Cache keys include the model ID and version. Arabic-only settings load the Arabic bundle; English-only settings load English. When built-in TinyASR is configured for both Arabic and English, it uses both verified bundles for bilingual dictation. If one requested bundle is unavailable but the other loads, recognition continues with the available language and cannot recognize the missing one. If neither loads, recording cannot start. Prepare both required models while online for mixed-language recognition.
 
 ## Updating a cached deployment
 

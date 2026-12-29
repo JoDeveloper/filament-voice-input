@@ -13,6 +13,7 @@ export declare class VoiceDialog {
     private options;
     private actions;
     private trigger?;
+    private activeLanguages;
     private root;
     private wrapper?;
     private mirror?;

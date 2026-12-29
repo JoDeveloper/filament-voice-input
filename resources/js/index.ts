@@ -91,7 +91,7 @@ function boot(config: VoiceConfig) {
         }
         mic.append(icon(options.iconSvg))
         mic.addEventListener('mousedown', (e) => e.preventDefault())
-        const open = (language = options.language) => {
+        const open = (diagnosticLanguage?: string) => {
             if (isSensitiveField(field) || field.matches(':disabled,[readonly],[aria-readonly="true"]'))
                 return
             try {
@@ -99,7 +99,12 @@ function boot(config: VoiceConfig) {
                     ? extensions.fields.get(options.adapter)?.(field)
                     : adapt(field)
                 if (!adapter?.valid()) throw new Error('invalidField')
-                active.open(adapter, { ...options, language }, mic)
+                active.open(
+                    adapter,
+                    { ...options, language: diagnosticLanguage ?? options.language },
+                    mic,
+                    diagnosticLanguage !== undefined,
+                )
             } catch (error) {
                 const code = errorCode(error, config.messages)
                 emit(field, 'error', { code })

@@ -8,10 +8,23 @@ audio, call a speech API, register analytics, or use a cloud fallback.
 
 ## What leaves the browser
 
-The package keeps audio and provisional transcripts in browser memory. For identifier checks the worker holds at most twelve seconds of recent 16 kHz mono PCM (750 KiB) in a rolling buffer. It clears this buffer on finish, cancellation or disposal and zeroes the temporary isolated samples after each check. The UI shows a differing first reading only during review. No contact list, field contents or previous recording is added to decoder context. A
-recognized transcript can reach Laravel once inserted into a bound field. By default, ordinary text is inserted when recording ends. Set `->voiceReviewBeforeInsert()` to require a deliberate insert action. Using the copy button also places the text on the system clipboard, which may sync according to device policy. The resulting field update follows the host application's
-ordinary Livewire behavior. This package does not submit a form, invoke a
-business action, or persist a transcript on the user's behalf.
+The package keeps audio and provisional transcripts in browser memory. For
+identifier checks the worker holds at most twelve seconds of recent 16 kHz
+mono PCM (750 KiB) in a rolling buffer.
+
+In bilingual mode, the browser also keeps the current recording's PCM in
+memory for the final pass, up to the configured recording duration. This
+buffer is cleared when recognition finishes, the user cancels, or the session
+is disposed. It is never cached or sent to a server. The UI shows a differing
+first reading only during review. No contact list, field contents or previous
+recording is added to decoder context. A recognized transcript can reach
+Laravel once inserted into a bound field. By default, ordinary text is
+inserted when recording ends. Set `->voiceReviewBeforeInsert()` to require a
+deliberate insert action. Using the copy button also places the text on the
+system clipboard, which may sync according to device policy. The resulting
+field update follows the host application's ordinary Livewire behavior. This
+package does not submit a form, invoke a business action, or persist a
+transcript on the user's behalf.
 
 The model, WASM, worker, and AudioWorklet files can be fetched from the
 application's same-origin asset path and stored in versioned Cache Storage.
@@ -77,7 +90,10 @@ not legal advice.
 النص المؤقت في `localStorage` أو قاعدة بيانات. يصل النص إلى التطبيق عند إدراجه
 في حقل Filament بالطريقة المعتادة.
 
-يجب تشغيل اللوحة عبر HTTPS، وترك المراجعة قبل الإدراج مفعّلة للبيانات الرسمية
-والأرقام والأسماء. الإملاء دون اتصال يخصّ التعرف الصوتي بعد تثبيت الملفات في
-Cache Storage، ولا يعني أن Laravel أو Livewire أو إرسال النماذج يعمل دون اتصال.
-راجع الالتزامات القانونية الخاصة بملفات TinyASR المرخّصة بـ GPL قبل التوزيع.
+عند تفعيل العربية والإنجليزية معًا، يحتفظ المتصفح مؤقتًا بالصوت الحالي في
+الذاكرة لإجراء التعرّف النهائي، ثم يمسحه بعد التعرّف أو الإلغاء. لا يُخزّن
+التسجيل في Cache Storage ولا يُرسل إلى خادم. يجب تشغيل اللوحة عبر HTTPS، وترك
+المراجعة قبل الإدراج مفعّلة للأرقام والأسماء. الإملاء دون اتصال يخصّ التعرّف
+الصوتي بعد تثبيت الملفات، ولا يعني أن Laravel أو Livewire أو إرسال النماذج يعمل
+دون اتصال. راجع الالتزامات القانونية الخاصة بملفات TinyASR المرخّصة بـ GPL قبل
+التوزيع.

@@ -7,7 +7,7 @@ network, authentication, Livewire, and database behavior.
 
 The package includes the compiled frontend. Its manifest records the pinned TinyASR revision and digests for the
 WASM, worker, AudioWorklet, CSS, and JavaScript assets. The package ships the
-small WASM runtime. Install [the selected speech models](languages.md) separately. The compressed Arabic bundle has about 29.8 MiB of ASR data plus 1.8 MiB of VAD data. The English bundle has about 31.9 MiB of ASR data, 3.7 MiB of TinyLID data and 1.8 MiB of VAD data. Voice to Form uses both bundles together.
+small WASM runtime. Install [the selected speech models](languages.md) separately. The compressed Arabic bundle has about 29.8 MiB of ASR data plus 1.8 MiB of VAD data. The English bundle has about 31.9 MiB of ASR data, 3.7 MiB of TinyLID data and 1.8 MiB of VAD data. Voice to Form and single-field dictation use both bundles together when both languages are enabled.
 
 ## Internal network installation
 
@@ -20,8 +20,8 @@ php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
 ```
 
-For Voice to Form, install both bundles during an upgrade so the English bundle
-also supplies TinyLID:
+For bilingual dictation, install both bundles during an upgrade so the English
+bundle also supplies TinyLID:
 
 ```sh
 php artisan voice-input:install --language=ar --language=en --force --no-interaction
