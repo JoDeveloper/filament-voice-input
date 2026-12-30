@@ -93,6 +93,23 @@ describe('short English values', () => {
 })
 
 describe('TinyAsrRuntime against pinned speech assets', { timeout: 45000 }, () => {
+    it('keeps a second English reading for numeric forms and returns to ordinary decoding on reuse', () => {
+        const runtime = createRuntime('en-ru-uk.tzf.gz')
+        const api = runtime['api']
+        const createSession = vi.fn(api.tinyasr_session_new)
+        Object.assign(runtime, { api: { ...api, tinyasr_session_new: createSession } })
+        const audio = fixtureSamples(readFileSync(resolve(root, 'tests/Fixtures/audio/english_cc0_available_16khz.wav')))
+        try {
+            for (const numeric of [true, false]) {
+                runtime.start('en', undefined, numeric)
+                expect(createSession.mock.calls.at(-1)?.[3]).toBe(numeric ? 2 : 1)
+                expect(textFromEvents([...runtime.push(audio), ...runtime.finish()])).toMatch(/^available[.!]*$/i)
+            }
+        } finally {
+            runtime.dispose()
+        }
+    })
+
     it('detects and decodes a short English value with the verified language model', () => {
         const runtime = new TinyAsrRuntime(
             new Uint8Array(asset('tinyasr.wasm')),

@@ -97,6 +97,14 @@ footer { margin:1.65rem auto 0; justify-content:center; flex-wrap:wrap; font-siz
 .modes svg, .example button svg, .product button svg { width:1.05rem; height:1.05rem }
 #voice-to-form { display:grid; grid-template-columns:1.12fr 1fr; gap:1.15rem; align-items:start }
 .voice-column, .product { min-width:0 }
+.demo-start { margin-bottom:.8rem; padding:1rem 1.15rem; border:1px solid #b7e2ce; border-radius:1rem; background:#effaf4 }
+.demo-start-button { display:flex; align-items:center; justify-content:center; gap:.65rem; width:100%; min-height:3.25rem; padding:.7rem 1rem; border-radius:.7rem; background:var(--primary-700); color:#fff; font-size:1rem; font-weight:700; box-shadow:0 2px 5px #04785724 }
+.demo-start-button:hover { background:#065f46 }
+.demo-start-button:focus-visible { outline-color:#064e3b; outline-offset:3px }
+.demo-start-button svg { width:1.3rem; height:1.3rem }
+.demo-start p { margin-top:.55rem; font-size:.88rem; line-height:1.55 }
+.demo-start .demo-recording-status { margin-top:0; color:#065f46; font-weight:600 }
+#voice-to-form[data-vtf-listening] #start-form-help { display:none }
 #voice-to-form .vtf-panel { padding:1.4rem; border-radius:1rem; box-shadow:0 2px 5px #10182806 }
 #voice-to-form .vtf-hints bdi { background:#edf8f3; color:#065f46; font-weight:600; padding:.2rem .55rem }
 #voice-to-form .vtf-hints { margin:1rem 0 }
@@ -134,6 +142,8 @@ button:disabled { opacity:.65; cursor:default }
     .toolbar { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem }
     .modes button { flex:1; padding:.6rem .3rem; font-size:.875rem }
     #voice-to-form { grid-template-columns:minmax(0,1fr); gap:1rem }
+    .demo-start { margin-bottom:.65rem; padding:.8rem }
+    .demo-start-button { min-height:3.4rem }
     #voice-to-form .vtf-panel, .example { padding:1rem }
     #voice-to-form .vtf-input textarea { min-height:6.2rem }
     .example button, #reset-product { min-height:2.75rem }

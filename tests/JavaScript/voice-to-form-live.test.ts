@@ -184,6 +184,18 @@ it('uses only the final reading on Stop, dispatches one event pair per match and
     expect(liveForms.has(draft)).toBe(false)
 })
 
+it.each(['12', '12.50'])('keeps the final English price %s separate from quantity on Stop', async (amount) => {
+    const live = start()
+    live.update('Name rose, price 12, quantity 3')
+    expect(price.value).toBe('12')
+    // Recognition may revise or briefly omit an entire phrase before the final reading.
+    live.update('Name Rose, quantity 3')
+    await finish(live, `Name Rose, price ${amount}, quantity 3.`)
+    expect([name.value, price.value, quantity.value]).toEqual(['Rose', amount, '3'])
+    expect(form.querySelector('[data-vtf-preview]')).toBeNull()
+    expect(draft.value).toBe('')
+})
+
 it('applies only safe fields, leaving replacements and manual clears unchecked', async () => {
     name.value = 'Keep me'
     const live = start()

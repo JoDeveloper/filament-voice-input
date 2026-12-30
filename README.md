@@ -24,7 +24,7 @@ voice activity detector files, and TinyLID for short English name detection in
 Arabic speech.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.4'
+composer require 'jodeveloper/filament-voice-input:^0.6.5'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -83,7 +83,7 @@ Try “الاسم Blue Rose السعر عشرون والكمية ثلاثة” o
 ## Deployment and offline use
 
 - **New release directory** — Git excludes generated files in `public/vendor/filament-voice-input`. [Restore or install the models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments) before serving traffic. Use `--model-path` for a local copy.
-- **Upgrades** — [Upgrade to v0.6.4](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v064). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
+- **Upgrades** — [Upgrade to v0.6.5](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v065). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
 - **Offline dictation** — [Load each language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) while online and keep the page open. Reconnect before inserting the draft into a Livewire field.
 
 [Repair missing models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#recover-missing-or-damaged-files) · [Troubleshooting](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [Privacy](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

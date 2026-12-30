@@ -23,7 +23,7 @@
 الصوت TinyLID للتعرّف على الأسماء الإنجليزية القصيرة ضمن الكلام العربي.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.4'
+composer require 'jodeveloper/filament-voice-input:^0.6.5'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -82,7 +82,7 @@ Textarea::make('notes')
 ## النشر والعمل دون اتصال
 
 - **النشر في مجلد جديد** — يتجاهل Git الملفات المولّدة في `public/vendor/filament-voice-input`. [استعد النماذج أو ثبّتها](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#النشر-في-مجلد-جديد) قبل تشغيل الإصدار الجديد. استخدم `--model-path` للتثبيت من نسخة محلية.
-- **الترقية** — [رقِّ إلى v0.6.4](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v064). يستخدم الإملاء باللغتين في الحقل المفرد وتعبئة النموذج حزمتَي النماذج نفسيهما المتاحتين منذ v0.5.0.
+- **الترقية** — [رقِّ إلى v0.6.5](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#الترقية-إلى-v065). يستخدم الإملاء باللغتين في الحقل المفرد وتعبئة النموذج حزمتَي النماذج نفسيهما المتاحتين منذ v0.5.0.
 - **الإملاء دون اتصال** — [حمّل نموذج كل لغة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) أثناء الاتصال بالإنترنت وأبقِ الصفحة مفتوحة. أعِد الاتصال قبل إدراج المسودة في حقل Livewire.
 
 [استعادة النماذج المفقودة](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.ar.md#استعادة-نموذج-مفقود-أو-تالف) · [حل المشكلات](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [الخصوصية](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [سجل التغييرات](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

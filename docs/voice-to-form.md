@@ -4,6 +4,10 @@
 
 [Try Voice to Form live](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Try single-field bilingual dictation](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation)
 
+In the demo, choose **Start recording**. Say “Name Rose, price twelve,
+quantity three” and press **Done**. Check that the price is 12 and the
+quantity is 3 before saving.
+
 `VoiceToForm` uses the same `VoiceInputPlugin` as ordinary dictation. When the
 Arabic and English bundles are installed, it starts both recognizers
 automatically. Users do not need a language picker. Both models and TinyLID

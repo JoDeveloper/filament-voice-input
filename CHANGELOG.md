@@ -1,5 +1,12 @@
 # Changes
 
+## 0.6.5 · 2026-12-30
+
+- Fixed an intermittent loss of the spoken English price between the product name and quantity when recording stopped. The final reading still takes precedence over temporary values.
+- The English and Arabic demos now show a **Start recording** button, an example of what to say and instructions for stopping.
+
+**Upgrading from 0.6.4** — run `composer require 'jodeveloper/filament-voice-input:^0.6.5'`, then `php artisan voice-input:install --no-model --force --no-interaction` and `php artisan voice-input:verify --all`. The speech models are unchanged.
+
 ## 0.6.4 · 2026-12-30
 
 - Voice to Form automatically applies recognized values to empty fields when a fresh recording ends. Ordinary numbers, including prices and quantities, no longer require a separate insertion or selection step.

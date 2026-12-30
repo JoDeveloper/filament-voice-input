@@ -2,7 +2,15 @@
 
 [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [العربية](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) · [Watch the recording](https://filament-voice-input-demo.jodeveloper8.workers.dev/#recording)
 
-Both modes show Arabic and English together in the live preview, with a brief recognition delay. Words may be revised as more audio arrives. In [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation), try “أريد شراء iPhone 15 Pro باللون الأسود”, “طلبت عطر Blue Rose من المتجر اليوم”, or “جرب Zoom ثم Teams من فضلك”. Say the whole sentence naturally without pausing around English names. Review names or numbers before inserting. Voice to Form accepts phrases such as “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Matching empty fields fill as you speak, and stopping applies recognized values automatically. Existing values and manual edits stay protected. Review uncertain values or replacements before saving. Saving the demo form is a separate action.
+### Voice to Form
+
+Choose **Start recording** (ابدأ التسجيل لتعبئة النموذج). Say “Name Rose, price twelve, quantity three” or “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Empty fields fill as you speak. Press **Done** (تم) to apply the recognized values. Existing values and manual edits stay protected. Review the form before saving.
+
+### Single field
+
+Choose [Single field](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) and use either microphone. Try “أريد شراء iPhone 15 Pro باللون الأسود”, “طلبت عطر Blue Rose من المتجر اليوم”, or “جرب Zoom ثم Teams من فضلك”. Speak naturally without pausing around English names.
+
+Both modes show Arabic and English together with a brief recognition delay. Words may change as more audio arrives.
 
 The builder renders the Laravel demo's voice-to-form component and two Filament fields with Blade. The Worker serves static files and verified models. TinyASR runs in the browser. Saving shows a snapshot on the page and sends no form data to a server.
 
@@ -26,7 +34,7 @@ npx playwright install chromium
 node examples/inline-demo/verify.mjs
 ```
 
-The checks feed recorded speech through Voice to Form and the individual fields configured for Arabic and English together. They also exercise sample review, selective replacement, local saving, reset, Undo and video playback, and check for unexpected requests. Pass a deployed HTTPS origin as the first argument to test a public build. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium browser.
+The checks verify the visible Voice to Form start action and recording states, then feed recorded speech through the actual microphone flow and individual fields configured for Arabic and English together. They also exercise sample review, selective replacement, local saving, reset, Undo and video playback, and check for unexpected requests. Pass a deployed HTTPS origin as the first argument to test a public build. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium browser.
 
 ## Recording
 

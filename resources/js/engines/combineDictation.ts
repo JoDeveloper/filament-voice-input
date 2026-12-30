@@ -51,7 +51,6 @@ async function phrases(
         // both workers agree the entire sound was short, let the locale break the tie.
         if (
             preferred !== primary &&
-            (!language || words.length === 1) &&
             current.length === 1 &&
             alternative.words.some(
                 (word) =>
@@ -64,11 +63,22 @@ async function phrases(
             words.every(
                 (word) =>
                     word === current[0] ||
-                    word.end <= current[0].start - 0.5 ||
-                    word.start >= current[0].end + 0.5,
+                    word.end <= current[0].start - 0.45 ||
+                    word.start >= current[0].end + 0.45,
             )
         ) {
-            language = preferred
+            if (!language || words.length === 1) language = preferred
+            // A span ending at the next word's timestamp can already contain
+            // that word's onset. Check the short opening word on its own.
+            else if (
+                current[0] === words[0] &&
+                alternative.words.length === 1 &&
+                language === primary &&
+                end - current[0].end >= 0.45 &&
+                !protectedWords(current)
+            ) {
+                language = (await detect(samples(audio, current[0].start, current[0].end))) ?? preferred
+            }
         }
         // If both word timings and the waveform suggest a missing word,
         // confirm that English still has no reading before trying Arabic.

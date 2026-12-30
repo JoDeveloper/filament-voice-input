@@ -179,14 +179,14 @@ export class TinyAsrEngine implements SpeechEngine {
         }
     }
 
-    async start(): Promise<void> {
+    async start(numericForm = false): Promise<void> {
         if (this.loadingModel) throw errorWithCode('conflict')
         if (!this.worker || !this.loadedModelKey) throw errorWithCode('modelMissing')
         if (this.active) throw errorWithCode('alreadyStarted')
         this.transcript.reset()
         const language = this.language
         const arabicFieldHints = language === 'ar' ? this.options?.arabicFieldHints : undefined
-        await this.request('start', { language, arabicFieldHints }, [], START_TIMEOUT_MS)
+        await this.request('start', { language, arabicFieldHints, numericForm }, [], START_TIMEOUT_MS)
         this.active = true
     }
 

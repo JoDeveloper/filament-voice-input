@@ -42,7 +42,7 @@ export declare class TinyAsrRuntime {
     constructor(wasm: Uint8Array<ArrayBuffer>, model: Uint8Array, vad: Uint8Array, lid?: Uint8Array);
     private withBytes;
     get memoryBytes(): number;
-    start(language: string, arabicFieldHints?: readonly string[]): void;
+    start(language: string, arabicFieldHints?: readonly string[], numericForm?: boolean): void;
     private read;
     private withAudio;
     /** Compare only the two installed languages. Short names often have low absolute scores. */

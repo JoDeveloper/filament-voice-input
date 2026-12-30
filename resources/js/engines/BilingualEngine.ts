@@ -139,7 +139,8 @@ export class BilingualEngine implements SpeechEngine {
 
     async start() {
         this.clearAudio()
-        await Promise.all(this.active.map((lang) => this.engines[lang].start()))
+        const numericForm = this.fields.some((field) => field.type !== 'text')
+        await Promise.all(this.active.map((lang) => this.engines[lang].start(lang === 'en' && numericForm)))
         this.signal?.throwIfAborted()
         if (this.active.length === 2) {
             this.ensureAudioCapacity(0)

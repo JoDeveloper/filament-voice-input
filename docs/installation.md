@@ -19,7 +19,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.4'
+composer require 'jodeveloper/filament-voice-input:^0.6.5'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -28,7 +28,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.4'
+composer require 'jodeveloper/filament-voice-input:^0.6.5'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -43,16 +43,17 @@ The browser downloads the models on first use.
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
 
-## Upgrading to v0.6.4
+## Upgrading to v0.6.5
 
 Update the dependency in development and include both Composer files in
 the application release.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.4'
+composer require 'jodeveloper/filament-voice-input:^0.6.5'
 ```
 
-In 0.6.4, stopping a recording applies recognized values to untouched
+Version 0.6.5 fixes an intermittent loss of English prices when recording ends.
+Since 0.6.4, stopping a recording applies recognized values to untouched
 empty fields. This can trigger Livewire updates before the user saves.
 See [Voice to Form](voice-to-form.md) for cases that still require review.
 
@@ -249,11 +250,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.6.4.zip.sha256
+shasum -a 256 -c filament-voice-input-0.6.5.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.6.4.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.4"}}}'
-composer require 'jodeveloper/filament-voice-input:0.6.4'
+unzip filament-voice-input-0.6.5.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.5"}}}'
+composer require 'jodeveloper/filament-voice-input:0.6.5'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes
