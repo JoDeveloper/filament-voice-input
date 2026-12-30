@@ -245,3 +245,28 @@ it.each(['offline', 'reset', 'replaced', 'draft edited', 'cancelled'])(
         }
     },
 )
+
+it.each([
+    ['Blue Rose', 'Blue Rose 20 3', 'Blue Rose 25 4'],
+    ['ورد', 'ورد عشرين ثلاثة', 'ورد خمسة وعشرين أربعة'],
+])('previews %s and applies the final values on Stop without spoken labels', async (product, partial, final) => {
+    const live = start()
+    live.update(partial)
+    expect([name.value, price.value, quantity.value]).toEqual([product, '20', '3'])
+    await finish(live, final)
+    expect([name.value, price.value, quantity.value]).toEqual([product, '25', '4'])
+    expect(draft.value).toBe('')
+    expect(host.querySelector('[data-vtf-apply]')?.hasAttribute('hidden')).toBe(true)
+    expect(form.querySelector('[data-vtf-preview]')).toBeNull()
+})
+
+it('clears provisional product values when the final number phrase is ambiguous', async () => {
+    const live = start()
+    live.update('Rose twelve three')
+    expect([name.value, price.value, quantity.value]).toEqual(['Rose', '12', '3'])
+    await finish(live, 'Rose twenty three')
+    expect([name.value, price.value, quantity.value]).toEqual(['', '', ''])
+    expect(form.querySelector('[data-vtf-preview]')).toBeNull()
+    expect(host.querySelector('[data-vtf-results]')?.childElementCount).toBe(0)
+    expect(draft.value).toBe('Rose twenty three')
+})

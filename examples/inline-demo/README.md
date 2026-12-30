@@ -4,7 +4,9 @@
 
 ### Voice to Form
 
-Choose **Start recording** (ابدأ التسجيل لتعبئة النموذج). Say “Name Rose, price twelve, quantity three” or “الاسم Blue Rose السعر عشرون والكمية ثلاثة”. Empty fields fill as you speak. Press **Done** (تم) to apply the recognized values. Existing values and manual edits stay protected. Review the form before saving.
+Choose **Start recording** (ابدأ التسجيل لتعبئة النموذج). Say the product name, price and quantity in order. Try “Rose, twelve, three” or “ورد، عشرين، ثلاثة”. Empty fields preview as you speak. Press **Done** (تم) to apply the recognized values. Existing values and manual edits stay protected. Review the form before saving.
+
+To separate numbers that could sound like one, pause briefly between them or say “Name Rose, price twelve, quantity three”.
 
 ### Single field
 

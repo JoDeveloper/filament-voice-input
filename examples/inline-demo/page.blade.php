@@ -13,7 +13,7 @@
 </head>
 <body>
     <header>
-        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.6.5">v0.6.5</a></div>
+        <div class="brand" dir="ltr"><span class="logo">@svg('heroicon-o-microphone')</span>Voice Input <a class="release" href="https://github.com/JoDeveloper/filament-voice-input/releases/tag/v0.7.0">v0.7.0</a></div>
         <nav>
             <a data-locale-switch href="{{ $rtl ? '/' : '/ar/' }}" lang="{{ $rtl ? 'en' : 'ar' }}">{{ $t('العربية', 'English') }}</a>
             <a href="https://github.com/JoDeveloper/filament-voice-input">GitHub @svg('heroicon-m-arrow-up-right')</a>
@@ -38,7 +38,7 @@
                         @svg('heroicon-o-microphone')
                         <span>{{ $t('Start recording', 'ابدأ التسجيل لتعبئة النموذج') }}</span>
                     </button>
-                    <p id="start-form-help">{{ $t('Say “Name Rose, price twelve, quantity three.” Then press Done.', 'جرّب قول «الاسم ورد، السعر عشرون، الكمية ثلاثة». ثم اضغط على «تم» لتعبئة النموذج.') }}</p>
+                    <p id="start-form-help">{{ $t('Say the product name, then price, then quantity. Try “Rose, twelve, three.” Then press Done.', 'قل اسم المنتج، ثم السعر، ثم الكمية. جرّب «ورد، عشرين، ثلاثة». ثم اضغط «تم».') }}</p>
                     <p id="form-recording-status" class="demo-recording-status" role="status" hidden>{{ $t('Recording… Press Done to apply the values automatically.', 'جارٍ التسجيل… اضغط على «تم» لتطبيق القيم تلقائيًا.') }}</p>
                 </div>
                 {{ $component }}
@@ -48,8 +48,8 @@
                         <button type="button" id="load-example">@svg('heroicon-o-document-duplicate') {{ $t('Use example', 'استخدم المثال') }}</button>
                     </div>
                     @foreach ($examples as $lang => $text)
-                        <p lang="ar" dir="rtl" data-example-locale="{{ $lang }}" @if ($lang !== $locale) hidden @endif><bdi data-phrase>{{ $text }}</bdi>
-                            @if ($lang === 'en')<span class="translation" lang="en" dir="ltr">Add a product named iPhone 15 Pro, price 3,500, quantity 1, with “new phone” in the notes.</span>@endif
+                        <p lang="{{ $lang }}" dir="{{ $lang === 'ar' ? 'rtl' : 'ltr' }}" data-example-locale="{{ $lang }}" @if ($lang !== $locale) hidden @endif><bdi data-phrase>{{ $text }}</bdi>
+                            @if ($lang === 'en')<span class="translation" lang="en" dir="ltr">You can also say “Name Rose, price twelve, quantity three.”</span>@endif
                         </p>
                     @endforeach
                 </div>
@@ -113,9 +113,9 @@
             </video>
             <p>{{ $t('Recorded in the Filament demo using a public speech sample. The waveform and transcript come from the local recognizer.', 'تسجيل من تطبيق Filament باستخدام عينة صوتية عامة. يولّد المحرك المحلي النص ويتحرك المؤشر مع الصوت.') }}</p>
         </details>
-        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.5/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.6.5">{{ $t('Source code', 'الكود المصدري') }}</a>
-            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.6.5/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
+        <footer><a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.7.0/docs/installation{{ $rtl ? '.ar' : '' }}.md">{{ $t('Install the plugin', 'تثبيت الإضافة') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/tree/v0.7.0">{{ $t('Source code', 'الكود المصدري') }}</a>
+            <a href="https://github.com/JoDeveloper/filament-voice-input/blob/v0.7.0/THIRD_PARTY_NOTICES.md">{{ $t('Notices', 'الإشعارات') }}</a>
             <a href="/notices/LICENSE">GPL-3.0+</a></footer>
     </main>
 </body>

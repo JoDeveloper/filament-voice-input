@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BilingualEngine } from '../../resources/js/engines/BilingualEngine'
 import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
 import { TranscriptManager } from '../../resources/js/engines/TranscriptManager'
+import { productReading } from '../../resources/js/voice-to-form/product-reading'
 import { combineReadings } from '../../resources/js/voice-to-form/bilingual'
 import { parseTranscript, type VoiceField } from '../../resources/js/voice-to-form/parser'
 import { VoiceModelError, type ModelManager } from '../../resources/js/models/ModelManager'
@@ -249,5 +250,53 @@ describe('shared microphone lifecycle', () => {
         expect(stored[4960]).toBe(0)
         expect(frame[0]).toBe(0.5)
         expect(engine['audio']).toBeUndefined()
+    })
+})
+
+describe('bilingual products without spoken labels', () => {
+    const en = reading(['Rose,', 0.3, 0.7], ['23.', 0.85, 1.75])
+    const audio = new Float32Array(2 * 16000).fill(0.1)
+    const paused = audio.slice().fill(0, 18400, 22400)
+    const detect = async () => 'en' as const
+
+    it.each([
+        ['Twenty', 'Three', 'Rose, 20 3'],
+        ['Twenty', 'Five', undefined],
+    ])('checks both decodes before splitting a token into %s and %s', async (left, right, expected) => {
+        const decode = vi.fn().mockResolvedValueOnce(left).mockResolvedValueOnce(right)
+        const result = await productReading({ en, ar: reading() }, fields, 'en', paused, { detect, decode })
+        expect(result?.text).toBe(expected)
+        expect(decode).toHaveBeenCalledTimes(2)
+    })
+
+    it('leaves one continuous number intact', async () => {
+        const decode = vi.fn()
+        const result = await productReading({ en, ar: reading() }, fields, 'en', audio, { detect, decode })
+        expect(result).toBeUndefined()
+        expect(decode).not.toHaveBeenCalled()
+    })
+
+    it('defers a short unmatched word to normal bilingual dictation on Stop', async () => {
+        const ar = reading(['المايس', 0.31, 0.83])
+        const en = reading(['Almace.', 0.31, 0.83])
+        const decoder = { detect, decode: vi.fn() }
+        expect(await productReading({ en, ar }, fields, 'ar', audio, decoder)).toBeUndefined()
+        expect(await productReading({ en, ar }, fields, 'ar', audio, decoder, true)).toBeUndefined()
+    })
+
+    it('keeps disagreement between complete readings available for review', async () => {
+        const en = reading(['Rose', 0.1, 0.6], ['20', 0.7, 1], ['3', 1.2, 1.4])
+        const ar = reading(['ورد', 0.1, 0.6], ['25', 0.7, 1], ['3', 1.2, 1.4])
+        expect(await productReading({ en, ar }, fields, 'ar', audio, { detect, decode: vi.fn() })).toEqual({
+            text: en.text,
+            originalText: ar.text,
+        })
+    })
+
+    it('recovers an omitted English name using only speech before the Arabic numbers', async () => {
+        const en = reading(['Blue', 0.1, 0.4], ['Rose', 0.41, 0.9], ['Aishrian', 1, 1.5])
+        const ar = reading(['20،', 1.12, 1.48], ['3.', 1.7, 1.9])
+        const result = await productReading({ en, ar }, fields, 'ar', audio, { detect, decode: vi.fn() })
+        expect(result?.text).toBe('Blue Rose 20، 3.')
     })
 })

@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.5'
+composer require 'jodeveloper/filament-voice-input:^0.7.0'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,21 +18,21 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.5'
+composer require 'jodeveloper/filament-voice-input:^0.7.0'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
 
-## الترقية إلى v0.6.5
+## الترقية إلى v0.7.0
 
 حدّث الاعتماد في بيئة التطوير واحفظ ملفّي Composer ضمن إصدار التطبيق.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.5'
+composer require 'jodeveloper/filament-voice-input:^0.7.0'
 ```
 
-يعالج الإصدار 0.6.5 اختفاء السعر أحيانًا عند إيقاف التسجيل بالإنجليزية.
+يتعرّف الإصدار 0.7.0 على اسم المنتج والسعر والكمية عند نطقها بالترتيب بالعربية أو الإنجليزية دون ذكر أسماء الحقول.
 منذ الإصدار 0.6.4، تُطبّق القيم تلقائيًا عند إيقاف التسجيل في الحقول الفارغة التي لم يعدّلها المستخدم. قد يؤدي ذلك إلى إرسال تحديثات عبر Livewire قبل حفظ النموذج. يوضّح [دليل تعبئة النموذج بالصوت](voice-to-form.ar.md) الحالات التي تتطلب المراجعة.
 
 حدّث ملفات المتصفح وملف البيان دون إعادة تنزيل النماذج.

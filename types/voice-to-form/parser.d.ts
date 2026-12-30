@@ -34,3 +34,15 @@ export declare function fieldLabels(text: string, fields: VoiceField[]): {
  * words are left in text values and never become fields or actions.
  */
 export declare function parseTranscript(text: string, fields: VoiceField[]): ParseResult;
+/** Match a product name followed by a decimal price and an integer quantity. */
+export declare function productValues(text: string, fields: NonNullable<ReturnType<typeof productFields>>): {
+    name: string;
+    price: string;
+    quantity: string;
+} | undefined;
+/** Resolve only the conventional product-entry field triplet. */
+export declare function productFields(fields: VoiceField[]): {
+    name: VoiceField;
+    price: VoiceField;
+    quantity: VoiceField;
+} | undefined;

@@ -6,7 +6,7 @@
 
 Fill several Filament fields from one recording, or dictate into one `TextInput` or `Textarea` in Arabic, English, or both in the same recording. With both built-in language models enabled and installed, TinyASR recognizes Arabic and English together without a language picker. Audio stays on the device.
 
-[**Try single-field dictation**](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) · [Try Voice to Form](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md)
+[**Try Voice to Form**](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Try single-field dictation](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) · [Documentation](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/README.md) · [العربية](https://github.com/JoDeveloper/filament-voice-input/blob/main/README.ar.md)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/JoDeveloper/filament-voice-input/main/docs/screenshots/dictation-en.png" width="592" alt="Live dictation in a Filament text field with a waveform, timer and stop button">
@@ -24,7 +24,7 @@ voice activity detector files, and TinyLID for short English name detection in
 Arabic speech.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.5'
+composer require 'jodeveloper/filament-voice-input:^0.7.0'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -72,18 +72,18 @@ By default, ordinary text goes straight into the field when recording ends. You 
 
 ## Fill multiple fields by voice
 
-**Voice to Form.** Say the field names and values in Arabic, English or both. Watch the empty fields fill as you speak. Choose **Done** to apply the final values automatically, then check the form before saving. The plugin leaves existing values and manual edits alone unless you select a replacement. Cancelling removes the voice previews.
+Open the [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) or [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) demo and choose **Start recording**. Say the **product name, price and quantity** in order. Try “Rose, twelve, three” or “Blue Rose، عشرين، ثلاثة”. You can skip the field names and currency.
 
-Try [English](https://filament-voice-input-demo.jodeveloper8.workers.dev/) or [Arabic](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/) without a microphone. Choose **Use example**, then **Review fields**. Check the name, price, quantity and notes, then choose **Apply selected**. Replacing an existing value takes an extra check.
+Watch the empty fields fill as you speak. Choose **Done** to apply the values, then check the form before saving. Existing values and manual edits stay protected. To try it without a microphone, choose **Use example**, **Review fields**, then **Apply selected**.
 
-Try “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. The [voice-to-form guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.md) explains how to configure fields and review replacements.
+For individual fields, say “price twenty, quantity three”. See the [Voice to Form guide](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/voice-to-form.md) for field configuration, mixed speech and review.
 
 **Single field.** Try “جرب Zoom ثم Teams من فضلك” or “أريد شراء iPhone 15 Pro باللون الأسود” in the [live demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation). Watch both languages appear while recording. Check names and numbers in the finished text.
 
 ## Deployment and offline use
 
 - **New release directory** — Git excludes generated files in `public/vendor/filament-voice-input`. [Restore or install the models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#preserve-models-across-deployments) before serving traffic. Use `--model-path` for a local copy.
-- **Upgrades** — [Upgrade to v0.6.5](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v065). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
+- **Upgrades** — [Upgrade to v0.7.0](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#upgrading-to-v070). Both-language single-field dictation and Voice to Form use the same installed model bundles as v0.5.0.
 - **Offline dictation** — [Load each language](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/offline.md) while online and keep the page open. Reconnect before inserting the draft into a Livewire field.
 
 [Repair missing models](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/installation.md#recover-missing-or-damaged-files) · [Troubleshooting](https://github.com/JoDeveloper/filament-voice-input/blob/main/docs/troubleshooting.md) · [Privacy](https://github.com/JoDeveloper/filament-voice-input/blob/main/PRIVACY.md) · [Changelog](https://github.com/JoDeveloper/filament-voice-input/blob/main/CHANGELOG.md)

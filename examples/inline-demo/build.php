@@ -90,11 +90,7 @@ foreach (['en', 'ar'] as $locale) {
     $notes = $fieldOptions(Textarea::make('notes'));
     // Render the same component and target bindings as the Laravel demo.
     $page = new VoiceToFormDemo;
-    $examples = [];
-    foreach (['ar', 'en'] as $language) {
-        $page->language = $language;
-        $examples[$language] = $page->example();
-    }
+    $examples = ['ar' => 'ورد، عشرين، ثلاثة', 'en' => 'Rose, twelve, three'];
     $page->language = $locale;
     $schema = $page->form(Schema::make($page));
     $component = $schema->getComponents()[0];

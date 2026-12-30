@@ -243,3 +243,47 @@ it('keeps product names and punctuation separate from natural connectors', () =>
         { key: 'quantity', value: '10' },
     ])
 })
+
+describe('products without spoken labels', () => {
+    it.each([
+        ['Blue Rose, 20, 3.', 'Blue Rose', '20', '3'],
+        ['Blue Rose,20,3', 'Blue Rose', '20', '3'],
+        ['Coffee. 12. 3.', 'Coffee', '12', '3'],
+        ['Rose twelve three', 'Rose', '12', '3'],
+        ['Blue Rose, twenty, three', 'Blue Rose', '20', '3'],
+        ['Rose twenty and three', 'Rose', '20', '3'],
+        ['Rose twelve, twenty three', 'Rose', '12', '23'],
+        ['iPhone 15 Pro 3500 1', 'iPhone 15 Pro', '3500', '1'],
+        ['iPhone 15, 3,500, 1', 'iPhone 15', '3500', '1'],
+        ['ورد عشرين ثلاثة.', 'ورد', '20', '3'],
+        ['ورد عشرين وثلاثة', 'ورد', '20', '3'],
+        ['ورد، ٢٠ و٣', 'ورد', '20', '3'],
+        ['قلم، ٣٥٠٠، ٢', 'قلم', '3500', '2'],
+        ['Blue Rose، عشرين، ثلاثة', 'Blue Rose', '20', '3'],
+        ['Blue Rose 12.50 3', 'Blue Rose', '12.50', '3'],
+        ['Blue Rose, one hundred and twenty five SAR, three', 'Blue Rose', '125', '3'],
+    ])('fills all three fields from %s', (text, name, price, quantity) => {
+        expect(parseTranscript(text, demoFields)).toEqual({
+            matches: [
+                { key: 'name', value: name },
+                { key: 'price', value: price },
+                { key: 'quantity', value: quantity },
+            ],
+            issues: [],
+        })
+    })
+
+    it.each([
+        'Blue Rose, 20', 'Blue Rose, cheap, 3', 'Rose -20 3', 'Rose - 20 3', 'Rose 20 -3',
+        'Rose 20/3', 'Rose 20 30 3', 'Rose twenty 20 3', 'Rose twenty three',
+        'Rose one hundred and three', 'Rose twelve point five two', 'ورد ثلاثة وعشرين',
+    ])('leaves an incomplete or ambiguous reading alone for %s', text => {
+        expect(parseTranscript(text, demoFields).matches).toEqual([])
+    })
+
+    it('requires the configured product fields regardless of their order', () => {
+        expect(parseTranscript('Rose 20 3', [...demoFields].reverse()).matches).toHaveLength(3)
+        expect(parseTranscript('Rose 20 3', demoFields.filter(field => field.key !== 'price')).matches).toEqual([])
+        expect(parseTranscript('Rose 20 3', [...demoFields, field('product_name', 'text', {})]).matches).toEqual([])
+    })
+})

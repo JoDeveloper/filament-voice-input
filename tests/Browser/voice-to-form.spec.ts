@@ -123,6 +123,33 @@ test('applies safe spoken form values when recording stops without saving the fo
     expect(payloads.length).toBeGreaterThan(0)
 })
 
+for (const [locale, text, product] of [
+    ['en', 'Blue Rose, twenty, three', 'Blue Rose'],
+    ['ar', 'ورد، عشرين، ثلاثة', 'ورد'],
+]) {
+    test(`previews and applies a product without field labels in ${locale}`, async ({ page }) => {
+        await page.goto('/voice-to-form?lang=' + locale)
+        await useLiveFormTestEngine(page, false)
+        await page.evaluate(value => { (window as LiveFormWindow).liveFormTest!.finalText = value }, text)
+        await page.locator('[data-voice-trigger]').click()
+        await expect(page.locator('[data-vtf-listening]')).toHaveAttribute('data-vtf-listening', '')
+        await sendLivePartial(page, text)
+        const checkProduct = async () => {
+            await expect(target(page, 'name')).toHaveValue(product)
+            await expect(target(page, 'price')).toHaveValue('20')
+            await expect(target(page, 'quantity')).toHaveValue('3')
+            await expect(target(page, 'notes')).toHaveValue('')
+        }
+        await checkProduct()
+        await page.locator('[data-voice-action=stop]').click()
+        await expect(page.locator('.fvi-inline')).toHaveCount(0)
+        await checkProduct()
+        await expect(page.locator(apply)).toBeHidden()
+        await expect(page.locator(draft)).toHaveValue('')
+        await expect(page.locator('[data-saved-field]')).toHaveCount(0)
+    })
+}
+
 test('applies empty spoken fields and leaves replacements and manual edits for optional review', async ({ page }) => {
     await page.goto('/voice-to-form?lang=en')
     await target(page, 'name').fill('Keep')
