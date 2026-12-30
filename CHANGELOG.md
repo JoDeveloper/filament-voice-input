@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.4 · 2026-12-30
+
+- Voice to Form automatically applies recognized values to empty fields when a fresh recording ends. Ordinary numbers, including prices and quantities, no longer require a separate insertion or selection step.
+- Stopping can trigger the host form's normal Livewire updates. The plugin leaves saving to the user. Existing values and manual edits require explicit selection to replace.
+- Typed instructions and examples still use **Review fields** and **Apply selected**. Conflicting readings, interrupted or limited sessions and offline drafts never apply automatically. Single-field dictation is unchanged.
+
+**Upgrading from 0.6.3** — run `composer require 'jodeveloper/filament-voice-input:^0.6.4'`, then `php artisan voice-input:install --no-model --force --no-interaction` and `php artisan voice-input:verify --all`. Both speech models are unchanged.
+
 ## 0.6.3 · 2026-12-30
 
 - Preview recognized values in eligible empty Voice to Form fields while recording. Arabic and English can appear together, and previews may change as recognition continues.

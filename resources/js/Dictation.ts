@@ -12,6 +12,7 @@ import { RecognitionSession } from './RecognitionSession'
 import { defaultEngine, emit, extensions } from './extensions'
 import { VoiceDialog } from './ui/VoiceDialog'
 import { errorCode, notify } from './ui/elements'
+import { liveForms, type LiveFields } from './voice-to-form/live-fields'
 import type { ModelManager } from './models/ModelManager'
 import type { InsertMode, SpeechEngine, VoiceConfig, VoiceOptions } from './types'
 
@@ -237,15 +238,18 @@ export class Dictation {
                         options.confirmBeforeReplace &&
                         ((mode === 'replace' && !!field.value) ||
                             ((mode === 'cursor' || mode === 'replaceSelection') && field.hasSelection))
+                    // A fresh form recording validates each number against its target.
+                    // Keep conflicting readings and drafts containing typed text for review.
+                    const form = !field.value && originalText === undefined ? liveForms.get(element) : undefined
                     let warning: string | undefined
                     if (
                         !options.reviewBeforeInsert &&
-                        !numericReview &&
+                        (!numericReview || form) &&
                         !replaces &&
                         navigator.onLine &&
                         !session.reachedLimit
                     ) {
-                        warning = this.insert(text, mode)
+                        warning = this.insert(text, mode, form)
                         if (!warning) return
                     }
                     dialog.review(
@@ -279,7 +283,7 @@ export class Dictation {
         void this.release()
     }
 
-    private insert(text: string, mode: InsertMode): string | undefined {
+    private insert(text: string, mode: InsertMode, form?: LiveFields): string | undefined {
         const {
             field,
             dialog,
@@ -304,10 +308,17 @@ export class Dictation {
                 if (!originalIdentity || !isSameFieldIdentity(field.element, originalIdentity)) return
                 undo()
             }
+            // Only the automatic insertion path can authorize this exact final draft.
+            // The public inserted event alone must never authorize a form update.
+            if (form && liveForms.get(field.element) === form && field.value === text) form.finalText = text
             emit(field.element, 'inserted', { mode, length: text.length })
             void this.close(false)
-            field.element.focus({ preventScroll: true })
-            notify(messages.inserted, guardedUndo, messages.undo)
+            // Leave focus on the microphone after Stop. An undo for the temporary
+            // draft cannot undo changes to the form.
+            if (!form?.finalText) {
+                field.element.focus({ preventScroll: true })
+                notify(messages.inserted, guardedUndo, messages.undo)
+            }
         } catch (error) {
             this.committed = false
             return errorCode(error, messages)

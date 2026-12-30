@@ -2,7 +2,7 @@ import { parseTranscript, type VoiceField } from './parser'
 import { propose, applyChanges, type Proposal } from './targets'
 import { LiveFields, liveForms } from './live-fields'
 
-/** Preview in empty controls. Only approved values trigger Livewire updates. */
+/** Preview locally, then apply fresh speech to untouched empty controls on Stop. */
 class VoiceToForm extends HTMLElement {
     private lifetime?: AbortController
 
@@ -92,11 +92,11 @@ class VoiceToForm extends HTMLElement {
             live?.show(selected)
         }
 
-        function suggest(item: Proposal) {
+        function suggest(item: Proposal, checked: boolean) {
             const row = document.createElement('label')
             const box = document.createElement('input')
             box.type = 'checkbox'
-            box.checked = item.before === '' && (!live || live.owns(item))
+            box.checked = checked
             choices.set(box, item)
             const title = document.createElement('span')
             title.textContent = item.field.label
@@ -113,7 +113,7 @@ class VoiceToForm extends HTMLElement {
             results.append(row)
         }
 
-        const preview = () => {
+        const preview = (automatic = false) => {
             reset()
             if (review.disabled || this.querySelector('.fvi-inline')) return
             // Build review choices against the original data, never our own partials.
@@ -124,25 +124,37 @@ class VoiceToForm extends HTMLElement {
             }
             const parsed = parseTranscript(draft.value, fields)
             reviewed = draft.value
+            const ready: Proposal[] = []
             for (const field of fields) {
                 const match = parsed.matches.find((item) => item.key === field.key)
                 const issue = parsed.issues.find((item) => item.key === field.key)
                 if (!match && !issue) continue
                 const item = match && !issue && propose(this, field, match.value)
                 if (item) {
-                    suggest(item)
+                    const empty = !item.before && !item.target.validity.badInput && (!live || live.owns(item))
+                    if (automatic && empty) ready.push(item)
+                    else suggest(item, empty)
                 } else {
                     const warning = document.createElement('p')
                     warning.textContent = field.label + ' — ' + messages[issue?.reason ?? 'unavailable']
                     results.append(warning)
                 }
             }
-            if (!choices.size) end()
+            if (automatic || !choices.size) end()
+            if (ready.length) {
+                if (!applyChanges(this, ready)) return reset(messages.stale)
+                if (!results.childElementCount) {
+                    draft.value = ''
+                    return reset(messages.autoApplied)
+                }
+            }
             if (!results.childElementCount) return reset(messages.none)
             results.hidden = false
             apply.hidden = !choices.size
             review.hidden = !!choices.size
-            status.textContent = choices.size ? messages.select : ''
+            status.textContent = [ready.length && messages.autoApplied, choices.size && messages.select]
+                .filter(Boolean)
+                .join(' ')
             select()
             results.querySelector('input')?.focus({ preventScroll: true })
         }
@@ -170,9 +182,11 @@ class VoiceToForm extends HTMLElement {
         draft.addEventListener(
             'voice-input:inserted',
             () => {
+                const recording = live
                 liveForms.delete(draft)
                 queueMicrotask(() => {
-                    if (!signal.aborted) preview()
+                    if (signal.aborted || recording !== live) return
+                    preview(!!recording?.finalText && recording.finalText === draft.value && navigator.onLine)
                 })
             },
             { signal },
@@ -187,7 +201,7 @@ class VoiceToForm extends HTMLElement {
             },
             { signal },
         )
-        review.addEventListener('click', preview, { signal })
+        review.addEventListener('click', () => preview(), { signal })
         apply.addEventListener(
             'click',
             () => {

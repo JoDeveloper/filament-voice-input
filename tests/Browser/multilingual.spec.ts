@@ -152,7 +152,7 @@ test('a missing English bundle falls back to Arabic and preserves its offline ca
     await expect(field(page)).toHaveValue('')
 })
 
-test('Voice to Form shows both languages before Stop and waits for review before applying', async ({
+test('Voice to Form shows both languages before Stop and keeps unmatched speech editable', async ({
     page,
 }) => {
     await page.goto('/voice-to-form?lang=ar')

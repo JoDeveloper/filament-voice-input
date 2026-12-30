@@ -52,8 +52,8 @@
     },
     "js": {
       "file": "voice-input.js",
-      "bytes": 138472,
-      "sha256": "6e558b43721de1e3cc2735756bfe2d4d79a749ea63dd52d2bdb2c6357a4a7536"
+      "bytes": 138927,
+      "sha256": "962fff77557e81891c8d4486948df338f288c7ba5dfc7b9eaa2995de3d73a57f"
     },
     "worker": {
       "file": "tinyasr-worker.js",

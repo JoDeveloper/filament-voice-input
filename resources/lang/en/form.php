@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Fill by voice',
-    'intro' => 'Say each field name and value. Values appear in empty fields as you speak. Review and apply the values you want to keep.',
+    'intro' => 'Say each field name and value. Matching empty fields fill as you speak, and stopping applies recognized values automatically. Existing values and your edits stay protected. Review uncertain values or replacements before saving.',
     'placeholder' => 'Dictate or type your instructions…',
     'transcript' => 'Form instructions',
     'available' => 'Fields',
@@ -19,6 +19,7 @@ return [
     'unavailable' => 'Check the value or field availability',
     'stale' => 'The form changed. Review the fields again.',
     'success' => 'Selected fields updated. Review the form before saving.',
+    'autoApplied' => 'Recognized values filled the form. Review them before saving.',
     'offline' => 'Reconnect before applying changes.',
     'long' => 'Use at most 2,000 characters.',
 ];

@@ -14,8 +14,11 @@ recording is active. Page scripts with access to the form can read these
 temporary control values, just as they can read values entered by hand. Live
 preview writes only the local element value and dispatches no input or change
 event to Livewire. The preview is removed when cancelled or discarded,
-preserving intervening manual edits. For voice-preview values, only **Apply
-selected** dispatches form events and can update Livewire state. For
+preserving intervening manual edits. When a fresh online recording ends,
+Voice to Form automatically dispatches input and change events for valid
+values in matching empty fields. Livewire bindings such as `wire:model.live`
+can send those values to the host application immediately, before you save.
+Replacements and typed instructions use **Apply selected**. For
 identifier checks the worker holds at most twelve seconds of recent 16 kHz
 mono PCM (750 KiB) in a rolling buffer.
 
@@ -25,9 +28,8 @@ buffer is cleared when recognition finishes, the user cancels, or the session
 is disposed. It is never cached or sent to a server. The UI shows a differing
 first reading only during review. No contact list, field contents or previous
 recording is added to decoder context. A recognized single-field transcript
-can reach Laravel once inserted into a bound field. Voice to Form values reach
-Livewire only after the user reviews and applies selected suggestions.
-Ordinary text is inserted when recording ends by default. Set
+can reach Laravel once inserted into a bound field.
+Ordinary single-field text is inserted when recording ends by default. Set
 `->voiceReviewBeforeInsert()` to require a
 deliberate insert action. Using the copy button also places the text on the
 system clipboard, which may sync according to device policy. The resulting
