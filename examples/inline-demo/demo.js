@@ -9,15 +9,17 @@ const modes = document.querySelectorAll('.modes button')
 const saved = document.querySelector('#saved')
 const snapshot = document.querySelector('#snapshot')
 
-form.querySelector('[data-vtf-apply]').addEventListener('click', () => {
-    // The component clears the draft after a successful apply. On phones
-    // the updated product fields are below the draft and the example.
-    queueMicrotask(() => {
+function showAppliedFields() {
+    // The draft clears only after a successful update. Wait for the new layout.
+    requestAnimationFrame(() => {
         if (!draft.value && matchMedia('(max-width: 820px)').matches) {
             form.querySelector('.product').scrollIntoView({ block: 'nearest' })
         }
     })
-})
+}
+
+draft.addEventListener('voice-input:inserted', showAppliedFields)
+form.querySelector('[data-vtf-apply]').addEventListener('click', showAppliedFields)
 
 function useLanguage() {
     for (const field of fields) {

@@ -19,7 +19,7 @@ runtime and downloads the selected model and its voice activity detector (VAD).
 `--no-interaction` accepts the download without prompting.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.3'
+composer require 'jodeveloper/filament-voice-input:^0.6.4'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -28,7 +28,7 @@ php artisan voice-input:doctor --language=ar
 For a fresh bilingual installation, use this sequence instead.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.3'
+composer require 'jodeveloper/filament-voice-input:^0.6.4'
 php artisan voice-input:install --language=ar --language=en --no-interaction
 php artisan voice-input:verify --all
 php artisan voice-input:doctor --all
@@ -43,19 +43,20 @@ The browser downloads the models on first use.
 [choose the languages](languages.md) to offer. Serve the panel over HTTPS
 or localhost.
 
-## Upgrading to v0.6.3
+## Upgrading to v0.6.4
 
 Update the dependency in development and include both Composer files in
 the application release.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.3'
+composer require 'jodeveloper/filament-voice-input:^0.6.4'
 ```
 
-Version 0.6.3 previews recognized values in eligible empty Voice to Form
-fields while the user speaks. It preserves existing values and keeps preview
-updates out of Livewire until the user selects **Apply selected**. Refresh the
-published runtime and manifest without downloading models:
+In 0.6.4, stopping a recording applies recognized values to untouched
+empty fields. This can trigger Livewire updates before the user saves.
+See [Voice to Form](voice-to-form.md) for cases that still require review.
+
+Refresh the published runtime and manifest without downloading the models.
 
 ```sh
 php artisan voice-input:install --no-model --force --no-interaction
@@ -80,13 +81,6 @@ sentences. Review names and numbers before using the transcript.
 The bilingual pass holds the current recording in a transient in-memory audio
 buffer up to the configured maximum recording duration. The buffer is cleared
 after recognition.
-
-Voice to Form previews eligible empty field values during recording. These
-values remain provisional until review and **Apply selected**. The adapter
-does not dispatch input or change events during preview. Cancelling, clearing,
-deselecting a suggestion or editing over it removes that preview. Manually
-entered values are preserved. Existing form values remain unchanged unless
-the user explicitly selects them for replacement.
 
 For a new public release directory or an air-gapped server, follow
 [preserve models across deployments](#preserve-models-across-deployments) and
@@ -255,11 +249,11 @@ installation, stop if the checksum fails.
 
 ```sh
 set -e
-shasum -a 256 -c filament-voice-input-0.6.3.zip.sha256
+shasum -a 256 -c filament-voice-input-0.6.4.zip.sha256
 mkdir -p packages/jodeveloper
-unzip filament-voice-input-0.6.3.zip -d packages/jodeveloper
-composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.3"}}}'
-composer require 'jodeveloper/filament-voice-input:0.6.3'
+unzip filament-voice-input-0.6.4.zip -d packages/jodeveloper
+composer config repositories.voice-input '{"type":"path","url":"packages/jodeveloper/filament-voice-input","options":{"versions":{"jodeveloper/filament-voice-input":"0.6.4"}}}'
+composer require 'jodeveloper/filament-voice-input:0.6.4'
 ```
 
 Keep the extracted path available during deployment. The ZIP excludes

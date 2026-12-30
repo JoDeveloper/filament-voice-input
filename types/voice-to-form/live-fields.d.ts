@@ -5,6 +5,7 @@ export declare const liveForms: WeakMap<HTMLElement, LiveFields>;
 export declare class LiveFields {
     private host;
     private fields;
+    finalText?: string;
     private readonly lifetime;
     private readonly initial;
     private readonly shown;

@@ -6,6 +6,7 @@ export const liveForms = new WeakMap<HTMLElement, LiveFields>()
 
 /** A recording owns only the empty controls it found at the start. */
 export class LiveFields {
+    finalText?: string
     private readonly lifetime = new AbortController()
     private readonly initial = new Map<string, Omit<Proposal, 'value'>>()
     private readonly shown = new Map<string, Proposal>()
@@ -114,6 +115,7 @@ export class LiveFields {
 
     dispose() {
         this.lifetime.abort()
+        this.finalText = undefined
         this.show([])
         this.initial.clear()
     }

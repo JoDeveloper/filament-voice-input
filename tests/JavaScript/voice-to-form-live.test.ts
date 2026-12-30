@@ -159,3 +159,77 @@ it('blocks submit while previewing, scrubs native snapshots and skips ambiguous 
     expect(price.value).toBe('')
     other.dispose()
 })
+
+async function finish(live: LiveFields, text: string) {
+    draft.dispatchEvent(new Event('voice-input:completed'))
+    draft.value = text
+    live.finalText = text
+    draft.dispatchEvent(new Event('voice-input:inserted'))
+    await Promise.resolve()
+}
+
+it('uses only the final reading on Stop, dispatches one event pair per match and never submits', async () => {
+    const live = start()
+    const events: string[] = []
+    for (const event of ['input', 'change', 'submit'])
+        form.addEventListener(event, (e) => events.push((e.target as HTMLElement).id + ':' + event))
+    live.update('المنتج Blue السعر ٢٠ والكمية ٢')
+    await finish(live, 'المنتج Blue Rose السعر ٢٥ والكمية ٣')
+    expect([name.value, price.value, quantity.value]).toEqual(['Blue Rose', '25', '3'])
+    expect(events).toEqual(['name:input', 'name:change', 'price:input', 'price:change', 'quantity:input', 'quantity:change'])
+    expect(draft.value).toBe('')
+    expect(host.querySelector('[data-vtf-results]')?.childElementCount).toBe(0)
+    expect(host.querySelector('[data-vtf-apply]')?.hasAttribute('hidden')).toBe(true)
+    expect(form.querySelector('[data-vtf-preview]')).toBeNull()
+    expect(liveForms.has(draft)).toBe(false)
+})
+
+it('applies only safe fields, leaving replacements and manual clears unchecked', async () => {
+    name.value = 'Keep me'
+    const live = start()
+    live.update('name Rose price 20 quantity 2')
+    price.value = ''
+    price.dispatchEvent(new Event('input', { bubbles: true }))
+    await finish(live, 'name Rose price 25 quantity 4')
+    expect([name.value, price.value, quantity.value]).toEqual(['Keep me', '', '4'])
+    const boxes = host.querySelectorAll<HTMLInputElement>('[data-vtf-results] input')
+    expect(Array.from(boxes, (box) => box.checked)).toEqual([false, false])
+    expect(host.querySelector<HTMLButtonElement>('[data-vtf-apply]')!.disabled).toBe(true)
+    boxes[0].click()
+    host.querySelector<HTMLButtonElement>('[data-vtf-apply]')!.click()
+    expect([name.value, price.value, quantity.value]).toEqual(['Rose', '', '4'])
+})
+
+it('removes obsolete previews and surfaces duplicate or invalid matches without committing them', async () => {
+    const live = start()
+    live.update('name Rose price 20 quantity 2')
+    await finish(live, 'name Pen price 20 price 30 quantity 150')
+    expect([name.value, price.value, quantity.value]).toEqual(['Pen', '', ''])
+    expect(host.querySelectorAll('[data-vtf-results] p')).toHaveLength(2)
+    expect(draft.value).toContain('price 30')
+    expect(form.querySelector('[data-vtf-preview]')).toBeNull()
+})
+
+it.each(['offline', 'reset', 'replaced', 'draft edited', 'cancelled'])(
+    'never dispatches updates when the recording changes before commit (%s)',
+    async (reason) => {
+        const edited = vi.fn()
+        form.addEventListener('input', edited)
+        const live = start()
+        live.update('price 20')
+        const done = finish(live, 'price 25')
+        if (reason === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+        if (reason === 'reset') form.reset()
+        if (reason === 'replaced') price.replaceWith(price.cloneNode())
+        if (reason === 'draft edited') draft.value = 'price 999'
+        if (reason === 'cancelled') draft.dispatchEvent(new Event('voice-input:cancelled'))
+        await done
+        expect(edited).not.toHaveBeenCalled()
+        if (reason === 'offline' || reason === 'draft edited') {
+            expect(draft.value).not.toBe('')
+            expect(host.querySelector('[data-vtf-apply]')?.hasAttribute('hidden')).toBe(false)
+        } else {
+            expect(host.querySelector('[data-vtf-apply]:not([disabled]):not([hidden])')).toBeNull()
+        }
+    },
+)

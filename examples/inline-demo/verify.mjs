@@ -65,8 +65,8 @@ for (const [locale, clip, pattern, width] of [
             assert.deepEqual(formOptions.languages.slice().sort(), ['ar', 'en'], 'form recognizes both languages')
             assert.match(
                 await page.locator('#voice-to-form fvi-voice-to-form .vtf-intro').textContent(),
-                /empty fields as you speak|الحقول الفارغة/u,
-                'Voice to Form explains the temporary field preview in both locales',
+                /empty fields fill as you speak|الحقول الفارغة المطابقة أثناء كلامك/u,
+                'Voice to Form explains live field filling in both locales',
             )
             await snap('ready')
 
@@ -186,9 +186,25 @@ for (const [locale, clip, pattern, width] of [
             )
             const dictatedDraft = await draft.inputValue()
             console.log(locale, 'voice-to-form draft', dictatedDraft)
-            assert.match(dictatedDraft, pattern)
-            await page.locator('#voice-to-form [data-vtf-clear]').click()
-            assert.equal(await draft.inputValue(), '')
+            const voiceValues = await page
+                .locator('[data-voice-form-target]')
+                .evaluateAll((nodes) => nodes.map((node) => node.value))
+            assert.equal(await page.locator('#snapshot').isVisible(), false, 'stopping must not save the demo form')
+            if (!dictatedDraft) {
+                const messages = JSON.parse(await page.locator('fvi-voice-to-form').getAttribute('data-messages'))
+                assert.equal(await page.locator('[data-vtf-status]').textContent(), messages.autoApplied)
+                assert.ok(voiceValues.some(Boolean), 'recognized values apply automatically when stopping')
+                assert.equal(await page.locator('[data-vtf-preview]').count(), 0)
+            } else {
+                assert.match(dictatedDraft, pattern)
+                assert.ok(
+                    await page.locator('#voice-to-form [data-vtf-review]').isVisible() ||
+                    await page.locator('#voice-to-form [data-vtf-apply]').isVisible(),
+                    'uncertain or unmatched speech remains available for review',
+                )
+                await page.locator('#voice-to-form [data-vtf-clear]').click()
+                assert.equal(await draft.inputValue(), '')
+            }
 
             await page.locator('#show-dictation').click()
             assert.equal(await page.locator('#dictation').isVisible(), true)

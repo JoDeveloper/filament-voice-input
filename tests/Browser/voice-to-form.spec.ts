@@ -14,8 +14,8 @@ type LiveFormWindow = Window & {
     liveFormEvents?: Record<string, number>
 }
 
-async function useLiveFormTestEngine(page: Page): Promise<void> {
-    await page.evaluate(() => {
+async function useLiveFormTestEngine(page: Page, reviewBeforeInsert = true): Promise<void> {
+    await page.evaluate((review) => {
         const voice = window.FilamentVoiceInput
         const draftField = document.querySelector<HTMLTextAreaElement>('[data-vtf-draft]')
         const host = draftField?.closest<HTMLElement>('[data-voice-input]')
@@ -59,7 +59,7 @@ async function useLiveFormTestEngine(page: Page): Promise<void> {
         const options = JSON.parse(host.dataset.voiceInput!)
         options.engine = 'voice-form-browser-test'
         options.languages = ['en']
-        options.reviewBeforeInsert = true
+        options.reviewBeforeInsert = review
         host.dataset.voiceInput = JSON.stringify(options)
 
         const counts: Record<string, number> = (window as LiveFormWindow).liveFormEvents = {}
@@ -74,13 +74,90 @@ async function useLiveFormTestEngine(page: Page): Promise<void> {
                 },
                 true,
             )
-    })
+    }, reviewBeforeInsert)
     await expect(page.locator('[data-voice-trigger]')).toBeVisible()
 }
 
 async function sendLivePartial(page: Page, text: string): Promise<void> {
     await page.evaluate((value) => (window as LiveFormWindow).liveFormTest!.partial(value), text)
 }
+
+test('applies safe spoken form values when recording stops without saving the form', async ({ page }) => {
+    const payloads: string[] = []
+    page.on('request', (req) => {
+        if (req.method() === 'POST') payloads.push(req.postData() ?? '')
+    })
+    await page.goto('/voice-to-form?lang=en')
+    await useLiveFormTestEngine(page, false)
+
+    await page.locator('[data-voice-trigger]').click()
+    await expect(page.locator('[data-vtf-listening]')).toHaveAttribute('data-vtf-listening', '')
+    await sendLivePartial(page, 'name Blue Rose price 24 quantity 4 notes temporary')
+    await expect(target(page, 'price')).toHaveValue('24')
+    await sendLivePartial(page, 'name Blue Rose price 25 quantity 4 notes voice note')
+    await expect(target(page, 'price')).toHaveValue('25')
+
+    await page.locator('[data-voice-action=stop]').click()
+    await expect(page.locator('.fvi-inline')).toHaveCount(0)
+    await expect(target(page, 'name')).toHaveValue('Blue Rose')
+    await expect(target(page, 'price')).toHaveValue('25')
+    await expect(target(page, 'quantity')).toHaveValue('4')
+    await expect(target(page, 'notes')).toHaveValue('voice note')
+    await expect(page.locator(boxes)).toHaveCount(0)
+    await expect(page.locator(apply)).toBeHidden()
+    await expect(page.locator(draft)).toHaveValue('')
+    expect(await page.evaluate(() => (window as LiveFormWindow).liveFormEvents)).toEqual({
+        'name:input': 1,
+        'name:change': 1,
+        'price:input': 1,
+        'price:change': 1,
+        'quantity:input': 1,
+        'quantity:change': 1,
+        'notes:input': 1,
+        'notes:change': 1,
+    })
+    expect(payloads).toEqual([])
+
+    await page.getByRole('button', { name: 'Save demo values' }).click()
+    await expect(page.locator('[data-saved-field="name"]')).toHaveText('Blue Rose')
+    expect(payloads.length).toBeGreaterThan(0)
+})
+
+test('applies empty spoken fields and leaves replacements and manual edits for optional review', async ({ page }) => {
+    await page.goto('/voice-to-form?lang=en')
+    await target(page, 'name').fill('Keep')
+    await target(page, 'name').blur()
+    await useLiveFormTestEngine(page, false)
+
+    await page.locator('[data-voice-trigger]').click()
+    await expect(page.locator('[data-vtf-listening]')).toHaveAttribute('data-vtf-listening', '')
+    await sendLivePartial(page, 'name Blue Rose price 25 quantity 4 notes voice note')
+    await expect(target(page, 'price')).toHaveValue('25')
+    await target(page, 'notes').fill('Manual note')
+    await target(page, 'notes').blur()
+    expect(await page.evaluate(() => (window as LiveFormWindow).liveFormEvents)).toEqual({
+        'notes:input': 1,
+        'notes:change': 1,
+    })
+
+    await page.locator('[data-voice-action=stop]').click()
+    await expect(page.locator('.fvi-inline')).toHaveCount(0)
+    await expect(target(page, 'name')).toHaveValue('Keep')
+    await expect(target(page, 'price')).toHaveValue('25')
+    await expect(target(page, 'quantity')).toHaveValue('4')
+    await expect(target(page, 'notes')).toHaveValue('Manual note')
+    await expect(page.locator(boxes)).toHaveCount(2)
+    await expect(page.locator(boxes).nth(0)).not.toBeChecked()
+    await expect(page.locator(boxes).nth(1)).not.toBeChecked()
+    expect(await page.evaluate(() => (window as LiveFormWindow).liveFormEvents)).toEqual({
+        'notes:input': 1,
+        'notes:change': 1,
+        'price:input': 1,
+        'price:change': 1,
+        'quantity:input': 1,
+        'quantity:change': 1,
+    })
+})
 
 for (const lang of ['en', 'ar']) {
     test('review, confirm and manually submit the ' + lang + ' product form', async ({ page }) => {
@@ -164,7 +241,7 @@ test('reject stale previews and require explicit opt-in to replace existing valu
     await expect(target(page, 'price')).toHaveValue('12.50')
 })
 
-test('previews live form values without events or submission until the user applies review', async ({ page }) => {
+test('honors explicit transcript review while protecting edits and previews', async ({ page }) => {
     const payloads: string[] = []
     page.on('request', (req) => {
         if (req.method() === 'POST') payloads.push(req.postData() ?? '')

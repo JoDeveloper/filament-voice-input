@@ -12,22 +12,28 @@ recognized, with a brief delay. Words may be revised as more audio arrives.
 When recording ends, Voice to Form aligns field names from both readings and
 checks short text values before preparing the draft.
 
-Recognized values appear in the matching empty fields while
-the microphone is on. Arabic and English can appear together, including an
-English product name within an Arabic sentence. A value can change as more
-speech arrives. These previews are suggestions and do not send input or
-change events to Livewire. Stop the recording and review the completed
-suggestions before applying them. **Apply selected** updates approved fields
-through their normal Filament and Livewire events. Existing values require an
-explicit selection before replacement. Cancelling clears unchanged voice
-previews and keeps values the user edited. Deselecting a suggestion removes its preview.
-Typing in a field stops further voice updates to it for this recording. Manual
-edits follow the form’s usual Livewire settings.
+**While you speak**, matching empty fields show a preview. It can change as
+the recognizer hears more words. These previews stay in the browser. Cancel
+removes them and keeps your edits.
+
+**When you stop**, Voice to Form applies valid values to untouched empty
+fields, including price and quantity. This triggers the usual Filament and
+Livewire events. Saving the form is a separate step.
+
+**When review is needed**
+
+- Existing values and fields you edited or cleared stay as you left them.
+  Select a replacement explicitly to overwrite one.
+- Correct any ambiguous or invalid values before applying them.
+- Typed or pasted instructions, examples and recordings added to an earlier
+  draft always use review. The same applies when you are offline, the
+  recording reaches its time limit or number readings conflict.
 
 ## Try a product entry
 
 Speak this sentence and watch the recognized values preview as you continue.
-After stopping, check the suggestions and choose **Apply selected**.
+Choose **Done** or stop recording to apply safe values to the form. The form
+still requires its own Save action.
 
 > Add a product named iPhone 15 Pro priced at 3,500, quantity one
 
@@ -39,11 +45,11 @@ You can say the price and quantity without a currency. For example, “price twe
 
 ## Arabic and English in one recording
 
-The live preview combines Arabic and English as you speak, with a brief recognition delay. Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. Matching empty fields preview their recognized values before you stop. The preview may be revised as more audio arrives. After stopping, check the completed suggestions and choose **Apply selected**. A selected value updates the matching field through Filament and Livewire. Existing values remain protected unless you select them for replacement.
+Say each field name and its value naturally. You can say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name.
 
 - Keep each number in the same language as its field name. Price and quantity use that language’s reading.
 - The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.
-- Review names and numbers before applying them. Recognition can vary with the recording, especially for proper names and fast speech.
+- Check names and numbers in the form before saving. Recognition can vary with the recording, especially for proper names and fast speech.
 
 Try either “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. Currency words are optional when the price and quantity labels identify their values.
 
@@ -88,5 +94,5 @@ public function form(Schema $schema): Schema
 ## Review and save
 
 1. Check names and amounts. Only declared, visible, editable text and numeric fields qualify. The component skips sensitive fields, opted-out fields and ambiguous matches.
-2. After stopping, choose the values to update and click **Apply selected**. Existing values start unchecked. If the form changed after the preview, review it again before applying.
+2. If suggestions remain, choose the changes you want and click **Apply selected**. You can also edit the fields directly.
 3. Save the form separately. Keep your usual server-side validation and authorization checks.

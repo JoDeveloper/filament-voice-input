@@ -142,6 +142,7 @@ vi.mock('../../resources/js/ui/elements', async () => {
 })
 
 import { Dictation } from '../../resources/js/Dictation'
+import { LiveFields, liveForms } from '../../resources/js/voice-to-form/live-fields'
 import { extensions } from '../../resources/js/extensions'
 import { TinyAsrEngine } from '../../resources/js/engines/TinyAsrEngine'
 import { BilingualEngine } from '../../resources/js/engines/BilingualEngine'
@@ -429,7 +430,31 @@ describe('Dictation lifecycle', () => {
         expect(controls.dialogs[0].review.mock.calls[0]?.[4]).toBe(true)
     })
 
-    it('requires review for numeric speech and never auto-inserts it', async () => {
+    it.each(['conflicting readings', 'a previous draft', 'offline mode', 'the recording limit'])(
+        'keeps Voice to Form in review for %s',
+        async (reason) => {
+            const { dictation, target } = setup()
+            const recording = new LiveFields(target.element, [])
+            liveForms.set(target.element, recording)
+            controls.numericReview = true
+            if (reason === 'a previous draft') Object.defineProperty(target, 'value', { value: 'price 2' })
+            if (reason === 'offline mode') Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+
+            dictation.open(target, options({ reviewBeforeInsert: false }))
+            await settle()
+            const session = controls.sessions[0]
+            session.reachedLimit = reason === 'the recording limit'
+            session.hooks.final('price 25', reason === 'conflicting readings' ? 'price 250' : undefined)
+
+            expect(controls.dialogs[0].review).toHaveBeenCalledOnce()
+            expect(target.insert).not.toHaveBeenCalled()
+            expect(recording.finalText).toBeUndefined()
+            recording.dispose()
+            await dictation.close()
+        },
+    )
+
+    it('requires review for numeric speech in single-field dictation', async () => {
         const { dictation, target } = setup()
         controls.numericReview = true
         dictation.open(target, options({ reviewBeforeInsert: false }))
