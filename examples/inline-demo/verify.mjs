@@ -92,8 +92,8 @@ for (const [locale, clip, pattern, width] of [
             assert.equal(await startFormRecording.isEnabled(), true)
             assert.match(
                 await page.locator('#start-form-help').textContent(),
-                /price twelve.*quantity three.*Done|السعر عشرون.*الكمية ثلاثة.*تم/u,
-                'the start action explains what to say in both locales',
+                /Rose, twelve, three.*Done|ورد، عشرين، ثلاثة.*تم/u,
+                'the start action explains the unlabeled product order in both locales',
             )
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             const formOptions = JSON.parse(
@@ -113,6 +113,10 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#load-example').click()
             const draft = page.locator('#voice-to-form [data-vtf-draft]')
             const examples = {
+                en: 'Rose, twelve, three',
+                ar: 'ورد، عشرين، ثلاثة',
+            }
+            const labelledExamples = {
                 en: 'أضف منتج iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١ وملاحظات هاتف جديد',
                 ar: 'المنتج اسمه Blue Rose السعر ٢٠ والكمية ٣ وملاحظات هاتف جديد',
             }
@@ -120,10 +124,21 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#voice-to-form [data-vtf-review]').click()
             const results = page.locator('#voice-to-form [data-vtf-results] label')
             await results.first().waitFor({ timeout: 2000 })
-            assert.equal(await results.count(), 4)
+            assert.deepEqual(
+                await results.locator('bdi').allTextContents(),
+                locale === 'en' ? ['Rose', '12', '3'] : ['ورد', '20', '3'],
+                'the visible unlabeled example reviews in product-field order',
+            )
+            await draft.fill(labelledExamples[locale])
+            await page.locator('#voice-to-form [data-vtf-review]').click()
+            await results.first().waitFor({ timeout: 2000 })
+            assert.equal(await results.count(), 4, 'explicit labels still identify the notes field')
+            // The product form also accepts positional values without field
+            // names. The primary example and this explicit example both stay
+            // available during the review flow.
             const replacement = locale === 'en' ? 'Pixel 9' : 'بيكسل ٩'
             await draft.fill(
-                examples[locale].replace(locale === 'en' ? 'iPhone 15 Pro' : 'Blue Rose', replacement),
+                labelledExamples[locale].replace(locale === 'en' ? 'iPhone 15 Pro' : 'Blue Rose', replacement),
             )
             assert.equal(await results.count(), 0, 'editing the draft clears the previous review')
             await page.locator('#voice-to-form [data-vtf-review]').click()
@@ -167,16 +182,15 @@ for (const [locale, clip, pattern, width] of [
             await page.locator('#load-example').click()
             assert.equal(await draft.inputValue(), examples[locale])
             await page.locator('[data-vtf-review]').click()
-            assert.equal(await results.count(), 4)
+            assert.equal(await results.count(), 3)
             assert.equal(await results.locator('input:checked').count(), 0)
             assert.equal(await page.locator('[data-vtf-apply]').isDisabled(), true)
             await results.first().locator('input').check()
             await page.locator('[data-vtf-apply]').click()
             assert.equal(
                 await page.locator('[data-voice-form-target=name]').inputValue(),
-                locale === 'en' ? 'iPhone 15 Pro' : 'Blue Rose',
+                locale === 'en' ? 'Rose' : 'ورد',
             )
-            assert.equal(await page.locator('[data-voice-form-target=notes]').inputValue(), targets.notes)
             await page.locator('#show-dictation').click()
             await page.locator('#show-form').click()
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)

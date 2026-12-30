@@ -287,6 +287,19 @@ export function parseTranscript(text: string, fields: VoiceField[]): ParseResult
 
     const normalized = normalizeWithMap(text)
     const candidates = findCandidates(normalized.text, fields)
+    if (candidates.length === 0) {
+        const configured = productFields(fields)
+        const product = configured && productValues(text, configured)
+        if (product && configured)
+            return {
+                matches: [
+                    { key: configured.name.key, value: product.name },
+                    { key: configured.price.key, value: product.price },
+                    { key: configured.quantity.key, value: product.quantity },
+                ],
+                issues,
+            }
+    }
     const occurrences = new Map<number, Candidate[]>()
     for (const candidate of candidates) {
         const fieldsAtCandidate = candidate.ambiguousFields || [candidate.field]
@@ -333,4 +346,58 @@ export function parseTranscript(text: string, fields: VoiceField[]): ParseResult
     }
 
     return { matches, issues }
+}
+
+/** Match a product name followed by a decimal price and an integer quantity. */
+export function productValues(text: string, fields: NonNullable<ReturnType<typeof productFields>>) {
+    if (text.length > 2000) return
+    const tokens = [...text.matchAll(/[\p{L}\p{M}\p{N}]+(?:(?<=\p{N})(?:[.٫]\p{N}+|[,٬]\p{N}{3}(?!\p{N})))*/gu)]
+    if (tokens.length < 3 || tokens.length > 80) return
+    const end = (i: number) => tokens[i].index! + tokens[i][0].length
+    const gap = (i: number) => text.slice(end(i - 1), tokens[i].index)
+    const separator = /^(?:\.\s+|[\s,،;؛:]+)$/u
+    const conjunction = /^(?:and|then|و|ثم)$/iu
+    const maxWords = 16
+    // Scan backwards for the quantity, then take the longest valid price.
+    // Keep the original spelling, case and model numbers in the name.
+    for (let q = tokens.length - 1; q >= Math.max(2, tokens.length - maxWords); q--) {
+        if (!separator.test(gap(q))) continue
+        const raw = text.slice(tokens[q].index).trim().replace(/[.!?؟。]+$/u, '').trim()
+        const quantityText = stripUnit(raw, fields.quantity.units)
+        const quantity = parseNumber(quantityText, 'integer') ??
+            (quantityText.startsWith('و') ? parseNumber(quantityText.slice(1), 'integer') : null)
+        if (quantity === null) continue
+        const until = conjunction.test(tokens[q - 1][0]) ? q - 1 : q
+        if (!separator.test(gap(until))) continue
+
+        for (let p = Math.max(1, until - maxWords); p < until; p++) {
+            if (!separator.test(gap(p))) continue
+            const priceText = text.slice(tokens[p].index, end(until - 1))
+            const price = parseNumber(stripUnit(priceText, fields.price.units), 'decimal')
+            if (price === null) continue
+            // Never split a single number such as “twenty three” or “one
+            // hundred and three” unless punctuation makes the boundary clear.
+            const between = text.slice(end(until - 1), tokens[q].index)
+            if (parseNumber(priceText + between + quantityText, 'decimal') !== null) break
+            if (!gap(p).trim() && parseNumber(tokens[p - 1][0], 'decimal') !== null) continue
+            const name = text.slice(0, end(p - 1)).trim()
+            if (/\p{L}/u.test(name)) return { name, price, quantity }
+        }
+    }
+}
+
+/** Resolve only the conventional product-entry field triplet. */
+export function productFields(
+    fields: VoiceField[],
+): { name: VoiceField; price: VoiceField; quantity: VoiceField } | undefined {
+    const one = (keys: string[]) => {
+        const found = fields.filter((field) => keys.includes(field.key.toLowerCase()))
+        return found.length === 1 ? found[0] : undefined
+    }
+    const name = one(['name', 'product_name'])
+    const price = one(['price'])
+    const quantity = one(['quantity'])
+    return name?.type === 'text' && price?.type === 'decimal' && quantity?.type === 'integer'
+        ? { name, price, quantity }
+        : undefined
 }

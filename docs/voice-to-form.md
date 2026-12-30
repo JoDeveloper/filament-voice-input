@@ -4,9 +4,9 @@
 
 [Try Voice to Form live](https://filament-voice-input-demo.jodeveloper8.workers.dev/) · [Try single-field bilingual dictation](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation)
 
-In the demo, choose **Start recording**. Say “Name Rose, price twelve,
-quantity three” and press **Done**. Check that the price is 12 and the
-quantity is 3 before saving.
+Choose **Start recording** and say “Rose, twelve, three”. Press **Done**.
+Check that the product name is Rose, the price is 12 and the quantity is 3
+before saving.
 
 `VoiceToForm` uses the same `VoiceInputPlugin` as ordinary dictation. When the
 Arabic and English bundles are installed, it starts both recognizers
@@ -39,23 +39,32 @@ Speak this sentence and watch the recognized values preview as you continue.
 Choose **Done** or stop recording to apply safe values to the form. The form
 still requires its own Save action.
 
-> Add a product named iPhone 15 Pro priced at 3,500, quantity one
+> iPhone 15 Pro, three thousand five hundred, one
 
 | Product name | Price | Quantity | Notes |
 | --- | --- | --- | --- |
 | iPhone 15 Pro | 3500 | 1 | |
 
-You can say the price and quantity without a currency. For example, “price twenty, quantity three” fills **20** and **3**. The field labels keep the numbers separate.
+Say the name, price and quantity in that order. Field labels and currency
+are optional. Configure one text field called `name` or `product_name`,
+a decimal `price` and an integer `quantity`. Their visual order can vary.
+
+If two numbers could sound like one, leave a short pause between them.
+For example, “twenty three” can mean 23. Say “twenty, three” with a pause
+or “price twenty, quantity three” to make the distinction clear. If the
+numbers remain unclear, edit the transcript and choose **Review fields**.
 
 ## Arabic and English in one recording
 
-Say each field name and its value naturally. You can say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name.
+Try “ورد، عشرين، ثلاثة” or “Blue Rose، عشرين، ثلاثة”. Both give a price of
+20 and a quantity of 3. You can speak naturally around the English name.
 
-- Keep each number in the same language as its field name. Price and quantity use that language’s reading.
-- The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.
-- Check names and numbers in the form before saving. Recognition can vary with the recording, especially for proper names and fast speech.
+Use spoken labels to fill just one field, change the order, add notes or
+fill a different form. Try “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”.
+When using labels, speak each number in the language of its label.
 
-Try either “الاسم Blue Rose السعر عشرون والكمية ثلاثة” or “أضف منتج اسمه iPhone 15 Pro بسعر ٣٥٠٠ والكمية ١”. Currency words are optional when the price and quantity labels identify their values.
+The second pass checks up to 12 sections of up to 12 seconds each. Check
+names and numbers before saving, especially after fast speech.
 
 ## Configure the form
 

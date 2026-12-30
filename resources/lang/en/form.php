@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Fill by voice',
-    'intro' => 'Say each field name and value. Matching empty fields fill as you speak, and stopping applies recognized values automatically. Existing values and your edits stay protected. Review uncertain values or replacements before saving.',
+    'intro' => 'You can name each field before its value. Matching empty fields fill as you speak, and stopping applies recognized values automatically. Existing values and your edits stay protected. Review uncertain values or replacements before saving.',
     'placeholder' => 'Dictate or type your instructions…',
     'transcript' => 'Form instructions',
     'available' => 'Fields',

@@ -3,6 +3,7 @@ import type { EngineOptions, SpeechEngine } from '../types'
 import { combineReadings, type Language, type Reading } from '../voice-to-form/bilingual'
 import { BilingualPreview, type SpeechDecoder } from './BilingualPreview'
 import { fieldLabels, type VoiceField } from '../voice-to-form/parser'
+import { productReading } from '../voice-to-form/product-reading'
 import { combineDictation } from './combineDictation'
 import { TinyAsrEngine } from './TinyAsrEngine'
 
@@ -147,7 +148,7 @@ export class BilingualEngine implements SpeechEngine {
             this.preview = new BilingualPreview(
                 this.engines,
                 this.preferred,
-                (readings, audio, decoder) => this.combine(readings, audio, decoder),
+                (readings, audio, decoder) => this.combine(readings, audio, decoder, true),
                 this.onPartial!,
                 this.signal!,
             )
@@ -218,9 +219,19 @@ export class BilingualEngine implements SpeechEngine {
         this.audio = grown
     }
 
-    private combine(readings: Record<Language, Reading>, audio: Float32Array, decoder: SpeechDecoder) {
-        if (!this.fields.length || !languages.some((lang) => fieldLabels(readings[lang].text, this.fields).length))
+    private async combine(
+        readings: Record<Language, Reading>,
+        audio: Float32Array,
+        decoder: SpeechDecoder,
+        preview = false,
+    ) {
+        if (!this.fields.length || !languages.some((lang) => fieldLabels(readings[lang].text, this.fields).length)) {
+            if (this.fields.length) {
+                const product = await productReading(readings, this.fields, this.preferred, audio, decoder, preview)
+                if (product) return product
+            }
             return combineDictation(readings, this.preferred, audio, decoder.detect, decoder.decode)
+        }
         return combineReadings(
             readings,
             this.fields,

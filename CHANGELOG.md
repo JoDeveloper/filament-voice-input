@@ -1,5 +1,13 @@
 # Changes
 
+## 0.7.0 · 2026-12-30
+
+- Say a product name, price and quantity in order in English or Arabic. “Rose, twelve, three” and “ورد، عشرين، ثلاثة” work without field names or a currency. You can also use an English product name with Arabic numbers.
+- Voice to Form checks for a pause when the recognizer combines two numbers. It leaves ambiguous readings in the transcript for review. Spoken labels still work for individual fields and notes.
+- Both live demos include a product example you can try with or without a microphone.
+
+**Upgrading from 0.6.5** — run `composer require 'jodeveloper/filament-voice-input:^0.7.0'`, then `php artisan voice-input:install --no-model --force --no-interaction` and `php artisan voice-input:verify --all`. The speech models are unchanged.
+
 ## 0.6.5 · 2026-12-30
 
 - Fixed an intermittent loss of the spoken English price between the product name and quantity when recording stopped. The final reading still takes precedence over temporary values.
