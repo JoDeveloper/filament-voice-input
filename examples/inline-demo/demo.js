@@ -8,6 +8,8 @@ const reset = document.querySelector('#reset-product')
 const modes = document.querySelectorAll('.modes button')
 const saved = document.querySelector('#saved')
 const snapshot = document.querySelector('#snapshot')
+const startFormRecording = document.querySelector('#start-form-recording')
+const formRecordingStatus = document.querySelector('#form-recording-status')
 
 function showAppliedFields() {
     // The draft clears only after a successful update. Wait for the new layout.
@@ -20,6 +22,10 @@ function showAppliedFields() {
 
 draft.addEventListener('voice-input:inserted', showAppliedFields)
 form.querySelector('[data-vtf-apply]').addEventListener('click', showAppliedFields)
+
+startFormRecording.addEventListener('click', () => {
+    form.querySelector('[data-voice-trigger]')?.click()
+})
 
 function useLanguage() {
     for (const field of fields) {
@@ -89,7 +95,7 @@ form.addEventListener('submit', (event) => {
 
 const main = document.querySelector('main')
 let wasListening = false
-new MutationObserver(() => {
+function syncRecordingControls() {
     const busy = Boolean(main.querySelector('.fvi-inline'))
     const listening = form.querySelector('fvi-voice-to-form')?.hasAttribute('data-vtf-listening') ?? false
     const pending = Boolean(form.querySelector('[data-vtf-preview]'))
@@ -98,11 +104,17 @@ new MutationObserver(() => {
     for (const control of [sample, reset, ...modes]) {
         control.disabled = busy
     }
+    startFormRecording.disabled = !form.querySelector('[data-voice-trigger]:enabled')
+    startFormRecording.hidden = busy
+    formRecordingStatus.hidden = !listening
+    startFormRecording.parentElement.hidden = busy && !listening
     if (listening && !wasListening && matchMedia('(max-width: 820px)').matches) {
         form.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
     wasListening = listening
-}).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vtf-listening', 'data-vtf-preview'] })
+}
+syncRecordingControls()
+new MutationObserver(syncRecordingControls).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vtf-listening', 'data-vtf-preview'] })
 
 const video = document.querySelector('video')
 const recording = document.querySelector('#recording')

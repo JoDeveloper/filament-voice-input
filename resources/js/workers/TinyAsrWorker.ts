@@ -10,6 +10,7 @@ type Message = {
     lid?: ArrayBuffer
     language?: string
     arabicFieldHints?: string[]
+    numericForm?: boolean
     samples?: ArrayBuffer
 }
 
@@ -59,7 +60,7 @@ scope.onmessage = async ({ data }) => {
         }
         if (!runtime) throw new Error('modelMissing')
         if (data.type === 'start') {
-            runtime.start(data.language ?? 'ar', data.arabicFieldHints)
+            runtime.start(data.language ?? 'ar', data.arabicFieldHints, data.numericForm)
             send('started', data.requestId)
         } else if (data.type === 'audio') {
             const samples = new Float32Array(data.samples as ArrayBuffer)

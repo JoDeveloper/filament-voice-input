@@ -48,7 +48,7 @@ export declare class TinyAsrEngine implements SpeechEngine {
     get finalTranscript(): string;
     initialize(options: EngineOptions): Promise<void>;
     loadModel(language: string): Promise<void>;
-    start(): Promise<void>;
+    start(numericForm?: boolean): Promise<void>;
     acceptAudio(samples: Float32Array): Promise<void>;
     stop(): Promise<{
         text: string;

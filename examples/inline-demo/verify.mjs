@@ -1,6 +1,6 @@
 import { chromium } from 'playwright'
 import { resolve } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:8191').origin
@@ -10,6 +10,21 @@ for (const [locale, clip, pattern, width] of [
     ['en', 'english_cc0_available', /available/i, 1280],
     ['ar', 'arabic_cc0_almais', /الم[اي]+س/u, 390],
 ]) {
+    // Allow for microphone startup and leave time to stop after one word
+    // before Chromium starts looping the recording.
+    const wav = readFileSync('tests/Fixtures/audio/' + clip + '_16khz.wav')
+    const pcm = wav.indexOf('data') + 8
+    const rate = 16000
+    const padded = Buffer.concat([
+        wav.subarray(0, pcm),
+        Buffer.alloc(rate * 2 * 0.4),
+        wav.subarray(pcm),
+        Buffer.alloc(rate * 2 * 6),
+    ])
+    padded.writeUInt32LE(padded.length - 8, 4)
+    padded.writeUInt32LE(padded.length - pcm, pcm - 4)
+    const microphone = resolve(evidence, clip + '-padded.wav')
+    writeFileSync(microphone, padded)
     const browser = await chromium.launch({
         ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
             ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
@@ -17,7 +32,7 @@ for (const [locale, clip, pattern, width] of [
         args: [
             '--use-fake-device-for-media-stream',
             '--use-fake-ui-for-media-stream',
-            '--use-file-for-fake-audio-capture=' + resolve('tests/Fixtures/audio/' + clip + '_16khz.wav'),
+            '--use-file-for-fake-audio-capture=' + microphone,
         ],
     })
     try {
@@ -25,17 +40,29 @@ for (const [locale, clip, pattern, width] of [
         // Check which field names reach the recognizer on each recording.
         await page.addInitScript(() => {
             window.recognitionStarts = []
+            const english = new WeakSet()
             const post = Worker.prototype.postMessage
             Worker.prototype.postMessage = function (message, ...args) {
                 if (message.type === 'start') {
+                    if (message.language === 'en') {
+                        english.add(this)
+                        window.recordedSamples = 0
+                    }
                     window.recognitionStarts.push({
                         language: message.language,
                         hints: message.arabicFieldHints ?? [],
+                        numericForm: message.numericForm,
                     })
+                } else if (message.type === 'audio' && english.has(this)) {
+                    window.recordedSamples += message.samples.byteLength / Float32Array.BYTES_PER_ELEMENT
                 }
                 return post.call(this, message, ...args)
             }
         })
+        // The first partial can arrive mid-word. Wait for the entire clip to
+        // reach one of the two workers before pressing Done.
+        const finishClip = () =>
+            page.waitForFunction((samples) => window.recordedSamples >= samples, rate * 2, { timeout: 10000 })
         const issues = []
         page.on('pageerror', (err) => issues.push(err.message))
         page.on('console', (msg) => {
@@ -57,6 +84,17 @@ for (const [locale, clip, pattern, width] of [
             await page.waitForSelector('[data-voice-trigger]', { timeout: 6000 })
             assert.equal(await page.locator('#voice-to-form').isVisible(), true)
             assert.equal(await page.locator('#dictation').isVisible(), false)
+            const startFormRecording = page.getByRole('button', {
+                name: locale === 'en' ? 'Start recording' : 'ابدأ التسجيل لتعبئة النموذج',
+                exact: true,
+            })
+            assert.equal(await startFormRecording.isVisible(), true, 'the form has a visible start-recording action')
+            assert.equal(await startFormRecording.isEnabled(), true)
+            assert.match(
+                await page.locator('#start-form-help').textContent(),
+                /price twelve.*quantity three.*Done|السعر عشرون.*الكمية ثلاثة.*تم/u,
+                'the start action explains what to say in both locales',
+            )
             assert.equal(await page.locator('#dictation-language-control').isVisible(), false)
             const formOptions = JSON.parse(
                 await page.locator('#voice-to-form [data-voice-input]').getAttribute('data-voice-input'),
@@ -152,8 +190,8 @@ for (const [locale, clip, pattern, width] of [
             )
 
             // The voice-to-form draft uses the same actual microphone runtime.
-            const draftTrigger = page.locator('#voice-to-form [data-voice-trigger]')
-            await draftTrigger.click()
+            if (locale === 'en') await startFormRecording.press('Enter')
+            else await startFormRecording.click()
             await page
                 .locator('.fvi-inline[data-state="listening"],.fvi-warning:not(:empty)')
                 .first()
@@ -169,6 +207,16 @@ for (const [locale, clip, pattern, width] of [
                 null,
                 { timeout: 12000 },
             )
+            assert.equal(await startFormRecording.isVisible(), false, 'the start action is removed while recording')
+            assert.equal(await page.locator('#form-recording-status').isVisible(), true)
+            assert.match(
+                await page.locator('#form-recording-status').textContent(),
+                /Recording.*Done.*automatically|جارٍ التسجيل.*تم.*تلقائيًا/u,
+                'the live state explains how to stop and apply values',
+            )
+            const done = page.locator('[data-voice-action="stop"]')
+            assert.equal(await done.isVisible(), true)
+            assert.equal((await done.innerText()).trim(), locale === 'en' ? 'Done' : 'تم')
             assert.equal(await page.locator('#voice-to-form').getAttribute('data-vtf-listening'), '')
             if (locale === 'ar') {
                 assert.equal(
@@ -178,12 +226,13 @@ for (const [locale, clip, pattern, width] of [
                 )
             }
             await snap('voice-to-form-listening')
-            await page.waitForTimeout(550)
-            await page.locator('[data-voice-action="stop"]').click()
+            await finishClip()
+            await done.click()
             await page.locator('.fvi-inline').waitFor({ state: 'detached', timeout: 9000 })
             await page.waitForFunction(
                 () => !document.querySelector('#voice-to-form')?.hasAttribute('data-vtf-listening'),
             )
+            assert.equal(await startFormRecording.isVisible(), true, 'the start action returns after stopping')
             const dictatedDraft = await draft.inputValue()
             console.log(locale, 'voice-to-form draft', dictatedDraft)
             const voiceValues = await page
@@ -244,7 +293,7 @@ for (const [locale, clip, pattern, width] of [
                 await snap(id)
                 assert.equal(await field.inputValue(), '')
                 assert.equal(await page.locator('dialog[open]').count(), 0)
-                await page.waitForTimeout(550)
+                await finishClip()
                 await page.locator('[data-voice-action="stop"]').click()
                 await page.locator('.fvi-inline').waitFor({ state: 'detached', timeout: 9000 })
                 const inserted = await field.inputValue()
@@ -261,6 +310,11 @@ for (const [locale, clip, pattern, width] of [
                 starts.slice(0, 2).map(({ language }) => language).sort(),
                 ['ar', 'en'],
                 'voice to form starts both recognizers in either UI locale',
+            )
+            assert.deepEqual(
+                starts.filter(({ numericForm }) => numericForm).map(({ language }) => language),
+                ['en'],
+                'only the English form recording uses numeric decoding',
             )
             assert.deepEqual(
                 starts.find(({ language }) => language === 'ar').hints,

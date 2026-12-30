@@ -234,13 +234,14 @@ export class TinyAsrRuntime {
         return this.api.memory.buffer.byteLength
     }
 
-    start(language: string, arabicFieldHints?: readonly string[]) {
+    start(language: string, arabicFieldHints?: readonly string[], numericForm = false) {
         if (!this.model || this.session || !/^[a-zA-Z0-9_-]+$/.test(language)) throw new Error('conflict')
         const arabic = language === 'ar' || language.startsWith('ar-')
         const context = arabic ? arabicFieldContext(arabicFieldHints) : ''
-        // Context scoring needs multiple candidate transcriptions. Keep greedy
-        // decoding for ordinary dictation and forms without Arabic hints.
-        const beam = context ? 4 : 1
+        // Greedy English decoding can drop an entire “price twelve” between
+        // name and quantity at finalization. Keep a second hypothesis for
+        // numeric forms so we never need to commit an unverified preview.
+        const beam = context ? 4 : language === 'en' && numericForm ? 2 : 1
         this.session = this.withBytes(this.encoder.encode(language + '\0'), (l) =>
             this.withBytes(new Uint8Array(512), (e) =>
                 this.api.tinyasr_session_new(this.model, l, this.api.tinyasr_clock(), beam, 0, e, 512),

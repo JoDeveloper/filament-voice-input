@@ -331,6 +331,22 @@ describe('free dictation in two languages', () => {
         expect(result.text).toBe('Available.')
     })
 
+    it.each([
+        [undefined, 'الميس available.'],
+        ['en', 'Almace, available.'],
+    ] as const)('checks a short opening name without the following English onset (%s)', async (detected, expected) => {
+        const ar = reading({ text: 'الميس', start: 0.64, end: 1 })
+        const en = reading({ text: 'Almace,', start: 0.52, end: 0.92 }, { text: 'available.', start: 1.4, end: 2.08 })
+        const result = await combineDictation(
+            { ar, en },
+            'ar',
+            new Float32Array(48000).fill(0.1, 0, 2.08 * 16000),
+            async (section) => (section.length <= 0.4 * 16000 ? detected : 'en'),
+            async () => 'الميس',
+        )
+        expect(result.text).toBe(expected)
+    })
+
     it('uses the preferred language for an ambiguous isolated word followed by clearly English speech', async () => {
         const ar = reading({ text: 'الميس', start: 0.4, end: 0.7 })
         const en = reading({ text: 'Almace.', start: 0.4, end: 0.7 })

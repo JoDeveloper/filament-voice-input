@@ -1,4 +1,4 @@
-# Filament Voice Input · 0.6.4
+# Filament Voice Input · 0.6.5
 
 The [single-field demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/#dictation) and [Arabic demo](https://filament-voice-input-demo.jodeveloper8.workers.dev/ar/#dictation) show Arabic and English together in the live preview with a brief recognition delay. Say “جرب Zoom ثم Teams من فضلك” or “أريد شراء iPhone 15 Pro باللون الأسود” naturally in one recording. The preview can revise words as audio arrives, and the completed text may include corrections. Review names and numbers.
 
@@ -8,7 +8,7 @@ through Livewire. Existing values and manual edits remain protected.
 Review the form before saving. See [when to review suggestions](voice-to-form.md)
 for the exceptions.
 
-Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.6.4.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
+Composer installs the runtime, source and license files. For local development, download the full `filament-voice-input-0.6.5.zip` release asset and its checksum or clone the repository. The [installation guide](installation.md) covers both approaches.
 
 The model bundles are unchanged from v0.5.0.
 In bilingual mode, audio stays in a temporary in-memory buffer for the
@@ -16,7 +16,7 @@ configured recording duration and is cleared after recognition. If one model
 is missing, dictation can use the other model and will not recognize the
 missing language. Arabic-only field defaults remain unchanged.
 
-See the [upgrade instructions](installation.md#upgrading-to-v064) and the
+See the [upgrade instructions](installation.md#upgrading-to-v065) and the
 [language guide](languages.md) for configuration and model requirements.
 
 ## Earlier release · 0.4.0
