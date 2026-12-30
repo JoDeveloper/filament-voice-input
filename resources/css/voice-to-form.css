@@ -105,3 +105,9 @@ fvi-voice-to-form {
     .vtf-actions button { min-height: 2.75rem }
     [data-vtf-draft] { font-size: 1rem }
 }
+
+/* A reversible voice suggestion, distinct from a field that has been applied. */
+:is(input, textarea)[data-vtf-preview] {
+    text-decoration: underline dotted var(--primary-600, #059669);
+    text-underline-offset: .25em;
+}

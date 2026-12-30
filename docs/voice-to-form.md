@@ -12,9 +12,22 @@ recognized, with a brief delay. Words may be revised as more audio arrives.
 When recording ends, Voice to Form aligns field names from both readings and
 checks short text values before preparing the draft.
 
+Recognized values appear in the matching empty fields while
+the microphone is on. Arabic and English can appear together, including an
+English product name within an Arabic sentence. A value can change as more
+speech arrives. These previews are suggestions and do not send input or
+change events to Livewire. Stop the recording and review the completed
+suggestions before applying them. **Apply selected** updates approved fields
+through their normal Filament and Livewire events. Existing values require an
+explicit selection before replacement. Cancelling clears unchanged voice
+previews and keeps values the user edited. Deselecting a suggestion removes its preview.
+Typing in a field stops further voice updates to it for this recording. Manual
+edits follow the form’s usual Livewire settings.
+
 ## Try a product entry
 
-Say or paste this sentence into the draft, then choose **Review fields**.
+Speak this sentence and watch the recognized values preview as you continue.
+After stopping, check the suggestions and choose **Apply selected**.
 
 > Add a product named iPhone 15 Pro priced at 3,500, quantity one
 
@@ -26,7 +39,7 @@ You can say the price and quantity without a currency. For example, “price twe
 
 ## Arabic and English in one recording
 
-The live preview combines Arabic and English as you speak, with a brief recognition delay. Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. When recording ends, Voice to Form aligns the field names it heard in each language and checks short text values such as an English product name in an Arabic sentence. The preview may be revised as more audio arrives, and the completed draft may include corrections. Review the fields before applying them.
+The live preview combines Arabic and English as you speak, with a brief recognition delay. Say the field name and its value naturally in one recording. For example, say “أضف Apple Watch بسعر عشرين والكمية ثلاثة” without pausing around the English name. Matching empty fields preview their recognized values before you stop. The preview may be revised as more audio arrives. After stopping, check the completed suggestions and choose **Apply selected**. A selected value updates the matching field through Filament and Livewire. Existing values remain protected unless you select them for replacement.
 
 - Keep each number in the same language as its field name. Price and quantity use that language’s reading.
 - The second pass checks up to 12 short sections per recording. Each section can last up to 12 seconds.
@@ -75,5 +88,5 @@ public function form(Schema $schema): Schema
 ## Review and save
 
 1. Check names and amounts. Only declared, visible, editable text and numeric fields qualify. The component skips sensitive fields, opted-out fields and ambiguous matches.
-2. Choose the values to update and click **Apply selected**. Existing values start unchecked. If the form changed after the preview, review it again before applying.
+2. After stopping, choose the values to update and click **Apply selected**. Existing values start unchecked. If the form changed after the preview, review it again before applying.
 3. Save the form separately. Keep your usual server-side validation and authorization checks.

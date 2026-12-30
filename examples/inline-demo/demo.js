@@ -76,7 +76,7 @@ form.addEventListener('submit', (event) => {
     snapshot.replaceChildren()
     for (const input of form.querySelectorAll('[data-voice-form-target]')) {
         const label = document.createElement('dt')
-        label.textContent = input.labels[0].textContent.trim()
+        label.textContent = input.labels[0].innerText.trim()
         const value = document.createElement('dd')
         value.dir = 'auto'
         value.textContent = input.value || '—'
@@ -86,12 +86,21 @@ form.addEventListener('submit', (event) => {
 })
 
 const main = document.querySelector('main')
+let wasListening = false
 new MutationObserver(() => {
     const busy = Boolean(main.querySelector('.fvi-inline'))
-    for (const control of [sample, reset, ...modes, form.querySelector('[type=submit]')]) {
+    const listening = form.querySelector('fvi-voice-to-form')?.hasAttribute('data-vtf-listening') ?? false
+    const pending = Boolean(form.querySelector('[data-vtf-preview]'))
+    form.toggleAttribute('data-vtf-listening', listening)
+    form.querySelector('[type=submit]').disabled = busy || pending
+    for (const control of [sample, reset, ...modes]) {
         control.disabled = busy
     }
-}).observe(main, { childList: true, subtree: true })
+    if (listening && !wasListening && matchMedia('(max-width: 820px)').matches) {
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    wasListening = listening
+}).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-vtf-listening', 'data-vtf-preview'] })
 
 const video = document.querySelector('video')
 const recording = document.querySelector('#recording')

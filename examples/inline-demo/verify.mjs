@@ -63,6 +63,11 @@ for (const [locale, clip, pattern, width] of [
             )
             assert.equal(formOptions.language, locale, 'form preview follows the selected locale')
             assert.deepEqual(formOptions.languages.slice().sort(), ['ar', 'en'], 'form recognizes both languages')
+            assert.match(
+                await page.locator('#voice-to-form fvi-voice-to-form .vtf-intro').textContent(),
+                /empty fields as you speak|الحقول الفارغة/u,
+                'Voice to Form explains the temporary field preview in both locales',
+            )
             await snap('ready')
 
             // Exercise the bundled examples, review, draft edits and all four targets.
@@ -159,9 +164,26 @@ for (const [locale, clip, pattern, width] of [
                 null,
                 { timeout: 9000 },
             )
+            await page.waitForFunction(
+                () => document.querySelector('#voice-to-form fvi-voice-to-form')?.hasAttribute('data-vtf-listening'),
+                null,
+                { timeout: 12000 },
+            )
+            assert.equal(await page.locator('#voice-to-form').getAttribute('data-vtf-listening'), '')
+            if (locale === 'ar') {
+                assert.equal(
+                    await page.locator('#voice-to-form .example').evaluate((node) => getComputedStyle(node).display),
+                    'none',
+                    'the mobile example card gives room to see the form while speaking',
+                )
+            }
+            await snap('voice-to-form-listening')
             await page.waitForTimeout(550)
             await page.locator('[data-voice-action="stop"]').click()
             await page.locator('.fvi-inline').waitFor({ state: 'detached', timeout: 9000 })
+            await page.waitForFunction(
+                () => !document.querySelector('#voice-to-form')?.hasAttribute('data-vtf-listening'),
+            )
             const dictatedDraft = await draft.inputValue()
             console.log(locale, 'voice-to-form draft', dictatedDraft)
             assert.match(dictatedDraft, pattern)

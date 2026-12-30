@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.3 · 2026-12-30
+
+- Preview recognized values in eligible empty Voice to Form fields while recording. Arabic and English can appear together, and previews may change as recognition continues.
+- Stop to review the completed suggestions. **Apply selected** sends approved values through the host form's Livewire events. Existing values stay protected until selected for replacement.
+- Cancelling clears voice previews without removing manually entered field values. Deselecting a suggestion removes its preview. Typing in a field gives you control of that field for the rest of the recording.
+
+**Upgrading from 0.6.2** — run `composer require 'jodeveloper/filament-voice-input:^0.6.3'`, then `php artisan voice-input:install --no-model --force --no-interaction` and `php artisan voice-input:verify --all`. Run `php artisan voice-input:doctor --all` to check the installation. Model bundles are unchanged.
+
 ## 0.6.2 · 2026-12-29
 
 - Show Arabic and English together in the live preview for single-field dictation and Voice to Form, without switching languages or stopping the recording. Words can change as you continue speaking.

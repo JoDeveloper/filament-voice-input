@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Fill by voice',
-    'intro' => 'Say each field name followed by its value. Review the changes before applying them.',
+    'intro' => 'Say each field name and value. Values appear in empty fields as you speak. Review and apply the values you want to keep.',
     'placeholder' => 'Dictate or type your instructions…',
     'transcript' => 'Form instructions',
     'available' => 'Fields',

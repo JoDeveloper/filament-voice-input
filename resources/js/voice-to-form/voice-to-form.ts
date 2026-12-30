@@ -1,7 +1,8 @@
 import { parseTranscript, type VoiceField } from './parser'
 import { propose, applyChanges, type Proposal } from './targets'
+import { LiveFields, liveForms } from './live-fields'
 
-/** The draft and the review are unbound. Only approved values reach form controls. */
+/** Preview in empty controls. Only approved values trigger Livewire updates. */
 class VoiceToForm extends HTMLElement {
     private lifetime?: AbortController
 
@@ -30,6 +31,43 @@ class VoiceToForm extends HTMLElement {
         const apply = this.querySelector<HTMLButtonElement>('[data-vtf-apply]')!
         const choices = new Map<HTMLInputElement, Proposal>()
         let reviewed = ''
+        let live: LiveFields | undefined
+
+        const end = () => {
+            live?.dispose()
+            live = undefined
+            liveForms.delete(draft)
+            this.removeAttribute('data-vtf-listening')
+        }
+        signal.addEventListener('abort', end, { once: true })
+        for (const event of ['voice-input:model-loading', 'voice-input:cancelled', 'voice-input:error'])
+            draft.addEventListener(event, end, { signal })
+        draft.addEventListener(
+            'voice-input:started',
+            () => {
+                end()
+                reset()
+                live = new LiveFields(this, fields, (key) => {
+                    // A field cleared during review can once again equal its original
+                    // value. Require a fresh opt-in before replacing that edit.
+                    for (const [box, item] of choices) {
+                        if (item.field.key !== key) continue
+                        box.checked = false
+                        select()
+                    }
+                })
+                liveForms.set(draft, live)
+                this.toggleAttribute('data-vtf-listening', true)
+            },
+            { signal },
+        )
+        draft.addEventListener(
+            'voice-input:completed',
+            () => {
+                this.removeAttribute('data-vtf-listening')
+            },
+            { signal },
+        )
 
         function reset(message = '') {
             choices.clear()
@@ -42,19 +80,23 @@ class VoiceToForm extends HTMLElement {
             status.textContent = message
         }
 
-        function select() {
-            const selected = Array.from(choices)
+        function selection() {
+            return Array.from(choices)
                 .filter(([box]) => box.checked)
                 .map(([, item]) => item)
+        }
+
+        function select() {
+            const selected = selection()
             apply.disabled = selected.length === 0
-            return selected
+            live?.show(selected)
         }
 
         function suggest(item: Proposal) {
             const row = document.createElement('label')
             const box = document.createElement('input')
             box.type = 'checkbox'
-            box.checked = item.before === ''
+            box.checked = item.before === '' && (!live || live.owns(item))
             choices.set(box, item)
             const title = document.createElement('span')
             title.textContent = item.field.label
@@ -74,7 +116,12 @@ class VoiceToForm extends HTMLElement {
         const preview = () => {
             reset()
             if (review.disabled || this.querySelector('.fvi-inline')) return
-            if (draft.value.length > 2000) return reset(messages.long)
+            // Build review choices against the original data, never our own partials.
+            live?.show([])
+            if (draft.value.length > 2000) {
+                end()
+                return reset(messages.long)
+            }
             const parsed = parseTranscript(draft.value, fields)
             reviewed = draft.value
             for (const field of fields) {
@@ -90,6 +137,7 @@ class VoiceToForm extends HTMLElement {
                     results.append(warning)
                 }
             }
+            if (!choices.size) end()
             if (!results.childElementCount) return reset(messages.none)
             results.hidden = false
             apply.hidden = !choices.size
@@ -100,18 +148,39 @@ class VoiceToForm extends HTMLElement {
         }
 
         results.addEventListener('change', select, { signal })
-        draft.addEventListener('input', () => reset(), { signal })
+        draft.addEventListener(
+            'input',
+            () => {
+                // Inserting speech fires input just before the inserted event.
+                if (!this.querySelector('.fvi-inline')) end()
+                reset()
+            },
+            { signal },
+        )
+        this.closest('form')?.addEventListener(
+            'reset',
+            () => {
+                end()
+                queueMicrotask(() => {
+                    if (!signal.aborted) reset()
+                })
+            },
+            { signal },
+        )
         draft.addEventListener(
             'voice-input:inserted',
-            () =>
+            () => {
+                liveForms.delete(draft)
                 queueMicrotask(() => {
                     if (!signal.aborted) preview()
-                }),
+                })
+            },
             { signal },
         )
         clear.addEventListener(
             'click',
             () => {
+                end()
                 draft.value = ''
                 reset()
                 draft.focus()
@@ -127,7 +196,9 @@ class VoiceToForm extends HTMLElement {
                     status.textContent = messages.offline
                     return
                 }
-                if (reviewed !== draft.value || !applyChanges(this, select())) {
+                const selected = selection()
+                end()
+                if (reviewed !== draft.value || !applyChanges(this, selected)) {
                     reset(messages.stale)
                     review.focus()
                     return

@@ -53,7 +53,7 @@ function accepts(target: Control, value: string): boolean {
 }
 
 // Match configured Filament IDs and bindings literally. No transcript can supply a selector.
-export function propose(host: HTMLElement, field: VoiceField, value: string): Proposal | null {
+export function resolveTarget(host: HTMLElement, field: VoiceField) {
     const form = host.closest('form')
     const owner = livewireOwner(host)
     const scope = form ?? owner
@@ -63,8 +63,13 @@ export function propose(host: HTMLElement, field: VoiceField, value: string): Pr
     )
     if (controls.length !== 1) return null
     const [target] = controls
-    if (!eligible(target, field) || !accepts(target, value)) return null
-    return { field, target, owner: owner?.getAttribute('wire:id') ?? '', before: target.value, value }
+    if (!eligible(target, field)) return null
+    return { field, target, owner: owner?.getAttribute('wire:id') ?? '', before: target.value }
+}
+
+export function propose(host: HTMLElement, field: VoiceField, value: string): Proposal | null {
+    const item = resolveTarget(host, field)
+    return item && accepts(item.target, value) ? { ...item, value } : null
 }
 
 export function applyChanges(host: HTMLElement, selected: Proposal[]): boolean {

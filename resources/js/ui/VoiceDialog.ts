@@ -4,6 +4,7 @@ import { spokenNumbers } from '../arabic/SpokenNumbers'
 import { button, el, icon } from './elements'
 import type { FieldAdapter } from '../adapters/FieldAdapter'
 import { LivePreview } from './LivePreview'
+import { liveForms } from '../voice-to-form/live-fields'
 import { VoiceWaveform } from './VoiceWaveform'
 
 interface LivewireHooks {
@@ -50,7 +51,7 @@ export class VoiceDialog {
         config: VoiceConfig,
         private options: VoiceOptions,
         private actions: Actions,
-        field?: FieldAdapter,
+        private field?: FieldAdapter,
         private trigger?: HTMLButtonElement,
     ) {
         this.activeLanguages = [options.language]
@@ -328,7 +329,16 @@ export class VoiceDialog {
             .join(':')
     }
 
+    private previewFields(text: string) {
+        const field = this.field
+        const form = field && liveForms.get(field.element)
+        if (!form) return
+        const parts = field.preview?.(text, this.options.insertMode)
+        form.update(parts ? parts.before + parts.draft + parts.after : text)
+    }
+
     preview(text: string) {
+        this.previewFields(text)
         this.partial.lang = text ? this.options.language.replaceAll('_', '-') : this.root.lang
         // Announce at most once per second, using the latest revision of the transcript.
         if (this.announcement === undefined) {
@@ -368,6 +378,7 @@ export class VoiceDialog {
         originalRecognition?: string,
     ) {
         this.screen('review', 'reviewHint')
+        this.previewFields(text)
         this.root.dataset.numericReview = numericReview ? 'true' : 'false'
         const hasDifferentRecognition =
             typeof originalRecognition === 'string' && originalRecognition !== text
@@ -420,6 +431,7 @@ export class VoiceDialog {
             'quiet',
         )
         value.addEventListener('input', () => {
+            this.previewFields(value.value)
             copy.textContent = this.messages.copy
             // A reviewer can supply a number the recognizer missed entirely.
             // Keep any earlier warning and never insert an edited value here.

@@ -7,7 +7,7 @@
 للعربية وحدها، شغّل الأوامر التالية.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.2'
+composer require 'jodeveloper/filament-voice-input:^0.6.3'
 php artisan voice-input:install --language=ar --no-interaction
 php artisan voice-input:verify ar
 php artisan voice-input:doctor --language=ar
@@ -18,22 +18,21 @@ php artisan voice-input:doctor --language=ar
 للإنجليزية وحدها، استخدم الأوامر التالية واضبط لغة الحقل باستخدام `->voiceInput()->voiceLanguage('en')`.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.2'
+composer require 'jodeveloper/filament-voice-input:^0.6.3'
 php artisan voice-input:install --language=en --no-interaction
 php artisan voice-input:verify en
 php artisan voice-input:doctor --language=en
 ```
 
-## الترقية إلى v0.6.2
+## الترقية إلى v0.6.3
 
 حدّث الاعتماد في بيئة التطوير واحفظ ملفّي Composer ضمن إصدار التطبيق.
 
 ```sh
-composer require 'jodeveloper/filament-voice-input:^0.6.2'
+composer require 'jodeveloper/filament-voice-input:^0.6.3'
 ```
 
-يجمع الإصدار 0.6.2 العربية والإنجليزية في المعاينة المباشرة أثناء الكلام.
-حدّث الملفات المنشورة والبيان دون تنزيل النماذج:
+يعرض الإصدار 0.6.3 معاينة القيم التي يتعرّف عليها في الحقول الفارغة المناسبة أثناء الكلام. ويحافظ على القيم الموجودة، ولا يرسل تحديثات المعاينة إلى Livewire حتى يختار المستخدم **تطبيق المحدد**. حدّث ملفات المتصفح والبيان المنشورة دون تنزيل النماذج:
 
 ```sh
 php artisan voice-input:install --no-model --force --no-interaction
@@ -56,6 +55,12 @@ php artisan voice-input:doctor --all
 راجع الأسماء والأرقام قبل استخدام النص. يحتفظ المتصفح بصوت التسجيل
 مؤقتًا في الذاكرة حتى المدة المحددة للحقل
 أو النموذج، ثم يمسحه بعد المعالجة أو الإلغاء.
+
+تعرض تعبئة النموذج بالصوت معاينة القيم المؤهلة في الحقول الفارغة أثناء
+التسجيل. تبقى القيم مؤقتة حتى المراجعة واختيار **تطبيق المحدد**. لا يرسل
+المكوّن أحداث الإدخال أو التغيير أثناء المعاينة. يمحو الإلغاء أو المسح أو
+إلغاء تحديد الاقتراح أو الكتابة فوقه تلك المعاينة. ويحافظ على القيم التي
+أدخلها المستخدم يدويًا. لا تتغير قيمة موجودة ما لم يختر المستخدم استبدالها.
 
 عند إنشاء مجلد إصدار جديد أو النشر على خادم معزول، اتّبع [خطوات حفظ النماذج
 للنشر](installation.md#preserve-models-across-deployments) وثبّتها من المجلد
