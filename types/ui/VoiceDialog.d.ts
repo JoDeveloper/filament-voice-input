@@ -12,6 +12,7 @@ interface Actions {
 export declare class VoiceDialog {
     private options;
     private actions;
+    private field?;
     private trigger?;
     private activeLanguages;
     private root;
@@ -36,7 +37,7 @@ export declare class VoiceDialog {
     private pauseButton;
     private messages;
     private controller;
-    constructor(config: VoiceConfig, options: VoiceOptions, actions: Actions, field?: FieldAdapter, trigger?: HTMLButtonElement | undefined);
+    constructor(config: VoiceConfig, options: VoiceOptions, actions: Actions, field?: FieldAdapter | undefined, trigger?: HTMLButtonElement | undefined);
     private preserveDuringRefresh;
     get detached(): boolean | undefined;
     private control;
@@ -52,6 +53,7 @@ export declare class VoiceDialog {
     recording(paused: boolean): void;
     processing(): void;
     time(seconds: number): void;
+    private previewFields;
     preview(text: string): void;
     level(rms: number): void;
     warn(key: string): void;

@@ -8,7 +8,14 @@ audio, call a speech API, register analytics, or use a cloud fallback.
 
 ## What leaves the browser
 
-The package keeps audio and provisional transcripts in browser memory. For
+The package keeps audio and provisional transcripts in browser memory. Voice
+to Form also previews recognized values in eligible empty controls while the
+recording is active. Page scripts with access to the form can read these
+temporary control values, just as they can read values entered by hand. Live
+preview writes only the local element value and dispatches no input or change
+event to Livewire. The preview is removed when cancelled or discarded,
+preserving intervening manual edits. For voice-preview values, only **Apply
+selected** dispatches form events and can update Livewire state. For
 identifier checks the worker holds at most twelve seconds of recent 16 kHz
 mono PCM (750 KiB) in a rolling buffer.
 
@@ -17,9 +24,11 @@ memory for the final pass, up to the configured recording duration. This
 buffer is cleared when recognition finishes, the user cancels, or the session
 is disposed. It is never cached or sent to a server. The UI shows a differing
 first reading only during review. No contact list, field contents or previous
-recording is added to decoder context. A recognized transcript can reach
-Laravel once inserted into a bound field. By default, ordinary text is
-inserted when recording ends. Set `->voiceReviewBeforeInsert()` to require a
+recording is added to decoder context. A recognized single-field transcript
+can reach Laravel once inserted into a bound field. Voice to Form values reach
+Livewire only after the user reviews and applies selected suggestions.
+Ordinary text is inserted when recording ends by default. Set
+`->voiceReviewBeforeInsert()` to require a
 deliberate insert action. Using the copy button also places the text on the
 system clipboard, which may sync according to device policy. The resulting
 field update follows the host application's ordinary Livewire behavior. This

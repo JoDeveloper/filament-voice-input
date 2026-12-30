@@ -65,6 +65,27 @@ footer { margin:1.65rem auto 0; justify-content:center; flex-wrap:wrap; font-siz
 }
 @media(max-width:355px) { .release { display:none } }
 [hidden] { display:none !important }
+
+.product-grid label .preview-mark { display:none; margin-inline-start:.35rem; border-radius:999px; padding:.04rem .4rem; background:#ecfdf5; color:var(--primary-700); font-size:.7rem; font-weight:600; vertical-align:middle }
+.product-grid .field:has([data-vtf-preview]) .preview-mark { display:inline-flex }
+.product-grid .field:has([data-vtf-preview]) .fi-input-wrp { box-shadow:0 0 0 2px #6ee7b7,0 1px 4px #1018280e }
+.product-grid .field:has([data-vtf-preview]):focus-within .fi-input-wrp { box-shadow:0 0 0 2px var(--primary-600) }
+
+@media (max-width:820px) {
+    #voice-to-form[data-vtf-listening] { scroll-margin-top:.75rem }
+    #voice-to-form[data-vtf-listening] .example { display:none }
+    #voice-to-form[data-vtf-listening] .vtf-panel { padding:.7rem .8rem }
+    #voice-to-form[data-vtf-listening] .vtf-intro,
+    #voice-to-form[data-vtf-listening] .vtf-hints { display:none }
+    #voice-to-form[data-vtf-listening] .vtf-input textarea { min-height:3rem; padding:.45rem .65rem }
+    #voice-to-form[data-vtf-listening] .product { padding:.8rem }
+    #voice-to-form[data-vtf-listening] .product-header { padding-bottom:.35rem }
+    #voice-to-form[data-vtf-listening] .product-grid { gap:.55rem; margin:.65rem 0 }
+    #voice-to-form[data-vtf-listening] .product-grid .field label { margin-bottom:.2rem }
+    #voice-to-form[data-vtf-listening] .product-grid .fi-input-wrp input,
+    #voice-to-form[data-vtf-listening] .product-grid .fi-input-wrp textarea { padding:.45rem .65rem }
+    #voice-to-form[data-vtf-listening] .save-row { display:none }
+}
 .toolbar, .modes, .modes button, .example-header, .product-header, h2, .save-row, .product button, .example button {
     display:flex; align-items:center; gap:.5rem;
 }
